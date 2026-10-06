@@ -19,6 +19,14 @@ namespace NX
 {
     class Scene;
 
+    class GuiGenerator : public Gui::VerticalLayout
+    {
+    public:
+        void spawn(const Core::StringAtom& label, int& value);
+
+        void despawnEverything();
+    };
+
     CLASS();
     class WorldSettingsEWC : public BaseFloatEWC
     {
@@ -36,7 +44,6 @@ namespace NX
         void onDraw() override;
 
     private:
-        void createExtraGui();
         void refreshLightningInputs();
 
     protected:
@@ -60,6 +67,8 @@ namespace NX
         Gui::Float3Input* _sunDirection = nullptr;
         // The scene whose lighting the inputs currently show.
         const Scene* _lightningScene = nullptr;
+
+        GuiGenerator gg;
     };
 } // namespace NX
 
