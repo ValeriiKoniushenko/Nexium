@@ -245,9 +245,6 @@ namespace NX
                 });
         }
 
-        static int i = 1;
-        gg.spawn("Hello", i);
-
         refreshLightningInputs();
     }
 
@@ -280,6 +277,13 @@ namespace NX
         if (_sunDirection)
         {
             _sunDirection->setInputtedData(lightning.sunDirection);
+        }
+
+        // The rows refer to the scene's own lighting, so another scene needs new ones.
+        gg.despawnEverything();
+        if (auto* props = CurrentLightning())
+        {
+            gg.spawn("Hello", props->specularPow);
         }
     }
 
@@ -356,14 +360,13 @@ namespace NX
             _globalLayout.tick(GetWorld()->getTimeDelta());
         }
 
+        // The lighting belongs to the current scene: show the new scene's values after a switch.
+        if (_lightningScene != GetGameScene())
+        {
+            refreshLightningInputs();
+        }
         if (Gui::CollapsingHeader("Lightning", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            // The lighting belongs to the current scene: show the new scene's values after a
-            // switch.
-            if (_lightningScene != GetGameScene())
-            {
-                refreshLightningInputs();
-            }
             _lightningLayout.tick(GetWorld()->getTimeDelta());
         }
 
@@ -371,6 +374,13 @@ namespace NX
     }
 
     void GuiGenerator::spawn(const Core::StringAtom& label, int& value)
+    {
+        auto* input = addChildComponent<Gui::LabelRow<Gui::IntInput>>();
+        input->label->setText(label);
+        input->label->setWidth(100.f);
+    }
+
+    void GuiGenerator::spawn(const Core::StringAtom& label, float& value)
     {
         auto* input = addChildComponent<Gui::LabelRow<Gui::IntInput>>();
         input->label->setText(label);
