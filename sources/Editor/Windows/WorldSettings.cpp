@@ -28,6 +28,8 @@
 #include "NxWorld/Scene/SceneManager.h"
 #include "Scenes/SceneTreeWindow.h"
 
+#include <JustReflectMe/Adapter.h>
+
 using namespace NX;
 
 namespace
@@ -284,7 +286,8 @@ namespace NX
         gg.despawnEverything();
         if (auto* props = CurrentLightning())
         {
-            gg.spawn("Hello", props->specularPow);
+            static const auto fields = R<LightningProps>::GetFieldsMap();
+            gg.spawn("specularPow", props->specularPow, fields.at("specularPow"));
         }
     }
 
@@ -372,25 +375,6 @@ namespace NX
         }
 
         gg.tick(GetWorld()->getTimeDelta());
-    }
-
-    void GuiGenerator::spawn(const Core::StringAtom& label, int& value)
-    {
-        auto* c = addChildComponent<Gui::LabelRow<Gui::IntInput>>();
-        c->label->setText(label);
-        c->label->setWidth(100.f);
-        c->input->setInputtedData(value);
-        _subscriptionPool << c->input->onInput->subscribeAndGetID([&value](int in) { value = in; });
-    }
-
-    void GuiGenerator::spawn(const Core::StringAtom& label, float& value)
-    {
-        auto* c = addChildComponent<Gui::LabelRow<Gui::FloatInput>>();
-        c->label->setText(label);
-        c->label->setWidth(100.f);
-        c->input->setInputtedData(value);
-        _subscriptionPool << c->input->onInput->subscribeAndGetID([&value](float in)
-                                                                  { value = in; });
     }
 
     void GuiGenerator::despawnEverything()
