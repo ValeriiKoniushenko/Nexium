@@ -287,6 +287,9 @@ namespace NX
         if (auto* props = CurrentLightning())
         {
             static const auto fields = R<LightningProps>::GetFieldsMap();
+            gg.spawn("specularStrength", props->specularStrength, fields.at("specularStrength"));
+            gg.spawn("minLightStrength", props->minLightStrength, fields.at("minLightStrength"));
+            gg.spawn("ambientStrength", props->ambientStrength, fields.at("ambientStrength"));
             gg.spawn("specularPow", props->specularPow, fields.at("specularPow"));
         }
     }
