@@ -291,6 +291,7 @@ namespace NX
             gg.spawn("minLightStrength", props->minLightStrength, fields.at("minLightStrength"));
             gg.spawn("ambientStrength", props->ambientStrength, fields.at("ambientStrength"));
             gg.spawn("specularPow", props->specularPow, fields.at("specularPow"));
+            gg.spawn("sunDirection", props->sunDirection, fields.at("sunDirection"));
         }
     }
 
