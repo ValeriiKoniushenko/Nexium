@@ -152,102 +152,6 @@ namespace NX
                     }
                 });
         }
-        {
-            auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
-            h->setHorizontalAlign(Gui::Align::SpaceBetween);
-            h->addChildComponent<Gui::Label>("Ambient strength");
-            _ambientStrength = h->addChildComponent<Gui::FloatInput>();
-            _ambientStrength->setMin(0.f);
-            _ambientStrength->setMax(10.f);
-            _ambientStrength->setStep(0.05f);
-
-            _subscriptionPool << _ambientStrength->onInput->subscribeAndGetID(
-                [](float value)
-                {
-                    if (auto* lightning = CurrentLightning())
-                    {
-                        lightning->ambientStrength = value;
-                    }
-                });
-        }
-        {
-            auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
-            h->setHorizontalAlign(Gui::Align::SpaceBetween);
-            h->addChildComponent<Gui::Label>("Min light strength");
-            _minLightStrength = h->addChildComponent<Gui::FloatInput>();
-            _minLightStrength->setMin(0.f);
-            _minLightStrength->setMax(10.f);
-            _minLightStrength->setStep(0.05f);
-            _subscriptionPool << _minLightStrength->onInput->subscribeAndGetID(
-                [](float value)
-                {
-                    if (auto* lightning = CurrentLightning())
-                    {
-                        lightning->minLightStrength = value;
-                    }
-                });
-        }
-        {
-            auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
-            h->setHorizontalAlign(Gui::Align::SpaceBetween);
-            h->addChildComponent<Gui::Label>("Specular strength");
-            _specularStrength = h->addChildComponent<Gui::FloatInput>();
-            _specularStrength->setMin(0.f);
-            _specularStrength->setMax(10.f);
-            _specularStrength->setStep(0.05f);
-
-            _subscriptionPool << _specularStrength->onInput->subscribeAndGetID(
-                [](float value)
-                {
-                    if (auto* lightning = CurrentLightning())
-                    {
-                        lightning->specularStrength = value;
-                    }
-                });
-        }
-        {
-            auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
-            h->setHorizontalAlign(Gui::Align::SpaceBetween);
-            h->addChildComponent<Gui::Label>("Specular pow");
-            _specularPow = h->addChildComponent<Gui::FloatInput>();
-            _specularPow->setMin(0.01f);
-            _specularPow->setMax(4096.f);
-            _specularPow->setStep(2.f);
-
-            _subscriptionPool << _specularPow->onInput->subscribeAndGetID(
-                [](float value)
-                {
-                    if (auto* lightning = CurrentLightning())
-                    {
-                        lightning->specularPow = value;
-                    }
-                });
-        }
-        {
-            auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
-            h->setHorizontalAlign(Gui::Align::SpaceBetween);
-            h->addChildComponent<Gui::Label>("Sun light direction");
-            _sunDirection = h->addChildComponent<Gui::Float3Input>();
-            _sunDirection->setFlex(Gui::Flex::Fixed);
-            _sunDirection->setWidth(240.f);
-
-            for (auto* i : _sunDirection->inputs)
-            {
-                i->setMin(-1.f);
-                i->setMax(1.f);
-                i->setStep(.01f);
-            }
-
-            _subscriptionPool << _sunDirection->onInput->subscribeAndGetID(
-                [](glm::vec3 value)
-                {
-                    if (auto* lightning = CurrentLightning())
-                    {
-                        lightning->sunDirection = value;
-                    }
-                });
-        }
-
         refreshLightningInputs();
     }
 
@@ -260,26 +164,6 @@ namespace NX
         if (_color3Input)
         {
             _color3Input->setInputtedData(lightning.color);
-        }
-        if (_ambientStrength)
-        {
-            _ambientStrength->setInputtedData(lightning.ambientStrength);
-        }
-        if (_minLightStrength)
-        {
-            _minLightStrength->setInputtedData(lightning.minLightStrength);
-        }
-        if (_specularStrength)
-        {
-            _specularStrength->setInputtedData(lightning.specularStrength);
-        }
-        if (_specularPow)
-        {
-            _specularPow->setInputtedData(lightning.specularPow);
-        }
-        if (_sunDirection)
-        {
-            _sunDirection->setInputtedData(lightning.sunDirection);
         }
 
         // The rows refer to the scene's own lighting, so another scene needs new ones.
@@ -312,11 +196,6 @@ namespace NX
 
         _lightningLayout.removeAllChildren();
         _color3Input = nullptr;
-        _ambientStrength = nullptr;
-        _minLightStrength = nullptr;
-        _specularStrength = nullptr;
-        _specularPow = nullptr;
-        _sunDirection = nullptr;
         _lightningScene = nullptr;
     }
 
@@ -376,9 +255,8 @@ namespace NX
         if (Gui::CollapsingHeader("Lightning", ImGuiTreeNodeFlags_DefaultOpen))
         {
             _lightningLayout.tick(GetWorld()->getTimeDelta());
+            gg.tick(GetWorld()->getTimeDelta());
         }
-
-        gg.tick(GetWorld()->getTimeDelta());
     }
 
 } // namespace NX
