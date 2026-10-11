@@ -52,18 +52,9 @@ namespace NX
         Gui::TextInput* _spectatorInputField = nullptr;
         Gui::Button* _showSpectatorButton = nullptr;
 
-        // Lightning
-        Gui::VerticalLayout _lightningLayout;
-        Gui::Color3Input* _color3Input = nullptr;
-        Gui::FloatInput* _ambientStrength = nullptr;
-        Gui::FloatInput* _minLightStrength = nullptr;
-        Gui::FloatInput* _specularStrength = nullptr;
-        Gui::FloatInput* _specularPow = nullptr;
-        Gui::Float3Input* _sunDirection = nullptr;
+        std::unique_ptr<Gui::GuiGenerator> _lightningLayout;
         // The scene whose lighting the inputs currently show.
         const Scene* _lightningScene = nullptr;
-
-        Gui::GuiGenerator gg;
     };
 } // namespace NX
 

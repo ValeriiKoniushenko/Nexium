@@ -13,6 +13,7 @@
 #include "Editor/EditorIntegration.h"
 #include "Editor/ForwardDeclarations.h"
 #include "Editor/GuiComponents/Button.h"
+#include "Editor/GuiComponents/GuiGenerator.h"
 #include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/Label.h"
@@ -29,6 +30,7 @@
 #include "Scenes/SceneTreeWindow.h"
 
 #include <JustReflectMe/Adapter.h>
+#include <memory>
 
 using namespace NX;
 
@@ -138,6 +140,11 @@ namespace NX
         }
 
         // ===================== LIGHTNING =========================
+        Assert(!_lightningLayout);
+
+        using LightningGuiT = Gui::ObjectBasedGuiGenerator<LightningProps>;
+        _lightningLayout = std::make_unique<LightningGuiT>([] { return CurrentLightning(); });
+
         refreshLightningInputs();
     }
 
@@ -146,16 +153,11 @@ namespace NX
         _lightningScene = GetGameScene();
 
         // The rows refer to the scene's own lighting, so another scene needs new ones.
-        gg.despawnEverything();
-        if (auto* props = CurrentLightning())
+        if (auto* l
+            = dynamic_cast<Gui::ObjectBasedGuiGenerator<LightningProps>*>(_lightningLayout.get()))
         {
-            static const auto fields = R<LightningProps>::GetFieldsMap();
-            gg.spawn("color", props->color, fields.at("color"));
-            gg.spawn("specularStrength", props->specularStrength, fields.at("specularStrength"));
-            gg.spawn("minLightStrength", props->minLightStrength, fields.at("minLightStrength"));
-            gg.spawn("ambientStrength", props->ambientStrength, fields.at("ambientStrength"));
-            gg.spawn("specularPow", props->specularPow, fields.at("specularPow"));
-            gg.spawn("sunDirection", props->sunDirection, fields.at("sunDirection"));
+            l->despawnEverything();
+            l->generateGui();
         }
     }
 
@@ -163,7 +165,7 @@ namespace NX
     {
         BaseEWC::onClose();
 
-        gg.despawnEverything();
+        _lightningLayout->despawnEverything();
 
         _globalLayout.removeAllChildren();
         _cameraInputField = nullptr;
@@ -174,8 +176,6 @@ namespace NX
         _spectatorInputField = nullptr;
         _showSpectatorButton = nullptr;
 
-        _lightningLayout.removeAllChildren();
-        _color3Input = nullptr;
         _lightningScene = nullptr;
     }
 
@@ -234,8 +234,7 @@ namespace NX
         }
         if (Gui::CollapsingHeader("Lightning", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            _lightningLayout.tick(GetWorld()->getTimeDelta());
-            gg.tick(GetWorld()->getTimeDelta());
+            _lightningLayout->tick(GetWorld()->getTimeDelta());
         }
     }
 
