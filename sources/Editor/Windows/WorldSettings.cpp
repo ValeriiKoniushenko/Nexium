@@ -138,39 +138,19 @@ namespace NX
         }
 
         // ===================== LIGHTNING =========================
-        {
-            auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
-            h->setHorizontalAlign(Gui::Align::SpaceBetween);
-            h->addChildComponent<Gui::Label>("Light color");
-            _color3Input = h->addChildComponent<Gui::Color3Input>();
-            _subscriptionPool << _color3Input->onInput->subscribeAndGetID(
-                [](Color3 color)
-                {
-                    if (auto* lightning = CurrentLightning())
-                    {
-                        lightning->color = color.toNorm();
-                    }
-                });
-        }
         refreshLightningInputs();
     }
 
     void WorldSettingsEWC::refreshLightningInputs()
     {
         _lightningScene = GetGameScene();
-        const LightningProps defaults;
-        const auto* current = CurrentLightning();
-        const auto& lightning = current ? *current : defaults;
-        if (_color3Input)
-        {
-            _color3Input->setInputtedData(lightning.color);
-        }
 
         // The rows refer to the scene's own lighting, so another scene needs new ones.
         gg.despawnEverything();
         if (auto* props = CurrentLightning())
         {
             static const auto fields = R<LightningProps>::GetFieldsMap();
+            gg.spawn("color", props->color, fields.at("color"));
             gg.spawn("specularStrength", props->specularStrength, fields.at("specularStrength"));
             gg.spawn("minLightStrength", props->minLightStrength, fields.at("minLightStrength"));
             gg.spawn("ambientStrength", props->ambientStrength, fields.at("ambientStrength"));
