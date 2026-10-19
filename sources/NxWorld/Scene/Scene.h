@@ -14,6 +14,7 @@
 #include "Core/Delegate.h"
 #include "Core/IntrusivePtr.h"
 #include "NxFundamental/Assets/ECSAsset.h"
+#include "NxSubsystems/AssetsManager/FontFaceAsset.h"
 #include "NxSubsystems/Graphics/Font.h"
 #include "NxWorld/Assets/SkyboxAsset.h"
 #include "NxWorld/Scene/SceneObjects/Grid/Grid.h"
@@ -126,9 +127,9 @@ namespace NX
         // TODO: get rid of it, deprecated
         std::vector<Actor*> _postDrawBuffer;
 
-        NX::Face nxFace;
-        // Generated on the first draw: scenes may initialize before shaders are loaded.
-        bool _isFaceGenerated = false;
+        NXFFace nxFace;
+        // Requested on the first draw: scenes may initialize before shaders are loaded.
+        bool _isFaceRequested = false;
 
         uint32_t _uniqueCounterName = 0;
         bool _isInitialized = false;

@@ -13,6 +13,7 @@
 #include "Foundation/Debug/Latency.h"
 #include "NxWorld/Entities/Actor.h"
 #include "NxWorld/Entities/Camera/Camera.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
 #ifdef NEXIUM_ENABLE_3D_MODULE
     #include "NxWorld/Entities/Mesh/StaticMeshBundle.h"
 #endif
@@ -119,16 +120,24 @@ namespace NX
 
         auto& camera = *world->currentCamera;
 
-        if (!_isFaceGenerated)
+        if (!_isFaceRequested)
         {
-            nxFace.setSourcePath(Foundation::Config::Path::internalFonts
-                                 / "Inter/Inter_18pt-Black.ttf");
-            nxFace.generateFace(0);
-            nxFace.setPixelSize(48);
-            _isFaceGenerated = nxFace.generateTextureASCIIGlyphs(
-                NX::GetShaderManager().getShaderProgram("text"_atom));
+            _isFaceRequested = true;
+            nxFace = GetAssetsManager()->getFontFace(
+                "data/assets/fonts/Inter/Inter_18px-Black.nxfont"_atom);
+            if (nxFace)
+            {
+                auto& data = nxFace->getData();
+                data.generateFace(0);
+                data.setPixelSize(18);
+                data.generateTextureASCIIGlyphs(
+                    NX::GetShaderManager().getShaderProgram("text"_atom));
+            }
         }
-        nxFace.drawText("Hello world", glm::vec2(0.f), camera);
+        if (nxFace)
+        {
+            nxFace->getData().drawText("Hello world", glm::vec2(0.f), camera);
+        }
 
         if (gGameInstance->isEditorMode())
         {
