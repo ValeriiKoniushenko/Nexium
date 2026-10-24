@@ -152,7 +152,7 @@ namespace Platform
             None = 0,
             Pressed,
             Released,
-            Repeated
+            Repeated,
         };
 
         Keyboard() = delete;

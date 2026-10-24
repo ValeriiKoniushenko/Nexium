@@ -21,9 +21,12 @@ namespace
 {
     [[nodiscard]] NX::BaseGraphicsData GetDefaultGraphicsData(float defSize)
     {
-        std::vector<NX::BaseGraphicsData::ModifierParam> modifiers
-            = { { .value = NX::BaseGraphicsData::ModifiedValue::CullFace,
-                  .modifier = NX::BaseGraphicsData::Modifier::Disable } };
+        std::vector<NX::BaseGraphicsData::ModifierParam> modifiers = {
+            {
+                .value = NX::BaseGraphicsData::ModifiedValue::CullFace,
+                .modifier = NX::BaseGraphicsData::Modifier::Disable,
+            },
+        };
 
         const float w = defSize;
         const float h = defSize;
@@ -38,12 +41,12 @@ namespace
             0, h, 0, // 0  top-left         | (0 , 64) * (0, 1)
             0, 0, 0, // 1  bottom-left      | (0 , 0 ) * (0, 0)
             w, 0, 0, // 2  bottom-right     | (64, 0 ) * (1, 0)
-            w, h, 0  // 3  top-right        | (64, 64) * (1, 1)
+            w, h, 0, // 3  top-right        | (64, 64) * (1, 1)
         };
 
         const std::vector<GLuint> ind = {
             0, 1, 2, // triangle 1
-            2, 3, 0  // triangle 2
+            2, 3, 0, // triangle 2
         };
 
         NX::BaseGraphicsData data;
