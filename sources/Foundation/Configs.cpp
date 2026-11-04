@@ -22,8 +22,9 @@ namespace Foundation::Config
 
         const std::filesystem::path data = projectAbsPath / "data";
         const std::filesystem::path assets = data / "assets";
-        const std::filesystem::path fonts = assets / "fonts";
-        const std::filesystem::path internalFonts = data / "internal" / "fonts";
+        const std::filesystem::path internal = data / "internal";
+        const std::filesystem::path internalFonts = internal / "fonts";
+        const std::filesystem::path fonts = internalFonts;
         const std::filesystem::path shaders = assets / "shaders";
         const std::filesystem::path images = assets / "images";
         const std::filesystem::path objects3d = assets / "objects-3d";
