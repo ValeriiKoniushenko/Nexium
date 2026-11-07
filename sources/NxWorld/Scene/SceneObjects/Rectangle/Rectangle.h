@@ -59,6 +59,8 @@ namespace NX::SceneObj
         [[nodiscard]] Core::StringAtom getAtlasName() const { return _atlasName; }
         void setAtlas(const Core::StringAtom& value) { _atlasName = value; }
 
+        [[nodiscard]] Core::FRect getBounds() const override;
+
     protected:
         void tryDrawOutline(BaseCamera& camera);
         void onDraw(BaseCamera& camera) override;

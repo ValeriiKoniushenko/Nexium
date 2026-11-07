@@ -75,6 +75,7 @@ nexium_add_public_headers(Nexium_World_Base
     NxWorld/Framework/World.h
     NxWorld/Framework/World.generated.h
     NxWorld/Framework/WorldObjectManager.h
+    NxWorld/Scene/Bounds.h
     NxWorld/Scene/SceneObjects/Grid/Grid.h
     NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h
     NxWorld/Scene/SceneObjects/Rectangle/Rectangle.generated.h
