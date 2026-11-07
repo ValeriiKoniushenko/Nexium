@@ -128,6 +128,7 @@ namespace NX
         }
         if (nxFace)
         {
+            auto ss = nxFace->getData().getTextDrawSize("Hello world");
             nxFace->getData().drawText("Hello world", glm::vec2(0.f), camera);
         }
 
