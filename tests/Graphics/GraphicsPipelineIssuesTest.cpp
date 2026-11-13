@@ -83,7 +83,7 @@ TEST(GraphicsPipelineIssues, GlyphVerticalOffsetIsSignedArithmetic)
     // Glyph placement subtracts `size.height` from `bearing.height` (see
     // Face::GetGlyphQuadOrigin); glyphs whose bitmap rows exceed their bitmap_top
     // ('g', 'p', 'y', ...) need a negative result, so the arithmetic must be signed.
-    using G = Face::GlyphSize;
+    using G = NX::Graphics::Face::GlyphSize;
     using Diff = decltype(std::declval<G>().size.height - std::declval<G>().bearing.height);
 
     EXPECT_TRUE(std::is_signed_v<Diff>);

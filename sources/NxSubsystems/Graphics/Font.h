@@ -29,7 +29,10 @@ namespace NX
 {
     class ShaderProgram;
     class BaseCamera;
+} // namespace NX
 
+namespace NX::Graphics
+{
     /// How do Fonts work:
     /// It's going from the lowest abstraction layer: RawBackend::Font
     /// This layer (RawBackend) describes the minimum to be able to work with Font data:
@@ -115,4 +118,4 @@ namespace NX
         std::vector<Glyph> _glyphs;
     };
 
-} // namespace NX
+} // namespace NX::Graphics

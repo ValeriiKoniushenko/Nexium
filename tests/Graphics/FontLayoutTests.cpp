@@ -11,7 +11,7 @@
 
 #include "gtest/gtest.h"
 
-using NX::Face;
+using NX::Graphics::Face;
 
 // FreeType semantics: `bearing.height` (bitmap_top) is the distance from the baseline up to
 // the top row of the bitmap; the bitmap is `size.height` rows tall. The text pipeline is Y-up
