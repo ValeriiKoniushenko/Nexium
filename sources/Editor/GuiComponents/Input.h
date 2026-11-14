@@ -17,6 +17,7 @@
 #include "Widget.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <limits>
 
 namespace NX::Gui
@@ -124,6 +125,9 @@ namespace NX::Gui
 
         void onDraw() override;
 
+        /// Called after the user changed the text, right after `onInput`.
+        virtual void onTextEdited() {}
+
     protected:
         FIELD();
         std::string _buffer;
@@ -222,6 +226,49 @@ namespace NX::Gui
         FIELD();
         Core::StringAtom _stringBuffer = "0 0 0";
         int _flags = ImGuiInputTextFlags_None;
+    };
+
+    CLASS();
+    class Color4Input : public BaseInput
+    {
+        ECS_DECL(Color4Input, NX::Gui::BaseInput);
+
+    public:
+        void setInputtedData(const Color4& data);
+        void setInputtedData(const NormColor4& data) { setInputtedData(data.toColor()); }
+        [[nodiscard]] Color4 getInputtedData() const noexcept { return _buffer.toColor(); }
+
+    public: // Delegates
+        Delegate<void(const Color4&)>::Ptr onInput = Delegate<void(const Color4&)>::Create();
+
+    protected:
+        void onDraw() override;
+
+    protected:
+        FIELD();
+        Core::NormColor4 _buffer = Core::NormColor4(0.f, 0.f, 0.f, 1.f);
+
+        FIELD();
+        Core::StringAtom _stringBuffer = "0 0 0 255";
+    };
+
+    /// A text row for `std::filesystem::path`. Shows and stores the generic form ('/'
+    /// separators) so the text does not depend on the platform.
+    CLASS();
+    class PathInput : public TextInput
+    {
+        ECS_DECL(PathInput, NX::Gui::TextInput);
+
+    public:
+        void setPath(const std::filesystem::path& path) { setInputtedData(path.generic_string()); }
+        [[nodiscard]] std::filesystem::path getPath() const { return { getInputtedData() }; }
+
+    public: // Delegates
+        Delegate<void(const std::filesystem::path&)>::Ptr onPathInput
+            = Delegate<void(const std::filesystem::path&)>::Create();
+
+    protected:
+        void onTextEdited() override { onPathInput->trigger(getPath()); }
     };
 
     using DoubleInput = NumInput<double>;
