@@ -165,7 +165,11 @@ namespace NX
     {
         BaseEWC::onClose();
 
-        _lightningLayout->despawnEverything();
+        if (_lightningLayout)
+        {
+            _lightningLayout->despawnEverything();
+            _lightningLayout.reset();
+        }
 
         _globalLayout.removeAllChildren();
         _cameraInputField = nullptr;
