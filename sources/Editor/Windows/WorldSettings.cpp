@@ -13,12 +13,13 @@
 #include "Editor/EditorIntegration.h"
 #include "Editor/ForwardDeclarations.h"
 #include "Editor/GuiComponents/Button.h"
-#include "Editor/GuiComponents/GuiGenerator.h"
 #include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/GuiComponents/Input.h"
+#include "Editor/GuiComponents/InspectorStyle.h"
 #include "Editor/GuiComponents/Label.h"
 #include "Editor/GuiComponents/LabelRow.h"
 #include "Editor/GuiComponents/Misc.h"
+#include "Editor/GuiComponents/PropertyGrid.h"
 #include "Editor/GuiComponents/VecInput.h"
 #include "Editor/IconsFontAwesome.h"
 #include "Editor/Windows/BaseWindow.h"
@@ -29,21 +30,7 @@
 #include "NxWorld/Scene/SceneManager.h"
 #include "Scenes/SceneTreeWindow.h"
 
-#include <JustReflectMe/Adapter.h>
-#include <memory>
-
 using namespace NX;
-
-namespace
-{
-    // The lighting is stored per scene; the settings window edits the current scene's.
-    [[nodiscard]] LightningProps* CurrentLightning()
-    {
-        auto* scene = GetGameScene();
-        return scene ? &scene->lightning : nullptr;
-    }
-
-} // namespace
 
 namespace NX
 {
@@ -72,12 +59,12 @@ namespace NX
     {
         BaseFloatEWC::onOpen();
 
-        constexpr float defaultWidth = 120.f;
+        const float labelWidth = Gui::InspectorStyle::Default().wideLabelWidth;
         // ===================== GLOBAL =========================
         {
             auto* h = _globalLayout.addChildComponent<Gui::LabelRow<Gui::HorizontalLayout>>();
             h->label->setText("Camera");
-            h->label->setWidth(defaultWidth);
+            h->label->setWidth(labelWidth);
 
             _cameraInputField = h->input->addChildComponent<Gui::TextInput>();
             _cameraInputField->setReadOnly(true);
@@ -113,7 +100,7 @@ namespace NX
         {
             auto* h = _globalLayout.addChildComponent<Gui::LabelRow<Gui::HorizontalLayout>>();
             h->label->setText("Spectator");
-            h->label->setWidth(defaultWidth);
+            h->label->setWidth(labelWidth);
 
             _spectatorInputField = h->input->addChildComponent<Gui::TextInput>();
             _spectatorInputField->setReadOnly(true);
@@ -140,36 +127,26 @@ namespace NX
         }
 
         // ===================== LIGHTNING =========================
-        Assert(!_lightningLayout);
-
-        using LightningGuiT = Gui::ObjectBasedGuiGenerator<LightningProps>;
-        _lightningLayout = std::make_unique<LightningGuiT>([] { return CurrentLightning(); });
-
-        refreshLightningInputs();
-    }
-
-    void WorldSettingsEWC::refreshLightningInputs()
-    {
-        _lightningScene = GetGameScene();
-
-        // The rows refer to the scene's own lighting, so another scene needs new ones.
-        if (auto* l
-            = dynamic_cast<Gui::ObjectBasedGuiGenerator<LightningProps>*>(_lightningLayout.get()))
-        {
-            l->despawnEverything();
-            l->generateGui();
-        }
+        Assert(!_lightningGrid);
+        _lightningGrid = Gui::PropertyGrid::Create();
+        _lightningGrid->setStableId("Lightning"_atom);
+        _lightningGrid->setSections(Gui::PropertySections::Flat);
+        _lightningGrid->setLabelWidth(labelWidth);
+        // The lighting is stored per scene. The grid resolves its target on every use, so it
+        // follows a scene switch.
+        _lightningGrid->setTarget(
+            []
+            {
+                auto* scene = GetGameScene();
+                return scene ? Reflection::ObjectRef(scene->lightning) : Reflection::ObjectRef{};
+            });
     }
 
     void WorldSettingsEWC::onClose()
     {
         BaseEWC::onClose();
 
-        if (_lightningLayout)
-        {
-            _lightningLayout->despawnEverything();
-            _lightningLayout.reset();
-        }
+        _lightningGrid = nullptr;
 
         _globalLayout.removeAllChildren();
         _cameraInputField = nullptr;
@@ -180,7 +157,6 @@ namespace NX
         _spectatorInputField = nullptr;
         _showSpectatorButton = nullptr;
 
-        _lightningScene = nullptr;
     }
 
     void WorldSettingsEWC::onDraw()
@@ -231,14 +207,12 @@ namespace NX
             _globalLayout.tick(GetWorld()->getTimeDelta());
         }
 
-        // The lighting belongs to the current scene: show the new scene's values after a switch.
-        if (_lightningScene != GetGameScene())
-        {
-            refreshLightningInputs();
-        }
         if (Gui::CollapsingHeader("Lightning", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            _lightningLayout->tick(GetWorld()->getTimeDelta());
+            if (_lightningGrid)
+            {
+                _lightningGrid->tick(GetWorld()->getTimeDelta());
+            }
         }
     }
 

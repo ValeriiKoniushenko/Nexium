@@ -14,14 +14,13 @@
 #include "BaseWindow.h"
 #include "Core/Delegate.h"
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/GuiGenerator.h"
+#include "Editor/GuiComponents/PropertyGrid.h"
+#include "Editor/GuiComponents/VerticalLayout.h"
 
 #include <JustReflectMe/Number.h>
 
 namespace NX
 {
-    class Scene;
-
     CLASS();
     class WorldSettingsEWC : public BaseFloatEWC
     {
@@ -38,9 +37,6 @@ namespace NX
         void onClose() override;
         void onDraw() override;
 
-    private:
-        void refreshLightningInputs();
-
     protected:
         // Global
         Gui::VerticalLayout _globalLayout;
@@ -52,9 +48,8 @@ namespace NX
         Gui::TextInput* _spectatorInputField = nullptr;
         Gui::Button* _showSpectatorButton = nullptr;
 
-        std::unique_ptr<Gui::GuiGenerator> _lightningLayout;
-        // The scene whose lighting the inputs currently show.
-        const Scene* _lightningScene = nullptr;
+        // Lighting: generated from LightningProps' FIELD()s.
+        Gui::PropertyGrid::Ptr _lightningGrid;
     };
 } // namespace NX
 
