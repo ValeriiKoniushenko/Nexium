@@ -101,9 +101,11 @@ lag behind, so when they disagree with the code, trust the code.
 
 - An editor window is a component derived from `BaseEWC`. `GameEditor` finds these types by `Tag_EditorWindow` and
   creates one window of each, so there is no window list to edit.
-- Property panels are written by hand, not generated from `FIELD()`. To show a new property, edit
-  `ObjectPropertiesWindow` for scene objects, or an adapter in `Windows/ECSAdapters/` for `.nx` assets. New adapters
-  must be added in `NxECSBasedEditorEWC::onOpen()`.
+- Property panels are generated from `FIELD()` by `Gui::PropertyGrid`. Labels, setters, and limits come from the
+  field's annotations (`R::Meta`, `R::Min`). What a field can't describe, such as computed rows and rules that differ
+  between scene objects and `.nx` assets, goes to `EditorPropertyCustomizations.cpp`.
+- `Windows/ECSAdapters/` holds the parts of the asset editor that aren't field data, such as previews. New adapters must
+  be added in `NxECSBasedEditorEWC::onOpen()`.
 - Clicking in the viewport casts a ray through the active camera, orthographic or perspective, and can hit only
   `SceneObj::Rectangle` and its subclasses. 3D meshes are picked with a separate color-ID pass.
 

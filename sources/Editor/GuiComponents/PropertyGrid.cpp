@@ -17,10 +17,10 @@
 #include "PropertyCustomization.h"
 
 #include <cctype>
-#include <spdlog/spdlog.h>
 #include <format>
 #include <iterator>
 #include <optional>
+#include <spdlog/spdlog.h>
 #include <string>
 #include <tuple>
 #include <unordered_set>
@@ -58,7 +58,8 @@ namespace NX::Gui
                 return object;
             }
             void* found = nullptr;
-            root.forEachInChain(object, [&](const ClassDesc& cls, void* adjusted)
+            root.forEachInChain(object,
+                                [&](const ClassDesc& cls, void* adjusted)
                                 {
                                     if (&cls == &owner)
                                     {
@@ -101,8 +102,8 @@ namespace NX::Gui
 
                 if (const auto* section = child->tryCastTo<CollapsingSection>())
                 {
-                    std::string text = std::format("Section \"{}\"",
-                                                   section->getTitle().toStdStringView());
+                    std::string text
+                        = std::format("Section \"{}\"", section->getTitle().toStdStringView());
                     if (const auto& id = section->getStableId())
                     {
                         text += std::format(" #{}", id->toStdStringView());
@@ -179,9 +180,12 @@ namespace NX::Gui
 
     Core::StringAtom LabelFromFieldName(std::string_view name)
     {
-        const auto isUpper = [](char c) { return std::isupper(static_cast<unsigned char>(c)) != 0; };
-        const auto isLower = [](char c) { return std::islower(static_cast<unsigned char>(c)) != 0; };
-        const auto isAlnum = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0; };
+        const auto isUpper
+            = [](char c) { return std::isupper(static_cast<unsigned char>(c)) != 0; };
+        const auto isLower
+            = [](char c) { return std::islower(static_cast<unsigned char>(c)) != 0; };
+        const auto isAlnum
+            = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0; };
 
         // 1. Split into words: separators, lower->Upper, and the end of an acronym.
         std::vector<std::string> words;
@@ -239,8 +243,9 @@ namespace NX::Gui
             }
             for (const char c : word)
             {
-                result += isAcronym ? c
-                                    : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                result += isAcronym
+                              ? c
+                              : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
             }
         }
 
@@ -396,10 +401,12 @@ namespace NX::Gui
 
     // ===================== PropertyEditors =====================
 
-    void PropertyEditors::add(std::type_index type, Core::StringAtom name, Factory factory)
+    void PropertyEditors::add(std::type_index type, Core::StringAtom name, Factory factory,
+                              bool editsValue)
     {
         _entries.insert_or_assign(type, Entry{ .name = std::move(name),
-                                               .factory = std::move(factory) });
+                                               .factory = std::move(factory),
+                                               .editsValue = editsValue });
     }
 
     void PropertyEditors::addNamed(Core::StringAtom name, Factory factory)
@@ -458,8 +465,8 @@ namespace NX::Gui
     void PropertyRow::preDraw()
     {
         // Decided before Widget::preDraw opens the disabled scope that postDraw closes.
-        const bool enabled = std::ranges::all_of(_enabledIf, [](const auto& condition)
-                                                 { return condition(); });
+        const bool enabled
+            = std::ranges::all_of(_enabledIf, [](const auto& condition) { return condition(); });
         disableWidget(_isReadOnly || !enabled);
         HorizontalLayout::preDraw();
     }
@@ -487,7 +494,7 @@ namespace NX::Gui
 
     PropertyGrid::PropertyGrid(const StringAtom& name)
         : VerticalLayout(componentType, name.isEmpty() ? "PropertyGrid"_atom : name),
-          _editors(&PropertyEditors::Builtin()),
+          _editors(&PropertyEditors::Global()),
           _customizations(&PropertyCustomizations::Global()),
           _choices(&PropertyChoices::Global()),
           _labelWidth(InspectorStyle::Default().labelWidth)
@@ -631,11 +638,12 @@ namespace NX::Gui
             Core::StringAtom title{};
             std::vector<RowPlan> rows{};
         };
-        const auto sectionNamed = [](std::vector<SectionPlan>& sections,
-                                     const Core::StringAtom& title) -> SectionPlan&
+        const auto sectionNamed
+            = [](std::vector<SectionPlan>& sections, const Core::StringAtom& title) -> SectionPlan&
         {
             const auto it = std::ranges::find(sections, title, &SectionPlan::title);
-            return it != sections.end() ? *it : sections.emplace_back(SectionPlan{ .title = title });
+            return it != sections.end() ? *it
+                                        : sections.emplace_back(SectionPlan{ .title = title });
         };
 
         // Class sections in chain order (equal titles merge), then categories in the order they
@@ -927,7 +935,8 @@ namespace NX::Gui
         return scope;
     }
 
-    PropertyRow* PropertyGrid::buildProperty(VerticalLayout& container, const PropertyDesc& property,
+    PropertyRow* PropertyGrid::buildProperty(VerticalLayout& container,
+                                             const PropertyDesc& property,
                                              const Core::StringAtom& label,
                                              const PropertyBinding& binding,
                                              const PropertyScope& scope, int depth, bool readOnly)
@@ -959,7 +968,8 @@ namespace NX::Gui
         // Fields of a nested value: its own object is their owner and holds their siblings.
         PropertyScope scope;
         scope.owner = [binding] { return binding.resolve(); };
-        scope.sibling = [binding, &desc](const Core::StringAtom& name) -> std::optional<PropertyBinding>
+        scope.sibling
+            = [binding, &desc](const Core::StringAtom& name) -> std::optional<PropertyBinding>
         {
             std::optional<PropertyBinding> found;
             desc.forEachInChain(nullptr,
@@ -973,22 +983,22 @@ namespace NX::Gui
             return found;
         };
 
-        desc.forEachInChain(nullptr,
-                            [&](const ClassDesc& owner, void*)
-                            {
-                                for (const PropertyDesc& property : owner.properties)
-                                {
-                                    if (IsHidden(property))
-                                    {
-                                        continue;
-                                    }
-                                    const bool rowReadOnly
-                                        = readOnly || property.field->attributes.hasMeta("ReadOnly");
-                                    buildProperty(container, property, LabelOf(property),
-                                                  binding.field(desc, owner, property), scope,
-                                                  depth, rowReadOnly);
-                                }
-                            });
+        desc.forEachInChain(
+            nullptr,
+            [&](const ClassDesc& owner, void*)
+            {
+                for (const PropertyDesc& property : owner.properties)
+                {
+                    if (IsHidden(property))
+                    {
+                        continue;
+                    }
+                    const bool rowReadOnly
+                        = readOnly || property.field->attributes.hasMeta("ReadOnly");
+                    buildProperty(container, property, LabelOf(property),
+                                  binding.field(desc, owner, property), scope, depth, rowReadOnly);
+                }
+            });
     }
 
     void PropertyGrid::buildValue(PropertyRow& row, const PropertyBinding& binding,
@@ -1087,6 +1097,28 @@ namespace NX::Gui
             });
     }
 
+    bool PropertyGrid::canEdit(const TypeInfo& info, int depth) const
+    {
+        if (const auto* entry = _editors->find(info.type()))
+        {
+            return entry->editsValue;
+        }
+        switch (info.kind())
+        {
+            case TypeKind::Enum:
+                return !info.enumEntries().empty();
+            case TypeKind::Optional:
+            case TypeKind::Sequence:
+            case TypeKind::Map:
+                return info.isCopyable() && canEdit(*info.element(), depth + 1);
+            case TypeKind::Class:
+                return depth < MaxDepth && info.isCopyable();
+            case TypeKind::Value:
+                return false;
+        }
+        return false;
+    }
+
     void PropertyGrid::buildEnum(PropertyEditorContext& context)
     {
         const TypeInfo& info = context.binding.info();
@@ -1136,6 +1168,11 @@ namespace NX::Gui
     {
         const TypeInfo& info = context.binding.info();
         context.row.setEditorName("Optional"_atom);
+        if (!canEdit(*info.element(), depth + 1))
+        {
+            context.readOnly = true;
+            context.row.setReadOnly(true);
+        }
 
         auto* optional = context.row.addChildComponent<OptionalEditor>();
         optional->setFlex(Flex::FlexWidth);
@@ -1173,6 +1210,11 @@ namespace NX::Gui
     {
         const TypeInfo& info = context.binding.info();
         context.row.setEditorName("Array"_atom);
+        if (!canEdit(*info.element(), depth + 1))
+        {
+            context.readOnly = true;
+            context.row.setReadOnly(true);
+        }
 
         auto* array = context.row.addChildComponent<ArrayEditor>();
         array->setFlex(Flex::FlexWidth);
@@ -1195,11 +1237,9 @@ namespace NX::Gui
 
         Listen(array->onAdd, [binding = context.binding, &info]
                { binding.edit([&](void* copy) { info.append(copy); }); });
-        Listen(array->onRemove,
-               [binding = context.binding, &info](std::size_t index)
+        Listen(array->onRemove, [binding = context.binding, &info](std::size_t index)
                { binding.edit([&](void* copy) { info.erase(copy, index); }); });
-        Listen(array->onMove,
-               [binding = context.binding, &info](std::size_t from, std::size_t to)
+        Listen(array->onMove, [binding = context.binding, &info](std::size_t from, std::size_t to)
                { binding.edit([&](void* copy) { info.move(copy, from, to); }); });
     }
 
@@ -1207,6 +1247,11 @@ namespace NX::Gui
     {
         const TypeInfo& info = context.binding.info();
         context.row.setEditorName("Map"_atom);
+        if (!canEdit(*info.element(), depth + 1))
+        {
+            context.readOnly = true;
+            context.row.setReadOnly(true);
+        }
 
         auto* map = context.row.addChildComponent<MapEditor>();
         map->setFlex(Flex::FlexWidth);
@@ -1225,11 +1270,9 @@ namespace NX::Gui
                 buildValue(*value, binding.mapValue(key), nullptr, scope, depth + 1, readOnly);
             });
 
-        Listen(map->onAdd,
-               [binding = context.binding, &info](const Core::StringAtom& key)
+        Listen(map->onAdd, [binding = context.binding, &info](const Core::StringAtom& key)
                { binding.edit([&](void* copy) { info.insert(copy, key); }); });
-        Listen(map->onRemove,
-               [binding = context.binding, &info](const Core::StringAtom& key)
+        Listen(map->onRemove, [binding = context.binding, &info](const Core::StringAtom& key)
                { binding.edit([&](void* copy) { info.eraseKey(copy, key); }); });
     }
 

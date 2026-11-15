@@ -2,45 +2,10 @@
     "_children": [
         {
             "_children": null,
-            "_isEnabled": true,
-            "_name": "",
-            "_noTick": false,
-            "_type": "NX::ECSBaseComponentAdapter"
-        },
-        {
-            "_children": null,
-            "_isEnabled": true,
-            "_name": "",
-            "_noTick": false,
-            "_type": "NX::ECSEditorTransformableAdapter"
-        },
-        {
-            "_children": null,
-            "_isEnabled": true,
-            "_name": "",
-            "_noTick": false,
-            "_type": "NX::ECSEditorActorAdapter"
-        },
-        {
-            "_children": null,
-            "_isEnabled": false,
-            "_name": "",
-            "_noTick": false,
-            "_type": "NX::ECSEditorInterleavedGraphicsDataAdapter"
-        },
-        {
-            "_children": null,
             "_isEnabled": false,
             "_name": "",
             "_noTick": false,
             "_type": "NX::ECSEditorRectangleAdapter"
-        },
-        {
-            "_children": null,
-            "_isEnabled": false,
-            "_name": "",
-            "_noTick": false,
-            "_type": "NX::ECSEditorRectangleAnimatedAdapter"
         },
         {
             "_children": null,

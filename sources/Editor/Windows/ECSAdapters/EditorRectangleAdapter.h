@@ -14,11 +14,12 @@
 #include "Animation/FrameByFrameAnimationEditor.h"
 #include "Editor/ForwardDeclarations.h"
 #include "Editor/GuiComponents/ImageCanvas.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 
 namespace NX
 {
+    /// Draws the rectangle, or the animation it plays, into the preview pane. The property grid
+    /// of the window edits its fields.
     CLASS();
     class ECSEditorRectangleAdapter : public ECSEditorMimeAdapter
     {
@@ -29,20 +30,13 @@ namespace NX
         [[nodiscard]] StringAtom getProcessedAssetType() const override;
 
     protected:
-        /// Only resets the preview. The values are read on every draw: choosing an animation
-        /// changes them too.
+        /// Resets the view of the preview.
         void onApplyAssetData(const nlohmann::json& json) override;
         void onInitialize() override;
-        void onDraw(float dt) override;
+        void onDraw(float dt) override {}
         void onDrawPreview(float dt) override;
 
     protected:
-        Gui::VerticalLayout _rectLayout;
-
-        Gui::LabelRow<Gui::ComboView>* _rectAtlas = nullptr;
-        Gui::LabelRow<Gui::ComboView>* _rectTexture = nullptr;
-        Gui::LabelRow<Gui::CheckBox>* _rectBlending = nullptr;
-
         Gui::ImageCanvas _rectPreview;
         FrameByFrameAnimationEditor::PreviewState _previewState;
     };

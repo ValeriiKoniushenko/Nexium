@@ -9,31 +9,32 @@
 
 #include "WorldSettings.h"
 
-#include "Core/String.h"
-#include "Editor/EditorIntegration.h"
-#include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/Button.h"
-#include "Editor/GuiComponents/HorizontalLayout.h"
-#include "Editor/GuiComponents/Input.h"
+#include "Editor/EditorPropertyCustomizations.h"
 #include "Editor/GuiComponents/InspectorStyle.h"
-#include "Editor/GuiComponents/Label.h"
-#include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/PropertyGrid.h"
-#include "Editor/GuiComponents/VecInput.h"
 #include "Editor/IconsFontAwesome.h"
-#include "Editor/Windows/BaseWindow.h"
-#include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
 #include "NxWorld/Scene/Scene.h"
-#include "NxWorld/Scene/SceneManager.h"
-#include "Scenes/SceneTreeWindow.h"
 
 using namespace NX;
 
 namespace NX
 {
+    namespace
+    {
+        Gui::PropertyGrid::Ptr MakeGrid(const char* id, Gui::PropertyGrid::TargetResolver target)
+        {
+            auto grid = Gui::PropertyGrid::Create();
+            grid->setStableId(Core::StringAtom::Intern(id));
+            grid->setSections(Gui::PropertySections::PerClass);
+            grid->setLabelWidth(Gui::InspectorStyle::Default().wideLabelWidth);
+            grid->setCustomizations(GetEditorPropertyCustomizations(PanelKind::Asset));
+            grid->setTarget(std::move(target));
+            return grid;
+        }
+    } // namespace
+
     WorldSettingsEWC::WorldSettingsEWC(const StringAtom& name)
         : BaseFloatEWC(componentType, name)
     {
@@ -59,161 +60,41 @@ namespace NX
     {
         BaseFloatEWC::onOpen();
 
-        const float labelWidth = Gui::InspectorStyle::Default().wideLabelWidth;
-        // ===================== GLOBAL =========================
-        {
-            auto* h = _globalLayout.addChildComponent<Gui::LabelRow<Gui::HorizontalLayout>>();
-            h->label->setText("Camera");
-            h->label->setWidth(labelWidth);
-
-            _cameraInputField = h->input->addChildComponent<Gui::TextInput>();
-            _cameraInputField->setReadOnly(true);
-            _cameraInputField->setFlex(Gui::Flex::FlexWidth);
-
-            _changeCameraButton = h->input->addChildComponent<Gui::Button>(ICON_FA_SUN_O);
-            _changeCameraButton->setWidth(30.f);
-            _subscriptionPool << _changeCameraButton->onClick->subscribeAndGetID(
-                []() { Editor::NotificationPopUp::Warning("Not implemented").show(); });
-
-            _showCameraButton = h->input->addChildComponent<Gui::Button>(ICON_FA_EYE);
-            _showCameraButton->setWidth(30.f);
-            _subscriptionPool << _showCameraButton->onClick->subscribeAndGetID(
-                []()
-                {
-                    auto* camera = GetCurrentCamera();
-                    if (!camera)
-                    {
-                        return;
-                    }
-
-                    if (auto sceneTree = GetEditor()->getWindow<SceneTreeWindowEWC>())
-                    {
-                        sceneTree->highlightSpecificObject(camera);
-                    }
-                });
-
-            _resetCameraButton = h->input->addChildComponent<Gui::Button>(ICON_FA_UNDO);
-            _resetCameraButton->setWidth(30.f);
-            _subscriptionPool << _resetCameraButton->onClick->subscribeAndGetID([]()
-                                                                                { ResetCamera(); });
-        }
-        {
-            auto* h = _globalLayout.addChildComponent<Gui::LabelRow<Gui::HorizontalLayout>>();
-            h->label->setText("Spectator");
-            h->label->setWidth(labelWidth);
-
-            _spectatorInputField = h->input->addChildComponent<Gui::TextInput>();
-            _spectatorInputField->setReadOnly(true);
-            _spectatorInputField->setFlex(Gui::Flex::FlexWidth);
-
-            _showSpectatorButton = h->input->addChildComponent<Gui::Button>(ICON_FA_EYE);
-            _showSpectatorButton->setWidth(30.f);
-            _subscriptionPool << _showSpectatorButton->onClick->subscribeAndGetID(
-                []()
-                {
-                    auto* scene = GetSceneManager()->getCurrentScene();
-                    if (!scene)
-                    {
-                        return;
-                    }
-                    if (auto* sceneTree = GetEditor()->getWindow<SceneTreeWindowEWC>())
-                    {
-                        if (auto* spectator = scene->getSpectator())
-                        {
-                            sceneTree->highlightSpecificObject(spectator);
-                        }
-                    }
-                });
-        }
-
-        // ===================== LIGHTNING =========================
-        Assert(!_lightningGrid);
-        _lightningGrid = Gui::PropertyGrid::Create();
-        _lightningGrid->setStableId("Lightning"_atom);
-        _lightningGrid->setSections(Gui::PropertySections::Flat);
-        _lightningGrid->setLabelWidth(labelWidth);
-        // The lighting is stored per scene. The grid resolves its target on every use, so it
-        // follows a scene switch.
-        _lightningGrid->setTarget(
-            []
-            {
-                auto* scene = GetGameScene();
-                return scene ? Reflection::ObjectRef(scene->lightning) : Reflection::ObjectRef{};
-            });
+        Assert(!_worldGrid && !_lightningGrid);
+        _worldGrid
+            = MakeGrid("World",
+                       []
+                       {
+                           auto* world = GetWorld();
+                           return world ? Reflection::ObjectRef(*world) : Reflection::ObjectRef{};
+                       });
+        // The lighting is stored per scene, so the rows follow the current scene.
+        _lightningGrid = MakeGrid("Lightning",
+                                  []
+                                  {
+                                      auto* scene = GetGameScene();
+                                      return scene ? Reflection::ObjectRef(scene->lightning)
+                                                   : Reflection::ObjectRef{};
+                                  });
     }
 
     void WorldSettingsEWC::onClose()
     {
         BaseEWC::onClose();
-
+        _worldGrid = nullptr;
         _lightningGrid = nullptr;
-
-        _globalLayout.removeAllChildren();
-        _cameraInputField = nullptr;
-        _changeCameraButton = nullptr;
-        _showCameraButton = nullptr;
-        _resetCameraButton = nullptr;
-
-        _spectatorInputField = nullptr;
-        _showSpectatorButton = nullptr;
-
     }
 
     void WorldSettingsEWC::onDraw()
     {
-        auto* currentCamera = GetCurrentCamera();
-        if (_showCameraButton)
+        const float delta = GetWorld()->getTimeDelta();
+        if (_worldGrid)
         {
-            _showCameraButton->disableWidget(!currentCamera);
+            _worldGrid->tick(delta);
         }
-        if (_changeCameraButton)
+        if (_lightningGrid)
         {
-            _changeCameraButton->disableWidget(!currentCamera);
-        }
-        if (_resetCameraButton)
-        {
-            _resetCameraButton->disableWidget(!currentCamera);
-        }
-
-        if (_cameraInputField)
-        {
-            std::string str = "";
-            if (currentCamera)
-            {
-                str = currentCamera->getComponentName().c_str();
-            }
-            _cameraInputField->setInputtedData(std::move(str));
-        }
-
-        const auto* currentScene = GetGameScene();
-        auto* currentSpectator = currentScene ? currentScene->getSpectator() : nullptr;
-        if (_showSpectatorButton)
-        {
-            _showSpectatorButton->disableWidget(!currentSpectator);
-        }
-
-        if (_spectatorInputField)
-        {
-            std::string str = "";
-            if (currentSpectator)
-            {
-                str = currentSpectator->getComponentName().c_str();
-            }
-            _spectatorInputField->setInputtedData(std::move(str));
-        }
-
-        if (Gui::CollapsingHeader("Global", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _globalLayout.tick(GetWorld()->getTimeDelta());
-        }
-
-        if (Gui::CollapsingHeader("Lightning", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            if (_lightningGrid)
-            {
-                _lightningGrid->tick(GetWorld()->getTimeDelta());
-            }
+            _lightningGrid->tick(delta);
         }
     }
-
 } // namespace NX

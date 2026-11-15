@@ -9,12 +9,10 @@
 
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Combo.h"
-#include "Editor/GuiComponents/LabelRow.h"
+#include "Editor/GuiComponents/EnumInputs.h"
+#include "Editor/GuiComponents/PropertyGrid.h"
 #include "Editor/GuiComponents/VecInput.h"
-#include "Editor/Windows/ECSAdapters/EditorActorAdapter.h"
 #include "Editor/Windows/ECSAdapters/EditorRectangleAdapter.h"
-#include "Editor/Windows/ECSAdapters/EditorRectangleAnimatedAdapter.h"
-#include "Editor/Windows/ECSAdapters/EditorTransformableAdapter.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 #include "EditorWindowFixture.h"
 #include "FakeAtlas.h"
@@ -30,6 +28,8 @@
 using namespace EditorTestUtils;
 using NX::Animation::FrameByFrameAnimation;
 using NX::Animation::FrameByFrameAnimator;
+using NX::Gui::CheckBox;
+using NX::Gui::ChoiceCombo;
 using NX::SceneObj::Rectangle;
 using NX::SceneObj::RectangleAnimated;
 
@@ -38,24 +38,7 @@ namespace
     class RectangleAdapter : public NX::ECSEditorRectangleAdapter
     {
     public:
-        using ECSEditorRectangleAdapter::_rectAtlas;
-        using ECSEditorRectangleAdapter::_rectBlending;
         using ECSEditorRectangleAdapter::_rectPreview;
-        using ECSEditorRectangleAdapter::_rectTexture;
-    };
-
-    class AnimatedAdapter : public NX::ECSEditorRectangleAnimatedAdapter
-    {
-    public:
-        using ECSEditorRectangleAnimatedAdapter::_animationEnabled;
-        using ECSEditorRectangleAnimatedAdapter::_animationName;
-    };
-
-    class TransformAdapter : public NX::ECSEditorTransformableAdapter
-    {
-    public:
-        using ECSEditorTransformableAdapter::_position;
-        using ECSEditorTransformableAdapter::_scale;
     };
 
     class TestAssetEditor : public NX::NxECSBasedEditorEWC
@@ -69,27 +52,32 @@ namespace
             updateGuiBasedOnAsset();
         }
 
+        [[nodiscard]] bool hasRow(const char* name) const
+        {
+            return _propertyGrid->findRow(Core::StringAtom::Intern(name)) != nullptr;
+        }
+
+        [[nodiscard]] NX::Gui::PropertyRow& row(const char* name) const
+        {
+            return *_propertyGrid->findRow(Core::StringAtom::Intern(name));
+        }
+
+        template<class WidgetT>
+        [[nodiscard]] WidgetT& in(const char* name) const
+        {
+            return *row(name).findFirstChildOf<WidgetT>();
+        }
+
         RectangleAdapter* rectangle = nullptr;
-        AnimatedAdapter* animated = nullptr;
-        TransformAdapter* transform = nullptr;
 
     protected:
         void onOpen() override
         {
             // The window adds its own adapter only when it has none of that type yet.
             rectangle = addChildComponent<RectangleAdapter>();
-            animated = addChildComponent<AnimatedAdapter>();
-            transform = addChildComponent<TransformAdapter>();
             NxECSBasedEditorEWC::onOpen();
         }
     };
-
-    template<class AdapterT>
-    bool IsShown(const NX::NxECSBasedEditorEWC& window)
-    {
-        const auto* adapter = window.findFirstChildOf<AdapterT>();
-        return adapter && adapter->isEnabled();
-    }
 
     /// Two atlases: "fruits" and "trees". Both have pear.png.
     class NxECSBasedEditorTests : public EditorWindowTest
@@ -144,6 +132,16 @@ namespace
             return GetDrawnImages(FakeAtlasTexture::id);
         }
 
+        [[nodiscard]] ChoiceCombo& atlas() const { return _window->in<ChoiceCombo>("_atlasName"); }
+        [[nodiscard]] ChoiceCombo& texture() const
+        {
+            return _window->in<ChoiceCombo>("_textureNameInAtlas");
+        }
+        [[nodiscard]] CheckBox& blending() const
+        {
+            return _window->in<CheckBox>("_blendingEnabled");
+        }
+
         [[nodiscard]] static Rectangle makePear()
         {
             Rectangle rectangle;
@@ -172,29 +170,31 @@ namespace
         Core::IntrusivePtr<TestAssetEditor> _window;
     };
 
-    // Uses the adapters that the window registers itself.
     TEST_F(NxECSBasedEditorTests, EveryTypeGetsItsOwnProperties)
     {
-        Core::IntrusivePtr<NX::NxECSBasedEditorEWC> window(
-            new NX::NxECSBasedEditorEWC("NxECSBasedEditorTests"_atom));
-        window->openWindow();
+        open(Rectangle{});
+        draw();
+        EXPECT_TRUE(_window->hasRow("_position"));
+        EXPECT_TRUE(_window->hasRow("_atlasName"));
+        EXPECT_FALSE(_window->hasRow("animate"));
+        EXPECT_TRUE(_window->rectangle->isEnabled());
 
-        window->openFromPath(saveAsAsset(Rectangle{}));
-        EXPECT_TRUE(IsShown<NX::ECSEditorRectangleAdapter>(*window));
-        EXPECT_FALSE(IsShown<NX::ECSEditorRectangleAnimatedAdapter>(*window));
-        EXPECT_TRUE(IsShown<NX::ECSEditorTransformableAdapter>(*window));
-        EXPECT_FALSE(IsShown<NX::ECSEditorActorAdapter>(*window));
+        open(RectangleAnimated{});
+        draw();
+        EXPECT_TRUE(_window->hasRow("_position"));
+        EXPECT_TRUE(_window->hasRow("_atlasName"));
+        EXPECT_TRUE(_window->hasRow("animate"));
+        EXPECT_TRUE(_window->rectangle->isEnabled());
+        // The preview pane and the animation editor show these.
+        EXPECT_FALSE(_window->hasRow("preview"));
+        EXPECT_FALSE(_window->hasRow("animationFps"));
 
-        window->openFromPath(saveAsAsset(RectangleAnimated{}));
-        EXPECT_TRUE(IsShown<NX::ECSEditorRectangleAdapter>(*window));
-        EXPECT_TRUE(IsShown<NX::ECSEditorRectangleAnimatedAdapter>(*window));
-        EXPECT_TRUE(IsShown<NX::ECSEditorTransformableAdapter>(*window));
-
-        window->openFromPath(saveAsAsset(NX::Actor{}));
-        EXPECT_FALSE(IsShown<NX::ECSEditorRectangleAdapter>(*window));
-        EXPECT_FALSE(IsShown<NX::ECSEditorRectangleAnimatedAdapter>(*window));
-        EXPECT_TRUE(IsShown<NX::ECSEditorTransformableAdapter>(*window));
-        EXPECT_TRUE(IsShown<NX::ECSEditorActorAdapter>(*window));
+        open(NX::Actor{});
+        draw();
+        EXPECT_TRUE(_window->hasRow("_position"));
+        EXPECT_FALSE(_window->hasRow("_atlasName"));
+        EXPECT_FALSE(_window->hasRow("animate"));
+        EXPECT_FALSE(_window->rectangle->isEnabled());
     }
 
     TEST_F(NxECSBasedEditorTests, ARectangleShowsItsValues)
@@ -205,13 +205,13 @@ namespace
         open(source);
         draw();
 
-        const auto& adapter = *_window->rectangle;
-        EXPECT_EQ(adapter._rectAtlas->input->getSelectedString(), "fruits"_atom);
-        EXPECT_EQ(adapter._rectTexture->input->getSelectedString(), "pear.png"_atom);
-        EXPECT_EQ(adapter._rectTexture->input->getData(),
+        EXPECT_EQ(atlas().getValue(), "fruits"_atom);
+        EXPECT_EQ(texture().getValue(), "pear.png"_atom);
+        EXPECT_EQ(texture().refreshOptions(),
                   (std::vector<Core::StringAtom>{ "apple.png"_atom, "pear.png"_atom }));
-        EXPECT_FALSE(adapter._rectBlending->input->getValue());
-        EXPECT_EQ(_window->transform->_position->input->getInputtedData(), glm::vec3(1, 2, 3));
+        EXPECT_FALSE(blending().getValue());
+        EXPECT_EQ(_window->in<NX::Gui::Float3Input>("_position").getInputtedData(),
+                  glm::vec3(1, 2, 3));
         EXPECT_FALSE(_window->isDirty());
     }
 
@@ -220,12 +220,12 @@ namespace
         const auto& rectangle = open(makePear());
         draw();
 
-        _window->rectangle->_rectTexture->input->onSelect->trigger("apple.png"_atom);
+        texture().onSelect->trigger("apple.png"_atom);
         EXPECT_EQ(rectangle.getTextureName(), "apple.png"_atom);
         EXPECT_TRUE(_window->isDirty());
 
-        _window->rectangle->_rectBlending->input->onChange->trigger(false);
-        _window->transform->_scale->input->onInput->trigger(glm::vec3(2, 3, 1));
+        blending().onChange->trigger(false);
+        _window->in<NX::Gui::Float3Input>("_scale").onInput->trigger(glm::vec3(2, 3, 1));
         _window->save();
         EXPECT_FALSE(_window->isDirty());
 
@@ -239,14 +239,14 @@ namespace
     TEST_F(NxECSBasedEditorTests, AnotherAtlasReplacesOnlyATextureThatItLacks)
     {
         const auto& rectangle = open(makePear());
-        auto& atlas = *_window->rectangle->_rectAtlas->input;
+        draw();
 
-        atlas.onSelect->trigger("trees"_atom);
+        atlas().onSelect->trigger("trees"_atom);
         EXPECT_EQ(rectangle.getAtlasName(), "trees"_atom);
         EXPECT_EQ(rectangle.getTextureName(), "pear.png"_atom);
 
-        _window->rectangle->_rectTexture->input->onSelect->trigger("birch.png"_atom);
-        atlas.onSelect->trigger("fruits"_atom);
+        texture().onSelect->trigger("birch.png"_atom);
+        atlas().onSelect->trigger("fruits"_atom);
         EXPECT_EQ(rectangle.getAtlasName(), "fruits"_atom);
         EXPECT_EQ(rectangle.getTextureName(), "apple.png"_atom);
     }
@@ -292,7 +292,7 @@ namespace
         EXPECT_FALSE(_window->isDirty());
 
         // Editing and saving keep the view, opening an asset resets it.
-        _window->rectangle->_rectTexture->input->onSelect->trigger("apple.png"_atom);
+        texture().onSelect->trigger("apple.png"_atom);
         _window->save();
         EXPECT_NEAR(draw().front().position.x, moved.position.x, 0.1f);
         open(rectangle);
@@ -308,10 +308,10 @@ namespace
         const auto& rectangle = open(source);
 
         EXPECT_TRUE(draw().empty());
-        EXPECT_EQ(_window->rectangle->_rectAtlas->input->getSelectedString(), "missing"_atom);
-        EXPECT_EQ(_window->rectangle->_rectTexture->input->getSelectedString(), "pear.png"_atom);
+        EXPECT_EQ(atlas().getValue(), "missing"_atom);
+        EXPECT_EQ(texture().getValue(), "pear.png"_atom);
 
-        _window->rectangle->_rectAtlas->input->onSelect->trigger("fruits"_atom);
+        atlas().onSelect->trigger("fruits"_atom);
         EXPECT_EQ(rectangle.getTextureName(), "pear.png"_atom);
         EXPECT_EQ(draw().size(), 1U);
     }
@@ -324,38 +324,36 @@ namespace
         addAnimations(source);
         auto& rectangle = open(source);
         const auto* animator = rectangle.findFirstChildOf<FrameByFrameAnimator>();
-        const auto& texture = *_window->rectangle->_rectTexture->input;
-        auto& animation = *_window->animated->_animationName->input;
-
         // No animation is chosen yet, so the texture is chosen by hand.
         EXPECT_EQ(draw().size(), 1U);
-        EXPECT_FALSE(texture.isDisabledWidget());
-        EXPECT_TRUE(_window->animated->_animationEnabled->input->getValue());
-        EXPECT_TRUE(animation.getSelectedString().isEmpty());
+        auto& animation = _window->in<ChoiceCombo>("animation");
+        EXPECT_FALSE(_window->row("_textureNameInAtlas").isDisabledWidget());
+        EXPECT_TRUE(_window->in<CheckBox>("animate").getValue());
+        EXPECT_TRUE(animation.getValue().isEmpty());
 
         animation.onSelect->trigger("run"_atom);
         EXPECT_EQ(animator->getActiveAnimationName(), "run"_atom);
         EXPECT_TRUE(_window->isDirty());
         EXPECT_EQ(draw().size(), 1U);
-        EXPECT_EQ(animation.getSelectedString(), "run"_atom);
-        EXPECT_EQ(texture.getSelectedString(), "birch.png"_atom);
-        EXPECT_TRUE(texture.isDisabledWidget());
-        EXPECT_TRUE(_window->rectangle->_rectAtlas->input->isDisabledWidget());
+        EXPECT_EQ(animation.getValue(), "run"_atom);
+        EXPECT_EQ(texture().getValue(), "birch.png"_atom);
+        EXPECT_TRUE(_window->row("_textureNameInAtlas").isDisabledWidget());
+        EXPECT_TRUE(_window->row("_atlasName").isDisabledWidget());
 
-        _window->animated->_animationEnabled->input->onChange->trigger(false);
+        _window->in<CheckBox>("animate").onChange->trigger(false);
         EXPECT_FALSE(rectangle.isAnimationEnabled());
         EXPECT_EQ(draw().size(), 1U);
-        EXPECT_TRUE(animation.isDisabledWidget());
-        EXPECT_FALSE(texture.isDisabledWidget());
+        EXPECT_TRUE(_window->row("animation").isDisabledWidget());
+        EXPECT_FALSE(_window->row("_textureNameInAtlas").isDisabledWidget());
     }
 
     TEST_F(NxECSBasedEditorTests, WithoutAnimationsThereIsNothingToAnimate)
     {
         open(RectangleAnimated{});
         draw();
-        EXPECT_TRUE(_window->animated->_animationEnabled->input->isDisabledWidget());
-        EXPECT_FALSE(_window->animated->_animationEnabled->input->getValue());
-        EXPECT_TRUE(_window->animated->_animationName->input->isDisabledWidget());
+        EXPECT_TRUE(_window->row("animate").isDisabledWidget());
+        EXPECT_FALSE(_window->in<CheckBox>("animate").getValue());
+        EXPECT_TRUE(_window->row("animation").isDisabledWidget());
     }
 
     // Saving creates the children of the asset anew, so the window goes back to the root. It must
@@ -366,11 +364,15 @@ namespace
         source.addChildComponent<Rectangle>();
         const auto& root = open(source);
         _window->select(root.getChildren().front().get());
+        draw();
         ASSERT_TRUE(_window->rectangle->isEnabled());
+        ASSERT_TRUE(_window->hasRow("_atlasName"));
 
         _window->save();
         EXPECT_EQ(_window->getTargetComponent(), &root);
         EXPECT_FALSE(_window->rectangle->isEnabled());
-        EXPECT_TRUE(IsShown<NX::ECSEditorActorAdapter>(*_window));
+        draw();
+        EXPECT_FALSE(_window->hasRow("_atlasName"));
+        EXPECT_TRUE(_window->hasRow("_position"));
     }
 } // namespace

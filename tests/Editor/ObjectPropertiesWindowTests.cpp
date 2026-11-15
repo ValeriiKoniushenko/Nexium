@@ -7,9 +7,12 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "Editor/EditorPropertyCustomizations.h"
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Combo.h"
+#include "Editor/GuiComponents/EnumInputs.h"
 #include "Editor/GuiComponents/Input.h"
+#include "Editor/GuiComponents/PropertyGrid.h"
 #include "Editor/Windows/ObjectPropertiesWindow.h"
 #include "EditorWindowFixture.h"
 #include "FakeAtlas.h"
@@ -55,16 +58,9 @@ namespace
     class TestObjectPropertiesWindow : public NX::ObjectPropertiesWindowEWC
     {
     public:
-        using ObjectPropertiesWindowEWC::_activateAnimation;
-        using ObjectPropertiesWindowEWC::_rectAnimationFPS;
-        using ObjectPropertiesWindowEWC::_rectBlending;
-        using ObjectPropertiesWindowEWC::_rectComboAnimation;
-        using ObjectPropertiesWindowEWC::_rectComboAtlas;
-        using ObjectPropertiesWindowEWC::_rectComboRect;
         using ObjectPropertiesWindowEWC::createGui;
         using ObjectPropertiesWindowEWC::onClose;
         using ObjectPropertiesWindowEWC::onDraw;
-        using ObjectPropertiesWindowEWC::tryDrawInterleavedGraphicsData;
     };
 
     /// Replaces the OpenGL functions that create and delete objects, so no GL context is needed.
@@ -109,31 +105,27 @@ namespace
         NX::InterleavedGraphicsData data;
         data.generate();
         data.setShader(&shader, true);
-        TestObjectPropertiesWindow window;
-        window.createGui();
 
-        ImGui::SetNextWindowSize(glm::vec2(600, 500));
-        ImGui::Begin("Properties");
-        ImGui::LogToBuffer();
-        window.tryDrawInterleavedGraphicsData(&data);
-        const std::string text = ImGui::GetCurrentContext()->LogBuffer.c_str();
-        ImGui::LogFinish();
-        ImGui::End();
-        window.onClose();
+        auto grid = NX::Gui::PropertyGrid::Create();
+        grid->setCustomizations(NX::GetEditorPropertyCustomizations(NX::PanelKind::SceneObject));
+        grid->setTarget([&data] { return NX::Reflection::ObjectRef(data); });
+        grid->unhandledDraw();
 
-        const auto shownIn = [&text](const std::string& label)
+        const auto shownIn = [&grid](const char* row)
         {
-            const auto begin = text.find(label);
-            const auto end = text.find("ID", begin + label.size());
-            return begin == std::string::npos ? "" : text.substr(begin, end - begin);
+            const auto* found = grid->findRow(Core::StringAtom::Intern(row));
+            const auto* input
+                = found ? found->findFirstChildOf<NX::Gui::NumInput<GLuint>>() : nullptr;
+            return input ? input->getInputtedData() : 0U;
         };
-        EXPECT_TRUE(shownIn("VBO ID").contains(std::to_string(gVboId))) << text;
-        EXPECT_TRUE(shownIn("VAO ID").contains(std::to_string(gVaoId))) << text;
-        EXPECT_TRUE(shownIn("EBO ID").contains(std::to_string(gEboId))) << text;
-        EXPECT_TRUE(shownIn("Texture ID").contains(std::to_string(gTextureId))) << text;
+        EXPECT_EQ(shownIn("vbo"), gVboId);
+        EXPECT_EQ(shownIn("vao"), gVaoId);
+        EXPECT_EQ(shownIn("ebo"), gEboId);
+        EXPECT_EQ(shownIn("texture"), gTextureId);
     }
 
-    /// The properties of rectangles, with an atlas "fruits" of two textures.
+    /// The properties of rectangles, with an atlas "fruits" of two textures. The window tracks its
+    /// target weakly, so the tests create objects that have an owner.
     class RectanglePropertiesTests : public EditorTestUtils::EditorWindowTest
     {
     protected:
@@ -164,6 +156,38 @@ namespace
             return EditorTestUtils::GetDrawnImages(EditorTestUtils::FakeAtlasTexture::id);
         }
 
+        [[nodiscard]] NX::Gui::PropertyRow& row(const char* name) const
+        {
+            return *_window.getPropertyGrid()->findRow(Core::StringAtom::Intern(name));
+        }
+
+        template<class WidgetT>
+        [[nodiscard]] WidgetT& in(const char* name) const
+        {
+            return *row(name).findFirstChildOf<WidgetT>();
+        }
+
+        [[nodiscard]] NX::Gui::ChoiceCombo& atlas() const
+        {
+            return in<NX::Gui::ChoiceCombo>("_atlasName");
+        }
+        [[nodiscard]] NX::Gui::ChoiceCombo& texture() const
+        {
+            return in<NX::Gui::ChoiceCombo>("_textureNameInAtlas");
+        }
+        [[nodiscard]] NX::Gui::CheckBox& blending() const
+        {
+            return in<NX::Gui::CheckBox>("_blendingEnabled");
+        }
+        [[nodiscard]] NX::Gui::CheckBox& animate() const
+        {
+            return in<NX::Gui::CheckBox>("animate");
+        }
+        [[nodiscard]] NX::Gui::ChoiceCombo& animationName() const
+        {
+            return in<NX::Gui::ChoiceCombo>("animation");
+        }
+
         static void setPear(NX::SceneObj::Rectangle& rectangle)
         {
             rectangle.setAtlas("fruits"_atom);
@@ -176,49 +200,53 @@ namespace
 
     TEST_F(RectanglePropertiesTests, EveryRectangleShowsItsOwnValues)
     {
-        NX::SceneObj::Rectangle pear;
+        auto pearObject = NX::SceneObj::Rectangle::Create();
+        auto& pear = *pearObject;
         setPear(pear);
         pear.setBlendingEnabled(false);
         EXPECT_EQ(draw(pear).size(), 1U);
-        EXPECT_EQ(_window._rectComboAtlas->getSelectedString(), "fruits"_atom);
-        EXPECT_EQ(_window._rectComboRect->getSelectedString(), "pear.png"_atom);
-        EXPECT_FALSE(_window._rectBlending->getValue());
+        EXPECT_EQ(atlas().getValue(), "fruits"_atom);
+        EXPECT_EQ(texture().getValue(), "pear.png"_atom);
+        EXPECT_FALSE(blending().getValue());
 
         // The atlas doesn't exist any more: nothing of the previous rectangle may stay visible.
-        NX::SceneObj::Rectangle broken;
+        auto brokenObject = NX::SceneObj::Rectangle::Create();
+        auto& broken = *brokenObject;
         broken.setAtlas("missing"_atom);
         broken.setTexture("lost.png"_atom);
         EXPECT_TRUE(draw(broken).empty());
-        EXPECT_EQ(_window._rectComboAtlas->getSelectedString(), "missing"_atom);
-        EXPECT_EQ(_window._rectComboRect->getSelectedString(), "lost.png"_atom);
-        EXPECT_TRUE(_window._rectBlending->getValue());
+        EXPECT_EQ(atlas().getValue(), "missing"_atom);
+        EXPECT_EQ(texture().getValue(), "lost.png"_atom);
+        EXPECT_TRUE(blending().getValue());
     }
 
     TEST_F(RectanglePropertiesTests, ARectangleIsEdited)
     {
-        NX::SceneObj::Rectangle rectangle;
+        auto rectangleObject = NX::SceneObj::Rectangle::Create();
+        auto& rectangle = *rectangleObject;
         rectangle.setAtlas("missing"_atom);
         rectangle.setTexture("lost.png"_atom);
         draw(rectangle);
 
-        _window._rectComboAtlas->onSelect->trigger("fruits"_atom);
+        atlas().onSelect->trigger("fruits"_atom);
         EXPECT_EQ(rectangle.getAtlasName(), "fruits"_atom);
         EXPECT_EQ(rectangle.getTextureName(), "apple.png"_atom);
 
-        _window._rectComboRect->onSelect->trigger("pear.png"_atom);
+        texture().onSelect->trigger("pear.png"_atom);
         EXPECT_EQ(rectangle.getTextureName(), "pear.png"_atom);
 
         // Choosing the same atlas again changes nothing.
-        _window._rectComboAtlas->onSelect->trigger("fruits"_atom);
+        atlas().onSelect->trigger("fruits"_atom);
         EXPECT_EQ(rectangle.getTextureName(), "pear.png"_atom);
 
-        _window._rectBlending->onChange->trigger(false);
+        blending().onChange->trigger(false);
         EXPECT_FALSE(rectangle.isBlendingEnabled());
     }
 
     TEST_F(RectanglePropertiesTests, ThePreviewShowsWhatIsDrawnInTheScene)
     {
-        NX::SceneObj::Rectangle rectangle;
+        auto rectangleObject = NX::SceneObj::Rectangle::Create();
+        auto& rectangle = *rectangleObject;
         setPear(rectangle);
         rectangle.setScale({ 1.f, 2.f, 1.f });
         rectangle.setTextureUV({ 0.f, 0.f }, { 0.5f, 1.f });
@@ -240,50 +268,53 @@ namespace
         animation.setAtlasName("fruits"_atom);
         animation.addFrame("apple.png"_atom);
         animation.setFPS(12.f);
-        NX::SceneObj::RectangleAnimated animated;
+        auto animatedObject = NX::SceneObj::RectangleAnimated::Create();
+        auto& animated = *animatedObject;
         setPear(animated);
         auto* animator = animated.addChildComponent<NX::Animation::FrameByFrameAnimator>();
         animator->addAnimation(animation);
 
         draw(animated);
-        EXPECT_FALSE(_window._activateAnimation->isDisabledWidget());
-        EXPECT_FALSE(_window._rectComboRect->isDisabledWidget());
-        EXPECT_TRUE(_window._rectAnimationFPS->isDisabledWidget());
+        EXPECT_FALSE(row("animate").isDisabledWidget());
+        EXPECT_FALSE(row("_textureNameInAtlas").isDisabledWidget());
+        EXPECT_TRUE(row("animationFps").isDisabledWidget());
 
-        _window._rectComboAnimation->onSelect->trigger("idle"_atom);
+        animationName().onSelect->trigger("idle"_atom);
         draw(animated);
-        EXPECT_EQ(_window._rectComboAnimation->getSelectedString(), "idle"_atom);
-        EXPECT_EQ(_window._rectComboRect->getSelectedString(), "apple.png"_atom);
-        EXPECT_FLOAT_EQ(_window._rectAnimationFPS->getInputtedData(), 12.f);
-        EXPECT_FALSE(_window._rectAnimationFPS->isDisabledWidget());
+        EXPECT_EQ(animationName().getValue(), "idle"_atom);
+        EXPECT_EQ(texture().getValue(), "apple.png"_atom);
+        EXPECT_FLOAT_EQ(in<NX::Gui::FloatInput>("animationFps").getInputtedData(), 12.f);
+        EXPECT_FALSE(row("animationFps").isDisabledWidget());
         // The animation would overwrite a texture chosen by hand.
-        EXPECT_TRUE(_window._rectComboAtlas->isDisabledWidget());
-        EXPECT_TRUE(_window._rectComboRect->isDisabledWidget());
+        EXPECT_TRUE(row("_atlasName").isDisabledWidget());
+        EXPECT_TRUE(row("_textureNameInAtlas").isDisabledWidget());
 
         // Both kinds of rectangles share the rows.
-        NX::SceneObj::Rectangle plain;
+        auto plainObject = NX::SceneObj::Rectangle::Create();
+        auto& plain = *plainObject;
         draw(plain);
-        EXPECT_FALSE(_window._rectComboAtlas->isDisabledWidget());
-        EXPECT_FALSE(_window._rectComboRect->isDisabledWidget());
+        EXPECT_FALSE(row("_atlasName").isDisabledWidget());
+        EXPECT_FALSE(row("_textureNameInAtlas").isDisabledWidget());
 
         draw(animated);
-        _window._activateAnimation->onChange->trigger(false);
+        animate().onChange->trigger(false);
         EXPECT_FALSE(animated.isAnimationEnabled());
         draw(animated);
-        EXPECT_FALSE(_window._activateAnimation->getValue());
-        EXPECT_TRUE(_window._rectComboAnimation->isDisabledWidget());
-        EXPECT_FALSE(_window._rectComboRect->isDisabledWidget());
+        EXPECT_FALSE(animate().getValue());
+        EXPECT_TRUE(row("animation").isDisabledWidget());
+        EXPECT_FALSE(row("_textureNameInAtlas").isDisabledWidget());
 
-        _window._activateAnimation->onChange->trigger(true);
+        animate().onChange->trigger(true);
         EXPECT_NE(animated.getPlayedAnimation(), nullptr);
     }
 
     TEST_F(RectanglePropertiesTests, WithoutAnimationsThereIsNothingToAnimate)
     {
-        NX::SceneObj::RectangleAnimated animated;
+        auto animatedObject = NX::SceneObj::RectangleAnimated::Create();
+        auto& animated = *animatedObject;
         draw(animated);
-        EXPECT_TRUE(_window._activateAnimation->isDisabledWidget());
-        EXPECT_FALSE(_window._activateAnimation->getValue());
-        EXPECT_TRUE(_window._rectComboAnimation->isDisabledWidget());
+        EXPECT_TRUE(row("animate").isDisabledWidget());
+        EXPECT_FALSE(animate().getValue());
+        EXPECT_TRUE(row("animation").isDisabledWidget());
     }
 } // namespace

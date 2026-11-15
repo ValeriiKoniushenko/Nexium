@@ -54,7 +54,7 @@ namespace NX::Gui
         /// The object that owns the edited value (the field's class), or null.
         const void* owner = nullptr;
         /// Current text of the field named by R::Meta(DependsOn = ...); empty without one.
-        Core::StringAtom dependency;
+        Core::StringAtom dependency{};
     };
 
     /// Lists of strings by kind, for rows edited with R::Meta(Editor = AssetRef, AssetType = kind).
@@ -156,10 +156,7 @@ namespace NX::Gui
         {
             return _virtualRows;
         }
-        [[nodiscard]] const std::vector<Core::StringAtom>& order() const noexcept
-        {
-            return _order;
-        }
+        [[nodiscard]] const std::vector<Core::StringAtom>& order() const noexcept { return _order; }
         void runAfterEdit(std::string_view row, void* owner) const;
 
         void setSection(std::string_view title);
@@ -237,8 +234,8 @@ namespace NX::Gui
         template<class Hook>
         Customize& afterEdit(std::string_view row, Hook hook)
         {
-            _target->rulesFor(row).afterEdit.emplace_back(
-                [hook](void* owner) { hook(*static_cast<T*>(owner)); });
+            _target->rulesFor(row).afterEdit.emplace_back([hook](void* owner)
+                                                          { hook(*static_cast<T*>(owner)); });
             return *this;
         }
 
@@ -247,9 +244,9 @@ namespace NX::Gui
         Customize& computed(std::string_view name, std::string_view label, Getter getter,
                             const RowOptions& options = {})
         {
-            auto& row = _target->addVirtualRow(ClassCustomization::RowKind::Computed, name, label,
-                                               options, Reflection::TypeInfoOf<V>(),
-                                               typeid(V).name());
+            auto& row
+                = _target->addVirtualRow(ClassCustomization::RowKind::Computed, name, label,
+                                         options, Reflection::TypeInfoOf<V>(), typeid(V).name());
             row.read = MakeReader<V>(std::move(getter));
             return *this;
         }
@@ -259,9 +256,9 @@ namespace NX::Gui
         Customize& property(std::string_view name, std::string_view label, Getter getter,
                             Setter setter, const RowOptions& options = {})
         {
-            auto& row = _target->addVirtualRow(ClassCustomization::RowKind::Property, name, label,
-                                               options, Reflection::TypeInfoOf<V>(),
-                                               typeid(V).name());
+            auto& row
+                = _target->addVirtualRow(ClassCustomization::RowKind::Property, name, label,
+                                         options, Reflection::TypeInfoOf<V>(), typeid(V).name());
             row.read = MakeReader<V>(std::move(getter));
             row.write = [setter = std::move(setter)](void* owner, const void* value)
             { setter(*static_cast<T*>(owner), *static_cast<const V*>(value)); };
@@ -274,9 +271,9 @@ namespace NX::Gui
         Customize& customRow(std::string_view name, std::string_view label, Builder builder,
                              const RowOptions& options = {})
         {
-            auto& row = _target->addVirtualRow(ClassCustomization::RowKind::Custom, name, label,
-                                               options, Reflection::TypeInfoOf<std::monostate>(),
-                                               "custom");
+            auto& row
+                = _target->addVirtualRow(ClassCustomization::RowKind::Custom, name, label, options,
+                                         Reflection::TypeInfoOf<std::monostate>(), "custom");
             row.build = std::move(builder);
             return *this;
         }

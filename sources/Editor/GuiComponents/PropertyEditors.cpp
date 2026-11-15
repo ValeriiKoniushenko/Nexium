@@ -115,7 +115,8 @@ namespace NX::Gui
             context.row.setPull(
                 [input, binding = context.binding]
                 {
-                    if (const T* value = binding.get<T>(); value && *value != input->getInputtedData())
+                    if (const T* value = binding.get<T>();
+                        value && *value != input->getInputtedData())
                     {
                         input->setInputtedData(*value);
                     }
@@ -148,11 +149,13 @@ namespace NX::Gui
         void BoolEditor(PropertyEditorContext& context)
         {
             auto* input = context.row.addChildComponent<CheckBox>();
-            Listen(input->onChange, [binding = context.binding](bool value) { binding.set(value); });
+            Listen(input->onChange,
+                   [binding = context.binding](bool value) { binding.set(value); });
             context.row.setPull(
                 [input, binding = context.binding]
                 {
-                    if (const bool* value = binding.get<bool>(); value && *value != input->getValue())
+                    if (const bool* value = binding.get<bool>();
+                        value && *value != input->getValue())
                     {
                         input->setValue(*value);
                     }
@@ -164,8 +167,7 @@ namespace NX::Gui
         {
             auto* input = context.row.addChildComponent<TextInput>();
             input->setFlex(Flex::FlexWidth);
-            Listen(input->onInput,
-                   [binding = context.binding](const char* text)
+            Listen(input->onInput, [binding = context.binding](const char* text)
                    { binding.set(Text(std::string_view(text))); });
             context.row.setPull(
                 [input, binding = context.binding]
@@ -193,7 +195,8 @@ namespace NX::Gui
             context.row.setPull(
                 [input, binding = context.binding]
                 {
-                    if (const Path* value = binding.get<Path>(); value && *value != input->getPath())
+                    if (const Path* value = binding.get<Path>();
+                        value && *value != input->getPath())
                     {
                         input->setPath(*value);
                     }
@@ -349,11 +352,12 @@ namespace NX::Gui
                 [text, binding = context.binding]
                 {
                     const Link* link = binding.get<Link>();
-                    std::string value = link && link->get()
-                                            ? std::format("{} [{}]",
-                                                          (*link)->getComponentName().toStdStringView(),
-                                                          (*link)->getComponentType().toStdStringView())
-                                            : std::string(InspectorStyle::Default().emptyValueText);
+                    std::string value
+                        = link && link->get()
+                              ? std::format("{} [{}]",
+                                            (*link)->getComponentName().toStdStringView(),
+                                            (*link)->getComponentType().toStdStringView())
+                              : std::string(InspectorStyle::Default().emptyValueText);
                     if (text->getInputtedData() != value)
                     {
                         text->setInputtedData(std::move(value));
@@ -476,8 +480,10 @@ namespace NX::Gui
             editors.add<Core::Color4>("Color4"_atom, &Color4Editor<Core::Color4>);
             editors.add<Core::NormColor4>("Color4"_atom, &Color4Editor<Core::NormColor4>);
 
-            editors.add<Core::GlobalPosition2F>("Vec2"_atom, &WrappedVectorEditor<Core::GlobalPosition2F>);
-            editors.add<Core::GlobalPosition3F>("Vec3"_atom, &WrappedVectorEditor<Core::GlobalPosition3F>);
+            editors.add<Core::GlobalPosition2F>("Vec2"_atom,
+                                                &WrappedVectorEditor<Core::GlobalPosition2F>);
+            editors.add<Core::GlobalPosition3F>("Vec3"_atom,
+                                                &WrappedVectorEditor<Core::GlobalPosition3F>);
             editors.add<Core::RelativePosition2F>("Vec2"_atom,
                                                   &WrappedVectorEditor<Core::RelativePosition2F>);
             editors.add<Core::RelativePosition3F>("Vec3"_atom,
@@ -487,7 +493,7 @@ namespace NX::Gui
             editors.add<Core::ISize2>("Size2"_atom, &WrappedVectorEditor<Core::ISize2>);
 
             editors.add<Core::IntrusivePtr<NX::BaseComponent>>("Component"_atom,
-                                                               &ComponentLinkEditor);
+                                                               &ComponentLinkEditor, false);
             editors.addNamed("AssetRef"_atom, &AssetRefEditor);
             return editors;
         }
@@ -496,6 +502,12 @@ namespace NX::Gui
     const PropertyEditors& PropertyEditors::Builtin()
     {
         static const PropertyEditors editors = MakeBuiltin();
+        return editors;
+    }
+
+    PropertyEditors& PropertyEditors::Global()
+    {
+        static PropertyEditors editors = Builtin();
         return editors;
     }
 } // namespace NX::Gui

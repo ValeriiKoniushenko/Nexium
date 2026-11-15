@@ -12,6 +12,7 @@
 #include "Editor/GuiComponents/ContainerEditors.h"
 #include "Editor/GuiComponents/EnumInputs.h"
 #include "Editor/GuiComponents/Input.h"
+#include "Editor/GuiComponents/PropertyCustomization.h"
 #include "Editor/GuiComponents/PropertyGrid.h"
 #include "ImGuiFrameFixture.h"
 #include "PropertyGridFixtures.h"
@@ -68,7 +69,10 @@ Row "Weights" #weights Map
         static PropertyGrid::Ptr makeGrid(T& target,
                                           PropertySections sections = PropertySections::Flat)
         {
+            // Opening an editor window fills the global registry, so use an empty one.
+            static const PropertyCustomizations none;
             auto out = PropertyGrid::Create();
+            out->setCustomizations(none);
             out->setSections(sections);
             out->setTarget([&target] { return NX::Reflection::ObjectRef(target); });
             return out;

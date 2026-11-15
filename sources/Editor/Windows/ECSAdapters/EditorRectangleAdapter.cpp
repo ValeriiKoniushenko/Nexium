@@ -9,18 +9,11 @@
 
 #include "EditorRectangleAdapter.h"
 
-#include "Editor/GuiComponents/CheckBox.h"
-#include "Editor/GuiComponents/Combo.h"
-#include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimation.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
 
-#include <algorithm>
-
-using namespace NX::Gui;
 using namespace NX;
 
 namespace
@@ -58,77 +51,7 @@ namespace NX
     {
         ECSEditorMimeAdapter::onInitialize();
 
-        constexpr float labelWidth = 120.0f;
-
-        _rectLayout.setPaddings(glm::vec4{ ImGui::GetStyle().ItemSpacing.x });
-
-        _rectAtlas = _rectLayout.addChildComponent<LabelRow<ComboView>>("Atlas", labelWidth);
-        _rectAtlas->input->setFlex(Flex::FlexWidth);
-        _subscriptionPool << _rectAtlas->input->onSelect->subscribeAndGetID(
-            [this](const StringAtom& atlasName)
-            {
-                makeParentDirty();
-                if (auto* comp = dynamic_cast<SceneObj::Rectangle*>(getTargetComponent()))
-                {
-                    comp->setAtlas(atlasName);
-
-                    const auto textures
-                        = GetAssetsManager()->getAtlas(atlasName).getRectsAsVector();
-                    if (!textures.empty()
-                        && !std::ranges::contains(textures, comp->getTextureName()))
-                    {
-                        comp->setTexture(textures.front());
-                    }
-                }
-            });
-
-        _rectTexture = _rectLayout.addChildComponent<LabelRow<ComboView>>("Texture", labelWidth);
-        _rectTexture->input->setFlex(Flex::FlexWidth);
-        _subscriptionPool << _rectTexture->input->onSelect->subscribeAndGetID(
-            [this](const StringAtom& textureName)
-            {
-                makeParentDirty();
-                if (auto* comp = dynamic_cast<SceneObj::Rectangle*>(getTargetComponent()))
-                {
-                    comp->setTexture(textureName);
-                }
-            });
-
-        _rectBlending = _rectLayout.addChildComponent<LabelRow<CheckBox>>("Blending", labelWidth);
-        _subscriptionPool << _rectBlending->input->onChange->subscribeAndGetID(
-            [this](bool value)
-            {
-                makeParentDirty();
-                if (auto* comp = dynamic_cast<SceneObj::Rectangle*>(getTargetComponent()))
-                {
-                    comp->setBlendingEnabled(value);
-                }
-            });
-
         _rectPreview.initialize();
-    }
-
-    void ECSEditorRectangleAdapter::onDraw(float dt)
-    {
-        const auto* comp = dynamic_cast<SceneObj::Rectangle*>(getTargetComponent());
-        if (comp && Gui::CollapsingHeader("Rectangle properties", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            const auto* atlas = GetAssetsManager()->findAtlas(comp->getAtlasName());
-            const bool isAnimated = GetPlayedAnimation(*comp) != nullptr;
-
-            _rectAtlas->input->setData(GetAssetsManager()->getAtlasesAsVector());
-            _rectAtlas->input->setSelectedString(comp->getAtlasName());
-            _rectAtlas->input->disableWidget(isAnimated);
-
-            _rectTexture->input->setData(atlas ? atlas->getRectsAsVector()
-                                               : std::vector<StringAtom>{});
-            _rectTexture->input->setSelectedString(comp->getTextureName());
-            _rectTexture->input->disableWidget(isAnimated);
-
-            _rectBlending->input->setValue(comp->isBlendingEnabled());
-
-            _rectLayout.tick(dt);
-        }
     }
 
     void ECSEditorRectangleAdapter::onDrawPreview(float dt)
