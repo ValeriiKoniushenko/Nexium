@@ -50,7 +50,7 @@ namespace NX::SceneObj
         void applyTypeSpecificSceneData(const nlohmann::json& data) override;
 
     protected:
-        FIELD();
+        FIELD(R::Meta(DisplayName = "Animate", Setter = setAnimationEnabled));
         bool _animationEnabled = true;
 
         Core::StringAtom _animationOverrideName;

@@ -68,16 +68,19 @@ namespace NX::SceneObj
         void onDraw(BaseCamera& camera) override;
 
     protected:
-        FIELD();
+        // The texture is chosen among the textures of `_atlasName`.
+        FIELD(R::Meta(DisplayName = "Texture", Setter = setTexture, Editor = AssetRef,
+                      AssetType = AtlasFrame, DependsOn = _atlasName));
         Core::StringAtom _textureNameInAtlas = "red.png"_atom;
 
-        FIELD();
+        FIELD(R::Meta(DisplayName = "Atlas", Setter = setAtlas, Editor = AssetRef,
+                      AssetType = Atlas));
         Core::StringAtom _atlasName = "default"_atom;
 
         glm::vec2 _textureUVOffset{ 0.f, 0.f };
         glm::vec2 _textureUVSize{ 1.f, 1.f };
 
-        FIELD();
+        FIELD(R::Meta(DisplayName = "Blending", Category = Rendering, Setter = setBlendingEnabled));
         bool _blendingEnabled = true;
     };
 
