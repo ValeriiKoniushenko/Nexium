@@ -32,47 +32,67 @@ namespace
         gGlobalLog.errorLog("GLFW Error [{}]: {}"_f << error << description);
     }
 
-    void MouseMoveHandler(GLFWwindow*, double x, double y)
+    void MouseKeyPressHandler(GLFWwindow* window, int button, int action, int mods)
     {
-        GetWindow().onMouseMove->trigger(glm::vec2(static_cast<float>(x), static_cast<float>(y)));
+        NX::MouseButtonEvent event;
+
+        double x = 0.0;
+        double y = 0.0;
+        glfwGetCursorPos(window, &x, &y);
+
+        event.setButton(NX::InputButton(static_cast<uint16_t>(button)));
+        event.setState(ToInputState(action));
+        event.setMods(ToInputModifiers(mods));
+        event.setPosition({ static_cast<float>(x), static_cast<float>(y) });
+        GetWindow().onMouseKeyPressed->trigger(event);
     }
 
-    void MouseKeyPressHandler(GLFWwindow*, int button, int action, int mods)
+    void KeyPressHandler(GLFWwindow*, int key, int scancode, int action, int mods)
     {
-        GetWindow().onMouseKeyPressed->trigger(static_cast<Mouse::Key>(button),
-                                               static_cast<Mouse::State>(action),
-                                               static_cast<Mouse::Mod>(mods));
+        NX::KeyboardEvent event;
+
+        event.setKey(NX::InputButton(static_cast<uint16_t>(key)));
+        event.setScancode(scancode);
+        event.setState(ToInputState(action));
+        event.setMods(ToInputModifiers(mods));
+
+        GetWindow().onKeyPressed->trigger(event);
     }
 
-    void KeyPressHandler(auto*, int key, int scancode, int action, int mods)
+    void TextInputHandler(GLFWwindow*, unsigned int scancode)
     {
-        GetWindow().onKeyPressed->trigger(static_cast<Keyboard::Key>(key), scancode,
-                                          static_cast<Keyboard::KeyState>(action), mods);
+        NX::TextInputEvent event;
+        event.setCodepoint(scancode);
+        GetWindow().onTextInput->trigger(event);
     }
 
-    void TextInputHandler(auto*, unsigned int scancode)
+    void CursorEnterHandler(GLFWwindow*, int entered)
     {
-        GetWindow().onTextInput->trigger(scancode);
+        NX::MouseEnterEvent event;
+        event.setEntered(entered == GLFW_TRUE);
+
+        GetWindow().onCursorEntered->trigger(event);
     }
 
-    void CursorEnterHandler(auto*, int entered)
+    void MouseScrollHandler(GLFWwindow*, double x, double y)
     {
-        GetWindow().onCursorEntered->trigger(entered == GLFW_TRUE);
-    }
-
-    void MouseScrollHandler(auto*, double x, double y)
-    {
-        GetWindow().onMouseWheel->trigger(glm::vec2(static_cast<float>(x), static_cast<float>(y)));
+        NX::MouseScrollEvent event;
+        event.setOffset({ static_cast<float>(x), static_cast<float>(y) });
+        GetWindow().onMouseWheel->trigger(event);
     }
 
     void WindowFocusCallback(GLFWwindow*, int focused)
     {
-        GetWindow().onFocusChanged->trigger(focused == GLFW_TRUE);
+        NX::WindowFocusEvent event;
+        event.setFocused(focused == GLFW_TRUE);
+        GetWindow().onFocusChanged->trigger(event);
     }
 
     void WindowIconifyCallback(GLFWwindow*, int iconified)
     {
-        GetWindow().onIconifyChanged->trigger(iconified == GLFW_TRUE);
+        NX::WindowIconifyEvent event;
+        event.setIconified(iconified == GLFW_TRUE);
+        GetWindow().onIconifyChanged->trigger(event);
     }
 
 #ifndef _WIN32
@@ -169,9 +189,8 @@ namespace Platform
             },
             nullptr);
 #endif
-
         glfwSetMouseButtonCallback(_window, MouseKeyPressHandler);
-        glfwSetCursorPosCallback(_window, MouseMoveHandler);
+        glfwSetCursorPosCallback(_window, CursorPositionCallback);
         glfwSetKeyCallback(_window, KeyPressHandler);
         glfwSetCharCallback(_window, TextInputHandler);
         glfwSetCursorEnterCallback(_window, CursorEnterHandler);
@@ -269,6 +288,7 @@ namespace Platform
     void Window::setCursorPosition(float x, float y)
     {
         glfwSetCursorPos(_window, x, y);
+        _cursorDelta.resetTo({ x, y });
     }
 
     void Window::setCursorPosition(glm::vec2 position)
@@ -278,7 +298,9 @@ namespace Platform
 
     void Window::setCursorMode(CursorMode mode)
     {
-        glfwSetInputMode(GetWindow().getRawWindow(), GLFW_CURSOR, static_cast<int>(mode));
+        auto& window = GetWindow();
+        glfwSetInputMode(window.getRawWindow(), GLFW_CURSOR, static_cast<int>(mode));
+        window._cursorDelta.reset();
     }
 
     Window::CursorMode Window::getCursorMode()
@@ -291,6 +313,18 @@ namespace Platform
     {
         setCursorMode(getCursorMode() == CursorMode::Normal ? CursorMode::Disabled
                                                             : CursorMode::Normal);
+    }
+
+    void Window::CursorPositionCallback(GLFWwindow*, double x, double y)
+    {
+        auto& window = GetWindow();
+        const glm::vec2 position{ static_cast<float>(x), static_cast<float>(y) };
+
+        NX::MouseMoveEvent event;
+        event.setPosition(position);
+        event.setDelta(window._cursorDelta.update(position));
+
+        window.onMouseMove->trigger(event);
     }
 
     void Window::WindowSizeCallback(GLFWwindow*, int width, int height)
@@ -309,17 +343,23 @@ namespace Platform
 
     void Window::registerEvents()
     {
-        _subscriptionPool << onFocusChanged->subscribeAndGetID([this](bool focused)
-                                                               { _isFocused = focused; });
-        _subscriptionPool << onIconifyChanged->subscribeAndGetID([this](bool iconified)
-                                                                 { _isIconified = iconified; });
+        _subscriptionPool << onFocusChanged->subscribeAndGetID(
+            [this](const NX::WindowFocusEvent& event)
+            {
+                _isFocused = event.isFocused();
+                _cursorDelta.reset();
+            });
+        _subscriptionPool << onCursorEntered->subscribeAndGetID([this](const NX::MouseEnterEvent&)
+                                                                { _cursorDelta.reset(); });
+        _subscriptionPool << onIconifyChanged->subscribeAndGetID(
+            [this](const NX::WindowIconifyEvent& event) { _isIconified = event.isIconified(); });
 
         _subscriptionPool << onMouseMove->subscribeAndGetID(
-            [](glm::vec2 pos)
+            [](const NX::MouseMoveEvent& event)
             {
-                static glm::vec2 lastPos = pos;
-                gDragDrop._lastDelta = lastPos - pos;
-                lastPos = pos;
+                const glm::vec2 pos = event.getPosition();
+                // The event delta already ignores jumps after focus, enter, or cursor-mode changes.
+                gDragDrop._lastDelta = -event.getDelta();
 
                 if (gDragDrop._state == DragAndDrop::State::Started)
                 {
@@ -335,25 +375,20 @@ namespace Platform
             });
 
         _subscriptionPool << onMouseKeyPressed->subscribeAndGetID(
-            [](Mouse::Key key, Mouse::State state, Mouse::Mod mod)
+            [](const NX::MouseButtonEvent& event)
             {
-                if (state == Mouse::State::Release)
+                if (event.getState() == NX::InputState::Released)
                 {
-                    if (glm::distance(gDragDrop._startPos, Mouse::GetPosition())
-                        >= DragAndDrop::dragTreshold)
-                    {
-                        gDragDrop._state = DragAndDrop::State::Dragging;
-                    }
                     gDragDrop._state = DragAndDrop::State::Idle;
                     gDragDrop.payload = {};
-                    gDragDrop._key = Mouse::Key::None;
+                    gDragDrop._key.reset();
                 }
-                else if (state == Mouse::State::Press)
+                else if (event.getState() == NX::InputState::Pressed)
                 {
                     gDragDrop._state = DragAndDrop::State::Started;
-                    gDragDrop._key = key;
+                    gDragDrop._key = event.getButton();
                     gDragDrop.payload.type = ""_atom;
-                    gDragDrop._startPos = Mouse::GetPosition();
+                    gDragDrop._startPos = event.getPosition();
                 }
             });
     }

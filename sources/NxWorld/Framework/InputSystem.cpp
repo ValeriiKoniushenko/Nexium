@@ -8,61 +8,17 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 #include "InputSystem.h"
 
-#include "GLFW/glfw3.h"
-#include "NxWorld/Framework/InputController.h"
+#include "NxWorld/Framework/Input/InputController.h"
+#include "Platform/Input/Events/InputEvent.h"
 #include "Platform/Input/Window.h"
 
+#include <algorithm>
+#include <functional>
 #include <ranges>
-
-namespace
-{
-    NX::InputModifier ConvertModifiers(int mods)
-    {
-        auto result = NX::InputModifier::None;
-        if (mods & GLFW_MOD_SHIFT)
-        {
-            result = result | NX::InputModifier::Shift;
-        }
-        if (mods & GLFW_MOD_CONTROL)
-        {
-            result = result | NX::InputModifier::Control;
-        }
-        if (mods & GLFW_MOD_ALT)
-        {
-            result = result | NX::InputModifier::Alt;
-        }
-        if (mods & GLFW_MOD_SUPER)
-        {
-            result = result | NX::InputModifier::Super;
-        }
-        return result;
-    }
-
-    Platform::Keyboard::Key NormalizeModifier(Platform::Keyboard::Key key)
-    {
-        using Key = Platform::Keyboard::Key;
-        if (key == Key::Right_Shift)
-        {
-            return Key::Left_Shift;
-        }
-        if (key == Key::Right_Control)
-        {
-            return Key::Left_Control;
-        }
-        if (key == Key::Right_Alt)
-        {
-            return Key::Left_Alt;
-        }
-        if (key == Key::Right_Super)
-        {
-            return Key::Left_Super;
-        }
-        return key;
-    }
-} // namespace
 
 namespace NX
 {
+
     void InputSystem::initialize(Platform::Window& window)
     {
         if (_initialized)
@@ -70,166 +26,241 @@ namespace NX
             return;
         }
 
-        _subscriptions << window.onKeyPressed->subscribeAndGetID(
-            [this](Platform::Keyboard::Key key, int scancode, Platform::Keyboard::KeyState state,
-                   int mods) { pushKeyEvent(key, scancode, state, mods); });
-        _subscriptions << window.onFocusChanged->subscribeAndGetID(
-            [this](bool focused)
-            {
-                if (!focused)
-                {
-                    resetInput();
-                }
-            });
+        auto registerEvent
+            = [this](auto&& event) { queueEvent(std::forward<decltype(event)>(event)); };
+
+        _subscriptions << window.onMouseMove->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onKeyPressed->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onMouseWheel->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onFocusChanged->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onIconifyChanged->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onMouseKeyPressed->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onJoystickConnected->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onJoystickAxisChanged->subscribeAndGetID(registerEvent);
+        _subscriptions << window.onJoystickButtonPressed->subscribeAndGetID(registerEvent);
+
+        _window = &window;
+        syncWindowState();
         _initialized = true;
-    }
-    void InputSystem::setActiveContext(InputContext context)
-    {
-        if (_activeContext == context)
-        {
-            return;
-        }
-
-        _activeContext = context;
-        refreshRoutedControllers();
-    }
-    void InputSystem::pushKeyEvent(Platform::Keyboard::Key key, int scancode,
-                                   Platform::Keyboard::KeyState state, int mods)
-    {
-        _events.push_back({
-            .key = NormalizeModifier(key),
-            .state = state,
-            .modifiers = ConvertModifiers(mods),
-            .scancode = scancode,
-            .pressedKeys = {},
-        });
-    }
-    void InputSystem::registerController(InputController* controller)
-    {
-        if (!controller)
-        {
-            return;
-        }
-
-        auto& controllers = controllersFor(controller->getInputContext());
-        if (std::ranges::find(controllers, controller) != controllers.end())
-        {
-            return;
-        }
-        controllers.emplace_back(controller);
-        if (controller->getInputContext() == _activeContext)
-        {
-            refreshRoutedControllers();
-        }
-    }
-
-    void InputSystem::unregisterController(InputController* controller)
-    {
-        if (!controller)
-        {
-            return;
-        }
-
-        std::erase(_editorControllers, controller);
-        std::erase(_gameplayControllers, controller);
-        std::erase(_routedControllers, controller);
-    }
-    void InputSystem::processEvents()
-    {
-        refreshRoutedControllers();
-        for (auto* controller : _routedControllers)
-        {
-            if (controller->isEnabled())
-            {
-                controller->beginInputFrame();
-            }
-        }
-
-        while (!_events.empty())
-        {
-            const auto event = _events.front();
-            _events.pop_front();
-            dispatch(event);
-        }
-    }
-    void InputSystem::dispatch(const KeyInputEvent& event)
-    {
-        auto routedEvent = event;
-        if (event.state == Platform::Keyboard::KeyState::Pressed
-            && std::ranges::find(_pressedKeys, event.key) == _pressedKeys.end())
-        {
-            _pressedKeys.push_back(event.key);
-        }
-        routedEvent.pressedKeys = _pressedKeys;
-
-        if (event.state == Platform::Keyboard::KeyState::Released)
-        {
-            std::erase(_pressedKeys, event.key);
-        }
-
-        const auto controllers = _routedControllers;
-        for (auto* controller : controllers)
-        {
-            if (std::ranges::find(_routedControllers, controller) != _routedControllers.end()
-                && controller->isEnabled())
-            {
-                InputController::Ptr keepAlive
-                    = controller->getHardRefCount() ? controller : nullptr;
-                controller->handleRoutedEvent(routedEvent);
-            }
-        }
-    }
-    std::vector<InputController*>& InputSystem::controllersFor(InputContext context)
-    {
-        return context == InputContext::Editor ? _editorControllers : _gameplayControllers;
-    }
-    const std::vector<InputController*>& InputSystem::controllersFor(InputContext context) const
-    {
-        return context == InputContext::Editor ? _editorControllers : _gameplayControllers;
-    }
-
-    InputSystem& GetInputSystem()
-    {
-        return InputSystem::Instance();
     }
 
     void InputSystem::resetInput()
     {
         _events.clear();
-        _pressedKeys.clear();
-        for (auto* controller : _editorControllers)
+        syncWindowState();
+    }
+
+    void InputSystem::syncWindowState()
+    {
+        // A window that was never created has no state, and counts as active.
+        if (_window && _window->getRawWindow())
         {
-            controller->releaseAllActions();
+            setWindowState(_window->isFocused(), _window->isIconified());
         }
-        for (auto* controller : _gameplayControllers)
+        else
         {
-            controller->releaseAllActions();
+            setWindowState(true, false);
         }
     }
 
-    void InputSystem::refreshRoutedControllers()
+    void InputSystem::setWindowState(bool focused, bool iconified)
     {
-        auto controllers = selectControllers();
-        for (auto* previous : _routedControllers)
+        const bool wasActive = isWindowActive();
+        _isWindowFocused = focused;
+        _isWindowIconified = iconified;
+
+        if (wasActive && !isWindowActive())
         {
-            if (std::ranges::find(controllers, previous) == controllers.end())
+            // Nothing held can be trusted any more: the matching releases may never arrive, and
+            // a stick held at that moment is no longer reported.
+            for (auto* controller : _controllers)
             {
-                previous->releaseAllActions();
+                controller->releaseHeldInput();
             }
+        }
+    }
+
+    void InputSystem::registerController(InputController* controller)
+    {
+        if (controller && !isRegistered(controller))
+        {
+            _controllers.push_back(controller);
+        }
+    }
+
+    void InputSystem::unregisterController(InputController* controller)
+    {
+        std::erase(_controllers, controller);
+    }
+
+    bool InputSystem::isRegistered(const InputController* controller) const
+    {
+        return std::ranges::find(_controllers, controller) != _controllers.end();
+    }
+
+    // tag::input_process_events[]
+    void InputSystem::processEvents()
+    {
+        // Handlers may queue new events; they go to _events and are processed next frame.
+        _processing.clear();
+        std::swap(_events, _processing);
+
+        _ordered = _controllers;
+        std::ranges::stable_sort(_ordered, std::greater<>{}, &InputController::getPriority);
+
+        for (auto* controller : _controllers)
+        {
+            controller->beginInputFrame();
         }
 
-        _routedControllers = std::move(controllers);
-    }
-    std::vector<InputController*> InputSystem::selectControllers() const
-    {
-        std::vector<InputController*> selected;
-        for (auto* controller : controllersFor(_activeContext))
+        for (const auto& event : _processing)
         {
-            if (controller->isEnabled())
+            std::visit([this](const auto& concreteEvent) { handle(concreteEvent); }, event);
+        }
+
+        for (auto* controller : _controllers)
+        {
+            controller->endInputFrame();
+        }
+
+        // A callback may add or destroy controllers, including ones not visited yet. Walk a
+        // snapshot so removing an entry cannot shift a neighbour out of the loop (its one-frame
+        // triggers would be lost), and skip controllers that were destroyed meanwhile.
+        // Controllers added by a callback are not in the snapshot and start with the next frame.
+        _dispatching = _controllers;
+        for (auto* controller : _dispatching)
+        {
+            if (isRegistered(controller))
             {
-                selected.emplace_back(controller);
+                controller->dispatchTriggeredCallbacks();
             }
         }
-        return selected;
+        _dispatching.clear();
+
+        _processing.clear();
+    }
+    // end::input_process_events[]
+
+    template<typename Deliver>
+    void InputSystem::route(bool consumable, Deliver&& deliver)
+    {
+        bool consumed = false;
+        int consumedPriority = 0;
+        for (auto* controller : _ordered)
+        {
+            if (consumed && controller->getPriority() < consumedPriority)
+            {
+                break;
+            }
+
+            const bool accepted = deliver(*controller);
+            if (consumable && !consumed && accepted && controller->isEnabled()
+                && controller->doesConsumeInput())
+            {
+                consumed = true;
+                consumedPriority = controller->getPriority();
+            }
+        }
+    }
+
+    void InputSystem::routeButton(InputSource source, std::uint16_t code, InputState state,
+                                  InputModifier mods)
+    {
+        // Only a press can start something, so only a press is ignored while the window is
+        // inactive or consumed by a higher priority. A release always reaches everyone, otherwise
+        // a button could stay held in a controller that never saw its release.
+        const bool isPress = state == InputState::Pressed;
+        if (isPress && !isWindowActive())
+        {
+            return;
+        }
+
+        route(isPress, [&](InputController& controller)
+              { return controller.onButton(source, code, state, mods); });
+    }
+
+    void InputSystem::handle(const KeyboardEvent& event)
+    {
+        routeButton(InputSource::Key, event.getKey().getIndex(), event.getState(), event.getMods());
+    }
+
+    void InputSystem::handle(const TextInputEvent&)
+    {
+    }
+
+    void InputSystem::handle(const MouseMoveEvent& event)
+    {
+        if (!isWindowActive())
+        {
+            return;
+        }
+
+        route(true, [&](InputController& controller)
+              { return controller.onVector(InputSource::MouseDelta, event.getDelta()); });
+    }
+
+    void InputSystem::handle(const MouseButtonEvent& event)
+    {
+        routeButton(InputSource::MouseButton, event.getButton().getIndex(), event.getState(),
+                    event.getMods());
+    }
+
+    void InputSystem::handle(const MouseScrollEvent& event)
+    {
+        if (!isWindowActive())
+        {
+            return;
+        }
+
+        route(true, [&](InputController& controller)
+              { return controller.onVector(InputSource::MouseScroll, event.getOffset()); });
+    }
+
+    void InputSystem::handle(const MouseEnterEvent&)
+    {
+    }
+
+    void InputSystem::handle(const GamepadButtonEvent& event)
+    {
+        routeButton(InputSource::GamepadButton, event.getButton().getIndex(), event.getState(),
+                    InputModifier::None);
+    }
+
+    void InputSystem::handle(const GamepadAxisEvent& event)
+    {
+        if (!isWindowActive())
+        {
+            return;
+        }
+
+        route(true, [&](InputController& controller)
+              { return controller.onAxis(event.getAxis(), event.getValue()); });
+    }
+
+    void InputSystem::handle(const GamepadConnectionEvent&)
+    {
+    }
+
+    void InputSystem::handle(const WindowResizeEvent&)
+    {
+    }
+
+    void InputSystem::handle(const WindowFocusEvent& event)
+    {
+        setWindowState(event.isFocused(), _isWindowIconified);
+    }
+
+    void InputSystem::handle(const WindowIconifyEvent& event)
+    {
+        setWindowState(_isWindowFocused, event.isIconified());
+    }
+
+    void InputSystem::handle(const WindowCloseEvent&)
+    {
+    }
+
+    InputSystem& GetInputSystem()
+    {
+        return InputSystem::Instance();
     }
 } // namespace NX

@@ -10,29 +10,50 @@
 #include "Player.h"
 
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h"
-#include "NxWorld/Framework/InputController.h"
+#include "NxWorld/Framework/Input/InputController.h"
+#include "Platform/Input/InputDevices/Keyboard.h"
 
 using namespace Core;
 using namespace NX;
 
 ECS_IMPL(Player);
 
-void Player::onTick(float delta)
+void Player::onInitialize()
 {
-    SceneObj::RectangleAnimated::onTick(delta);
+    SceneObj::RectangleAnimated::onInitialize();
 
-    const auto* _input = findFirstChildOf<InputController>();
-    auto* _animator = findFirstChildOf<Animation::FrameByFrameAnimator>();
-
-    if (!_input || !_input->isEnabled())
+    auto* input = findFirstChildOf<InputController>();
+    if (!input)
+    {
+        input = addChildComponent<InputController>("Input"_atom);
+    }
+    if (!input)
     {
         return;
     }
 
-    const int horizontal = static_cast<int>(_input->isActionPressed("Move right"_atom))
-                           - static_cast<int>(_input->isActionPressed("Move left"_atom));
-    const int vertical = static_cast<int>(_input->isActionPressed("Move up"_atom))
-                         - static_cast<int>(_input->isActionPressed("Move down"_atom));
+    // One action for both axes: X is right minus left, Y is up minus down. Two keys for the
+    // same direction add up, so onTick clamps the result.
+    using Key = Platform::Keyboard::Key;
+    input->addAction("Move"_atom,
+                     { InputBinding::Key(Key::D), InputBinding::Key(Key::Right),
+                       InputBinding::Key(Key::A).negated(), InputBinding::Key(Key::Left).negated(),
+                       InputBinding::Key(Key::W).swizzled(), InputBinding::Key(Key::Up).swizzled(),
+                       InputBinding::Key(Key::S).negated().swizzled(),
+                       InputBinding::Key(Key::Down).negated().swizzled() });
+}
+
+void Player::onTick(float delta)
+{
+    SceneObj::RectangleAnimated::onTick(delta);
+
+    auto* _animator = findFirstChildOf<Animation::FrameByFrameAnimator>();
+    const auto* input = findFirstChildOf<InputController>();
+
+    const glm::vec2 move
+        = input ? glm::clamp(input->getValue<glm::vec2>("Move"_atom), -1.f, 1.f) : glm::vec2{ 0.f };
+    const int horizontal = static_cast<int>(move.x);
+    const int vertical = static_cast<int>(move.y);
 
     constexpr float diagonalFactor = 0.70710678f;
     const float movementFactor = horizontal != 0 && vertical != 0 ? diagonalFactor : 1.f;

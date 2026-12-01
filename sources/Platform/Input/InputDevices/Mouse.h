@@ -11,8 +11,8 @@
 
 #pragma once
 
-#include "Glfw.h"
 #include "JustReflectMe/Adapter.h"
+#include "Platform/Input/Glfw.h"
 #include "glm/glm.hpp"
 
 #include <cstdint>
@@ -50,14 +50,6 @@ namespace Platform
             Right = GLFW_MOUSE_BUTTON_RIGHT,
             Middle = GLFW_MOUSE_BUTTON_MIDDLE,
             None = ~0
-        };
-
-        ENUM_CLASS();
-        enum class State : std::int32_t
-        {
-            None = 0,
-            Press = GLFW_PRESS,
-            Release = GLFW_RELEASE,
         };
 
     public:
