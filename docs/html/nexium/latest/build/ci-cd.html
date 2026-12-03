@@ -6,7 +6,7 @@
     <title>Continuous Integration :: Nexium Engine</title>
     <link rel="prev" href="cmake-structure.html">
     <link rel="next" href="../about/index.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="ci-cd.html">CI/CD</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/build/pages/ci-cd.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/build/pages/ci-cd.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -238,7 +238,8 @@ sequentially, GCC first and Clang second.</p>
 <p>All step commands are thin wrappers. Repository-specific values live in
 <code>.gitea/ci-config.sh</code>, and the executable logic lives in the <code>scripts</code> submodule under
 <code>scripts/ci/gitea/</code>. <code>scripts/ci/gitea/runners/run_ci_check.sh &lt;config&gt; &lt;check&gt;</code> dispatches
-every named check, so the workflow file itself contains no tool invocations.</p>
+every named check, so the workflow file itself contains no tool invocations. The one
+repository-local check is <code>.gitea/check_commit_messages.py</code>.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -258,7 +259,11 @@ every named check, so the workflow file itself contains no tool invocations.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">CI helper tests</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>python3 -m unittest discover -s scripts/ci/gitea/tests</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>python3 -m unittest discover</code> over <code>scripts/ci/gitea/tests</code> and <code>.gitea/tests</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Commit messages</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.gitea/check_commit_messages.py</code> rejects any commit added by the pull request whose message has a line matching <code>co.authored.by: .*</code> (case-insensitive); failure is recorded, not fatal yet.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Copyright</p></td>
@@ -306,7 +311,7 @@ every named check, so the workflow file itself contains no tool invocations.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Precheck results</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Final step that fails the job if the copyright or clang-format checks failed earlier.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Final step that fails the job if the commit message, copyright, module header, or clang-format checks failed earlier.</p></td>
 </tr>
 </tbody>
 </table>

@@ -29,13 +29,21 @@ jobs:
           sh scripts/ci/gitea/runners/prepare_checkout.sh .gitea/ci-config.sh
       - name: CI helper tests
         working-directory: cache/gcc/debug
-        run: python3 -m unittest discover -s scripts/ci/gitea/tests -v
+        run: |
+          python3 -m unittest discover -s scripts/ci/gitea/tests -v
+          python3 -m unittest discover -s .gitea/tests -v
       - name: Remove previous CI reviews
         working-directory: cache/gcc/debug
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
           GITEA_AUTH_SCHEME: Bearer
         run: sh scripts/ci/gitea/runners/run_ci_check.sh .gitea/ci-config.sh purge-reviews
+      - name: Commit messages
+        working-directory: cache/gcc/debug
+        run: |
+          COMMIT_MESSAGES_FAILED=0
+          python3 .gitea/check_commit_messages.py || COMMIT_MESSAGES_FAILED=1
+          printf 'COMMIT_MESSAGES_FAILED=%s\n' "$COMMIT_MESSAGES_FAILED" >> "$GITHUB_ENV"
       - name: Copyright
         working-directory: cache/gcc/debug
         env:
@@ -139,6 +147,10 @@ jobs:
         if: always()
         run: |
           PRECHECK_FAILED=0
+          if [ "${COMMIT_MESSAGES_FAILED:-0}" -ne 0 ]; then
+            echo "Commit message precheck failed."
+            PRECHECK_FAILED=1
+          fi
           if [ "${COPYRIGHT_FAILED:-0}" -ne 0 ]; then
             echo "Copyright precheck failed."
             PRECHECK_FAILED=1

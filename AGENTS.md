@@ -281,6 +281,8 @@ missing tools, network failures, unresolved includes, or site-build failures exp
   `Utils` and `JustReflectMe`, where cross-cutting fixes may be relevant.
 - **Testing**: TDD-leaning — add at least minimal tests alongside new implementation, not after. Tests live in `tests/`.
 - Prefer `std::array` over C arrays (mid-migration — match existing style in the file you're editing).
+- **Commit messages**: never add a `Co-authored-by: ...` line, including for AI tools — CI rejects it. Check a branch
+  with `python3 .gitea/check_commit_messages.py --base develop`.
 - clang-tidy must pass; don't introduce new suppressions without reason.
 - New ECS components: use the self-registration macro, don't hand-wire into a central list.
 
