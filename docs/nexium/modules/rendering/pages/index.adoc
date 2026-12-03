@@ -20,7 +20,7 @@ and a region of a texture atlas. Animation changes that region rather than rebui
 |3D meshes | (**poor support**) Optional Assimp import and mesh/bundle drawing; enable `NEXIUM_ENABLE_3D_MODULE` when configuring.
 |Editor viewport |The current scene rendered into a color texture displayed by ImGui.
 |GameOnly view |The same current scene rendered into the window's framebuffer.
-|Text |`NX::Face` + the `text` shader, drawn glyph by glyph. Scaffolding only; see xref:text.adoc[Text Rendering].
+|Text |`NX::Graphics::Face` + the `text` shader, drawn glyph by glyph. Scaffolding only; see xref:text.adoc[Text Rendering].
 |===
 
 The normal runtime requests an OpenGL 4.6 core-profile context, or 4.5 when

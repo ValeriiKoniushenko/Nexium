@@ -3,12 +3,12 @@
 Text goes through two layers. `RawBackend::Fonts` is a thin FreeType adapter:
 `FreeTypeLibrary` owns the library handle and `RawBackend::Font::Face` exposes source paths,
 face selection, pixel sizes, and `loadChar()`. `NxSubsystems/Graphics/Font.h` wraps that in
-`NX::Face`, which is the API the engine uses; FreeType is a private dependency of
+`NX::Graphics::Face`, which is the API the engine uses; FreeType is a private dependency of
 `Nexium::Subsystem::Graphics`, so nothing above it includes FreeType headers.
 
 == Preparing a face
 
-`NX::Face` is reference-counted (`Core::IntrusiveRefCounter`), movable, and not copyable.
+`NX::Graphics::Face` is reference-counted (`Core::IntrusiveRefCounter`), movable, and not copyable.
 The setup order matters, and each step depends on the previous one:
 
 [cols="2,4",options="header"]
@@ -20,6 +20,11 @@ The setup order matters, and each step depends on the previous one:
 |`setPixelSize(height)` or `setPixelSize(size)` |Set the rasterization size in pixels.
 |`generateTextureASCIIGlyphs(shader)` |Rasterize glyphs and create the GPU state.
 |===
+
+`FontFaceAsset` performs this sequence when an `.nxfface` asset is first referenced. The asset
+stores the font file (`_path`, relative to the project directory), the pixel size (`_size`), and
+the face index (`_faceIndex`), and is obtained with `AssetsManager::getFontFace(logicPath)`.
+Loading it needs the `text` shader program, so request it only after shaders are loaded.
 
 `generateTextureASCIIGlyphs()` rasterizes code points 0–127 only. For each glyph it records
 size, bearing, and advance, uploads a single-channel `GL_RED` texture with
@@ -54,19 +59,15 @@ the colour is exposed as a parameter.
 
 == Current usage
 
-Each `Scene` owns a single `NX::Face` member. On that scene's first `Scene::directDraw()`
-it points the face at `data/internal/fonts/Inter/Inter_18pt-Black.ttf`, generates face 0 at
-48 px, and passes the `text` program. Deferring this to the first draw avoids depending on
-shaders during scene initialization. The draw then renders a fixed `"Hello world"` at the origin every
+Each `Scene` holds a single `NXFFace` asset reference. On that scene's first
+`Scene::directDraw()` it requests `data/assets/fonts/Inter/Inter_18px-Black.nxfface`. Deferring
+this to the first draw avoids depending on shaders during scene initialization. The draw then renders a fixed `"Hello world"` at the origin every
 frame. There is no text component, no scene-authored text, and no editor property for it;
 treat this as scaffolding rather than a supported feature.
 
-Two limits to know before building on it:
-
-* The font path is relative, unlike other engine resources, which resolve against
-  `NEXIUM_PROJECT_DIR`. Loading it depends on the process working directory.
-* `drawText()` indexes the glyph table with `char`, so bytes above 127 index negatively.
-  Keep input to 7-bit ASCII until that path handles wider encodings.
+One limit to know before building on it: only 7-bit ASCII is supported. `drawText()` skips
+bytes above 127, but `getTextDrawSize()` indexes the glyph table without that check.
 
 Implementation: `RawBackend/Fonts/FreeTypeLibrary.{h,cpp}`,
-`NxSubsystems/Graphics/Font.{h,cpp}`, and `NxWorld/Scene/Scene.cpp`.
+`NxSubsystems/Graphics/Font.{h,cpp}`, `NxSubsystems/AssetsManager/FontFaceAsset.{h,cpp}`, and
+`NxWorld/Scene/Scene.cpp`.

@@ -231,7 +231,7 @@
 <p>Text goes through two layers. <code>RawBackend::Fonts</code> is a thin FreeType adapter:
 <code>FreeTypeLibrary</code> owns the library handle and <code>RawBackend::Font::Face</code> exposes source paths,
 face selection, pixel sizes, and <code>loadChar()</code>. <code>NxSubsystems/Graphics/Font.h</code> wraps that in
-<code>NX::Face</code>, which is the API the engine uses; FreeType is a private dependency of
+<code>NX::Graphics::Face</code>, which is the API the engine uses; FreeType is a private dependency of
 <code>Nexium::Subsystem::Graphics</code>, so nothing above it includes FreeType headers.</p>
 </div>
 </div>
@@ -240,7 +240,7 @@ face selection, pixel sizes, and <code>loadChar()</code>. <code>NxSubsystems/Gra
 <h2 id="_preparing_a_face"><a class="anchor" href="#_preparing_a_face"></a>Preparing a face</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p><code>NX::Face</code> is reference-counted (<code>Core::IntrusiveRefCounter</code>), movable, and not copyable.
+<p><code>NX::Graphics::Face</code> is reference-counted (<code>Core::IntrusiveRefCounter</code>), movable, and not copyable.
 The setup order matters, and each step depends on the previous one:</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
@@ -277,6 +277,12 @@ The setup order matters, and each step depends on the previous one:</p>
 </tr>
 </tbody>
 </table>
+<div class="paragraph">
+<p><code>FontFaceAsset</code> performs this sequence when an <code>.nxfface</code> asset is first referenced. The asset
+stores the font file (<code>_path</code>, relative to the project directory), the pixel size (<code>_size</code>), and
+the face index (<code>_faceIndex</code>), and is obtained with <code>AssetsManager::getFontFace(logicPath)</code>.
+Loading it needs the <code>text</code> shader program, so request it only after shaders are loaded.</p>
+</div>
 <div class="paragraph">
 <p><code>generateTextureASCIIGlyphs()</code> rasterizes code points 0–127 only. For each glyph it records
 size, bearing, and advance, uploads a single-channel <code>GL_RED</code> texture with
@@ -322,31 +328,20 @@ the colour is exposed as a parameter.</p>
 <h2 id="_current_usage"><a class="anchor" href="#_current_usage"></a>Current usage</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Each <code>Scene</code> owns a single <code>NX::Face</code> member. On that scene&#8217;s first <code>Scene::directDraw()</code>
-it points the face at <code>data/internal/fonts/Inter/Inter_18pt-Black.ttf</code>, generates face 0 at
-48 px, and passes the <code>text</code> program. Deferring this to the first draw avoids depending on
-shaders during scene initialization. The draw then renders a fixed <code>"Hello world"</code> at the origin every
+<p>Each <code>Scene</code> holds a single <code>NXFFace</code> asset reference. On that scene&#8217;s first
+<code>Scene::directDraw()</code> it requests <code>data/assets/fonts/Inter/Inter_18px-Black.nxfface</code>. Deferring
+this to the first draw avoids depending on shaders during scene initialization. The draw then renders a fixed <code>"Hello world"</code> at the origin every
 frame. There is no text component, no scene-authored text, and no editor property for it;
 treat this as scaffolding rather than a supported feature.</p>
 </div>
 <div class="paragraph">
-<p>Two limits to know before building on it:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>The font path is relative, unlike other engine resources, which resolve against
-<code>NEXIUM_PROJECT_DIR</code>. Loading it depends on the process working directory.</p>
-</li>
-<li>
-<p><code>drawText()</code> indexes the glyph table with <code>char</code>, so bytes above 127 index negatively.
-Keep input to 7-bit ASCII until that path handles wider encodings.</p>
-</li>
-</ul>
+<p>One limit to know before building on it: only 7-bit ASCII is supported. <code>drawText()</code> skips
+bytes above 127, but <code>getTextDrawSize()</code> indexes the glyph table without that check.</p>
 </div>
 <div class="paragraph">
 <p>Implementation: <code>RawBackend/Fonts/FreeTypeLibrary.{h,cpp}</code>,
-<code>NxSubsystems/Graphics/Font.{h,cpp}</code>, and <code>NxWorld/Scene/Scene.cpp</code>.</p>
+<code>NxSubsystems/Graphics/Font.{h,cpp}</code>, <code>NxSubsystems/AssetsManager/FontFaceAsset.{h,cpp}</code>, and
+<code>NxWorld/Scene/Scene.cpp</code>.</p>
 </div>
 </div>
 </div>
