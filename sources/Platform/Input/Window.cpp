@@ -261,6 +261,9 @@ namespace Platform
         _isIconified = false;
         _framebufferSize = {};
         glfwDestroyWindow(_window);
+        // A stale handle reads as a live window: InputSystem would sync to it as unfocused
+        // and drop input, and the destructor would destroy it a second time.
+        _window = nullptr;
         glfwTerminate();
     }
 
