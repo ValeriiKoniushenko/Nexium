@@ -28,8 +28,8 @@ void TemplateGameInstance::onInitializeReadCache()
         return;
     }
 
-    const auto hasPlayer = std::ranges::any_of(
-        scene->getObjects(), [](const auto& object) { return dynamic_cast<Player*>(object.get()); });
+    const auto hasPlayer = std::ranges::any_of(scene->getObjects(), [](const auto& object)
+                                               { return dynamic_cast<Player*>(object.get()); });
     if (hasPlayer)
     {
         return;
