@@ -138,4 +138,17 @@ namespace
         auto* neverDrawn = addRectangle({ 300.f, 100.f, 0.f }, false);
         EXPECT_EQ(pick({ 350.f, 150.f }), neverDrawn);
     }
+
+    TEST_F(ObjectPickerTests, PicksExactlyTheDrawnAreaOfScaledRectangles)
+    {
+        // The drawn quad is the 100x100 unit rectangle through the model matrix, so a scale of
+        // (2, 0.5) at (100, 100) covers x in [100, 300] and y in [100, 150].
+        auto* rectangle = addRectangle({ 100.f, 100.f, 0.f });
+        rectangle->setScale({ 2.f, 0.5f, 1.f });
+
+        EXPECT_EQ(pick({ 290.f, 110.f }), rectangle);
+        EXPECT_EQ(pick({ 110.f, 140.f }), rectangle);
+        EXPECT_EQ(pick({ 350.f, 110.f }), nullptr);
+        EXPECT_EQ(pick({ 110.f, 160.f }), nullptr);
+    }
 } // namespace

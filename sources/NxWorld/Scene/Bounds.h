@@ -26,6 +26,8 @@ namespace NX
         Bounds& operator=(Bounds&&) noexcept = default;
         virtual ~Bounds() = default;
 
+        /// Bounds in the object's local space, i.e. before its model matrix is applied. Scale,
+        /// rotation and position must not be included here.
         [[nodiscard]] virtual Core::FRect getBounds() const = 0;
     };
 

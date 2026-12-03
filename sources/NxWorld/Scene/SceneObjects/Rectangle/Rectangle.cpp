@@ -106,8 +106,8 @@ namespace NX::SceneObj
 
     Core::FRect Rectangle::getBounds() const
     {
-        auto s = GetDefaultDrawRectSize() * glm::vec2(_scale);
-        return { 0.f, 0.f, s.x, s.y };
+        constexpr float size = GetDefaultDrawRectSize();
+        return { 0.f, 0.f, size, size };
     }
 
     void Rectangle::tryDrawOutline(BaseCamera& camera)
