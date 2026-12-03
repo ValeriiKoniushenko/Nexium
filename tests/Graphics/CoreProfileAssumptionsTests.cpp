@@ -9,6 +9,8 @@
 
 #include "Graphics/GLContextTest.h"
 
+#include <array>
+
 namespace
 {
     class CoreProfileAssumptionsTests : public GLContextTest
@@ -31,8 +33,8 @@ TEST_F(CoreProfileAssumptionsTests, WideLinesAreAcceptedByTheEngineContext)
     const GLenum error = glGetError();
 
     EXPECT_EQ(error, static_cast<GLenum>(GL_NO_ERROR));
-    GLfloat range[2] = { 0.f, 0.f };
-    glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE, range);
+    std::array<GLfloat, 2> range{};
+    glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE, range.data());
     EXPECT_GE(range[1], 2.f) << "driver cannot rasterise 2px lines";
     glLineWidth(1.f);
 }
