@@ -103,6 +103,5 @@ namespace NX::SceneObj
 
 } // namespace NX::SceneObj
 
+#include "Font.generated.h"      // added by the code generator. Better don't move it.
 #include "Rectangle.generated.h" // added by the code generator. Better don't move it.
-
-#include "Font.generated.h" // added by the code generator. Better don't move it.
