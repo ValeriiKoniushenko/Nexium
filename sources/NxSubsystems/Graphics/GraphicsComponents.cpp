@@ -55,7 +55,10 @@ namespace NX
             _vao = 0;
         }
         _shader = nullptr;
-        _triangleCount = 0;
+        _explicitVertexCount.reset();
+        _vertexBytes = 0;
+        _vertexStride = 0;
+        _indexCount = 0;
     }
 
     Core::StringAtom BaseGraphicsData::getCacheHash() const
@@ -71,14 +74,20 @@ namespace NX
     BaseGraphicsData::BaseGraphicsData(BaseGraphicsData&& other) noexcept
         : _shader(other._shader),
           _drawModifiers(std::move(other._drawModifiers)),
-          _triangleCount(other._triangleCount),
+          _explicitVertexCount(other._explicitVertexCount),
+          _vertexBytes(other._vertexBytes),
+          _vertexStride(other._vertexStride),
+          _indexCount(other._indexCount),
           _vbo(other._vbo),
           _ebo(other._ebo),
           _vao(other._vao)
 
     {
         other._shader = nullptr;
-        other._triangleCount = 0;
+        other._explicitVertexCount.reset();
+        other._vertexBytes = 0;
+        other._vertexStride = 0;
+        other._indexCount = 0;
         other._vbo = 0;
         other._ebo = 0;
         other._vao = 0;
@@ -98,8 +107,6 @@ namespace NX
 
     void BaseGraphicsData::generate()
     {
-        // Idempotent: isValid() also needs a shader, so it cannot tell "already generated"
-        // from "not configured yet"; guard on the names themselves to never lose a set.
         if (_vao == 0)
         {
             glGenVertexArrays(1, &_vao);
@@ -133,6 +140,8 @@ namespace NX
             bindVBO();
             glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(float) * data.size()),
                          data.data(), usage);
+            _vertexBytes = sizeof(float) * data.size();
+            _explicitVertexCount.reset();
         }
     }
 
@@ -144,6 +153,8 @@ namespace NX
             bindVAO();
             bindVBO();
             glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, usage);
+            _vertexBytes = 0;
+            _explicitVertexCount.reset();
         }
     }
 
@@ -155,8 +166,20 @@ namespace NX
             bindEBO();
             glBufferData(GL_ELEMENT_ARRAY_BUFFER,
                          static_cast<GLsizeiptr>(sizeof(GLuint) * data.size()), data.data(), usage);
-            _triangleCount = static_cast<decltype(_triangleCount)>(data.size());
+            _indexCount = static_cast<GLsizei>(data.size());
         }
+    }
+
+    GLsizei BaseGraphicsData::getVertexCount() const noexcept
+    {
+        if (_explicitVertexCount)
+        {
+            return *_explicitVertexCount;
+        }
+
+        return _vertexStride > 0
+                   ? static_cast<GLsizei>(_vertexBytes / static_cast<std::size_t>(_vertexStride))
+                   : 0;
     }
 
     void BaseGraphicsData::setShader(ShaderProgram* sp, bool ignoreVertexAttribSetup /* = false*/)
@@ -168,6 +191,8 @@ namespace NX
         {
             bindAllBuffers();
             _shader->callSetEvent(ShaderProgram::Event::OnSetVertexBuffer);
+            // Only the shader knows its vertex layout, and every layout has a position at 0.
+            glGetVertexAttribiv(0, GL_VERTEX_ATTRIB_ARRAY_STRIDE, &_vertexStride);
         }
     }
 
@@ -196,8 +221,14 @@ namespace NX
 
         onBindBuffers(bindTextureType, textureIndex);
 
-        glDrawElements(drawMode, static_cast<GLsizei>(getTriangleCount()), GL_UNSIGNED_INT,
-                       nullptr);
+        if (_indexCount > 0)
+        {
+            glDrawElements(drawMode, _indexCount, GL_UNSIGNED_INT, nullptr);
+        }
+        else
+        {
+            glDrawArrays(drawMode, 0, getVertexCount());
+        }
 
         for (auto [val, mod] : _drawModifiers)
         {

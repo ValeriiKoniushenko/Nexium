@@ -28,12 +28,12 @@ namespace NX::Debug
     public:
         Line() = delete;
 
-        static void Draw(const ShaderProgram* shader, const glm::mat4& projViewMatric,
+        static void Draw(ShaderProgram* shader, const glm::mat4& projViewMatric,
                          const glm::vec3& start, const glm::vec3& end, float thickness = 4.f,
                          const Core::NormColor4& color = Core::Color4_Yellow);
 
-        static void Draw(const ShaderProgram* shader, const glm::mat4& projViewMatric,
-                         glm::vec2 start, glm::vec2 end, float thickness = 4.f,
+        static void Draw(ShaderProgram* shader, const glm::mat4& projViewMatric, glm::vec2 start,
+                         glm::vec2 end, float thickness = 4.f,
                          const Core::NormColor4& color = Core::Color4_Yellow);
     };
 

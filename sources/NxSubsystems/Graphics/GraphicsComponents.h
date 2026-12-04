@@ -15,6 +15,8 @@
 #include "NxFundamental/ResourceManagement/JsonAdapter.h"
 #include "NxSubsystems/Graphics/ShaderManager.h"
 
+#include <optional>
+
 namespace NX
 {
 
@@ -107,10 +109,18 @@ namespace NX
             bindEBO();
         }
 
+        /// Overwrites a part of the buffer. Doesn't change the vertex count.
         void setVertexSubBuffer(std::size_t offset, const std::vector<float>& data);
+        /// Uploads the data. The vertex count is deduced from its size and the shader's layout.
         void setVertexBuffer(const std::vector<float>& data, GLenum usage = GL_STATIC_DRAW);
+        /// Allocates uninitialized storage, so the vertex count becomes 0. Fill the storage with
+        /// setVertexSubBuffer() and call setVertexCount().
         void reserveVertexBuffer(std::size_t bytes, GLenum usage = GL_STATIC_DRAW);
+        /// Overrides the deduced vertex count, e.g. when only a part of the buffer is in use.
+        /// Valid until the next setVertexBuffer() or reserveVertexBuffer().
+        void setVertexCount(GLsizei count) noexcept { _explicitVertexCount = count; }
 
+        /// Optional: without indices the vertices are drawn in the order they are stored.
         void setIndexBuffer(const std::vector<GLuint>& data, GLenum usage = GL_STATIC_DRAW);
 
         void setShader(ShaderProgram* sp, bool ignoreVertexAttribSetup = false);
@@ -118,13 +128,20 @@ namespace NX
         virtual void generate();
 
         virtual void clear();
-        [[nodiscard]] uint32_t getTriangleCount() const noexcept { return _triangleCount; }
+        [[nodiscard]] GLsizei getIndexCount() const noexcept { return _indexCount; }
+        /// Number of vertices drawn when there are no indices.
+        [[nodiscard]] GLsizei getVertexCount() const noexcept;
+        /// Number of triangles, assuming the data is drawn as GL_TRIANGLES.
+        [[nodiscard]] uint32_t getTriangleCount() const noexcept
+        {
+            return static_cast<uint32_t>(_indexCount > 0 ? _indexCount : getVertexCount()) / 3;
+        }
         [[nodiscard]] virtual bool isValid() const noexcept
         {
             return _vbo != 0 && _ebo != 0 && _vao != 0 && _shader != nullptr;
         }
 
-        /// direct draw if was set up vertex, index and optionally texture buffers.
+        /// direct draw if was set up vertex and optionally index and texture buffers.
         /// @details this function from the family of 'low-abstract' functionality.
         /// It can give you the ability for fast setup & draw to the scene but without huge
         /// or at least some small optimizations. Just hard-drawn in the old-school opengl
@@ -181,7 +198,10 @@ namespace NX
         {
             std::swap(a._shader, b._shader);
             std::swap(a._drawModifiers, b._drawModifiers);
-            std::swap(a._triangleCount, b._triangleCount);
+            std::swap(a._explicitVertexCount, b._explicitVertexCount);
+            std::swap(a._vertexBytes, b._vertexBytes);
+            std::swap(a._vertexStride, b._vertexStride);
+            std::swap(a._indexCount, b._indexCount);
             std::swap(a._vbo, b._vbo);
             std::swap(a._ebo, b._ebo);
             std::swap(a._vao, b._vao);
@@ -203,7 +223,10 @@ namespace NX
         FIELD();
         std::vector<ModifierParam> _drawModifiers;
 
-        GLsizei _triangleCount = 0;
+        std::optional<GLsizei> _explicitVertexCount;
+        std::size_t _vertexBytes = 0;
+        GLint _vertexStride = 0; // In bytes. Comes from the shader's vertex layout.
+        GLsizei _indexCount = 0;
         GLuint _vbo = 0;
         GLuint _ebo = 0;
         GLuint _vao = 0;

@@ -41,9 +41,10 @@ cannot load are skipped and leave an empty entry in the table.
 `drawText(text, pos, camera)` binds the stored program, invalidates and uploads the camera
 matrix as `uProj`, uploads `pos` as `uPos`, activates texture unit 0, and then walks the
 string. Per character it computes the quad from the glyph's bearing and size, binds that
-glyph's texture, rewrites the shared vertex buffer with `setVertexSubBuffer`, issues
-`glDrawArrays(GL_TRIANGLES, 0, 6)`, and advances the pen by `advance >> 6` (FreeType's 26.6
-fixed point).
+glyph's texture, rewrites the shared vertex buffer with `setVertexSubBuffer`, draws its six
+vertices with `BaseGraphicsData::directDraw(GL_TRIANGLES)` (there is no index buffer), and
+advances the pen by `advance >> 6` (FreeType's 26.6 fixed point). If the glyphs were never
+generated, it logs plus asserts and draws nothing.
 
 That is one buffer upload and one draw call per character, plus a camera-matrix
 invalidation per call — the source marks the latter as needing optimization. There is no

@@ -158,6 +158,7 @@ namespace NX::Graphics
         _graphicsData.setShader(shader);
         shader->callSetEvent(ShaderProgram::Event::OnSetVertexBuffer);
         _graphicsData.reserveVertexBuffer(sizeof(float) * 6 * 4, GL_DYNAMIC_DRAW);
+        _graphicsData.setVertexCount(6);
 
         glPixelStorei(GL_UNPACK_ALIGNMENT, prev);
 
@@ -166,6 +167,12 @@ namespace NX::Graphics
 
     void Face::drawText(std::string_view text, glm::vec2 pos, BaseCamera& camera)
     {
+        if (_glyphs.empty() || !_graphicsData.isValid()) [[unlikely]]
+        {
+            LOG_ASSERT_ERROR_ONCE("Can't draw the text. The glyphs weren't generated.");
+            return;
+        }
+
         auto* shader = _graphicsData.getShader();
         shader->use();
 
@@ -207,7 +214,7 @@ namespace NX::Graphics
             _glyphs[c].texture.bind();
             _graphicsData.setVertexSubBuffer(0, vertices);
 
-            glDrawArrays(GL_TRIANGLES, 0, 6);
+            _graphicsData.directDraw(GL_TRIANGLES);
             xOffset += ch.advance >> 6;
         }
     }

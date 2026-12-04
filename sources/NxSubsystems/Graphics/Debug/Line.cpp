@@ -18,11 +18,6 @@ using namespace Core;
 
 namespace
 {
-    struct LineVertex
-    {
-        glm::vec3 position;
-    };
-
     BaseGraphicsData GenerateDefaultLineBaseGraphicsData()
     {
         using namespace Core;
@@ -38,9 +33,8 @@ namespace
         }
         data.setShader(lineShader);
 
-        data.bindAllBuffers();
-        glBufferData(GL_ARRAY_BUFFER, sizeof(LineVertex) * 2, nullptr, GL_STREAM_DRAW);
-        lineShader->callSetEvent(ShaderProgram::Event::OnSetVertexBuffer);
+        data.reserveVertexBuffer(sizeof(float) * 3 * 2, GL_STREAM_DRAW);
+        data.setVertexCount(2);
 
         return data;
     }
@@ -48,9 +42,8 @@ namespace
 
 namespace NX::Debug
 {
-    void Line::Draw(const ShaderProgram* shader, const glm::mat4& projViewMatric,
-                    const glm::vec3& start, const glm::vec3& end, float thickness,
-                    const NormColor4& color)
+    void Line::Draw(ShaderProgram* shader, const glm::mat4& projViewMatric, const glm::vec3& start,
+                    const glm::vec3& end, float thickness, const NormColor4& color)
     {
         if (!shader) [[likely]]
         {
@@ -60,20 +53,22 @@ namespace NX::Debug
 
         static BaseGraphicsData gcd = GenerateDefaultLineBaseGraphicsData();
 
+        if (gcd.getShader() != shader)
+        {
+            gcd.setShader(shader);
+        }
+
         shader->use();
         shader->setUniform("uProjAndView"_atom, projViewMatric);
         shader->setUniform("uColor"_atom, color);
 
-        gcd.bindAllBuffers();
-
-        const std::array<LineVertex, 2> vertices = { LineVertex{ start }, LineVertex{ end } };
-        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices.data());
+        gcd.setVertexSubBuffer(0, { start.x, start.y, start.z, end.x, end.y, end.z });
 
         glLineWidth(thickness);
-        glDrawArrays(GL_LINES, 0, 2);
+        gcd.directDraw(GL_LINES);
     }
 
-    void Line::Draw(const ShaderProgram* shader, const glm::mat4& projViewMatric, glm::vec2 start,
+    void Line::Draw(ShaderProgram* shader, const glm::mat4& projViewMatric, glm::vec2 start,
                     glm::vec2 end, float thickness, const NormColor4& color)
     {
         Draw(shader, projViewMatric, glm::vec3(start, 0.f), glm::vec3(end, 0.f), thickness, color);

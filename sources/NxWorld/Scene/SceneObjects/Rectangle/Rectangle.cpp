@@ -120,7 +120,7 @@ namespace NX::SceneObj
             return;
         }
 
-        const auto* shader = GetShaderManager().getShaderProgram("line"_atom);
+        auto* shader = GetShaderManager().getShaderProgram("line"_atom);
 
         if (!shader) [[unlikely]]
         {
