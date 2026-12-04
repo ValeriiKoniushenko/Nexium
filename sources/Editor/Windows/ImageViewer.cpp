@@ -19,6 +19,7 @@
 #include <cmath>
 
 using namespace RawBackend;
+using namespace RawBackend::GL;
 
 namespace NX
 {

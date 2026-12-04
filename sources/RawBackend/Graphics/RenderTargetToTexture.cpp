@@ -13,7 +13,7 @@
 
 using namespace Core;
 
-namespace NX
+namespace RawBackend::GL
 {
     void RenderTargetToTexture::generate()
     {
@@ -91,4 +91,4 @@ namespace NX
         _fbo = _tex = _rbo = 0;
         _isGenerated = false;
     }
-} // namespace NX
+} // namespace RawBackend::GL

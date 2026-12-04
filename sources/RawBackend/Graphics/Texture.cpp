@@ -11,7 +11,7 @@
 
 #include "RawBackend/Utils.h"
 
-namespace RawBackend
+namespace RawBackend::GL
 {
 
     Texture::Texture(Texture&& other) noexcept
@@ -154,4 +154,4 @@ namespace RawBackend
         glGenerateMipmap(GL_TEXTURE_2D);
     }
 
-} // namespace RawBackend
+} // namespace RawBackend::GL

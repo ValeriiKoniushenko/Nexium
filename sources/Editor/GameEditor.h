@@ -139,7 +139,7 @@ namespace NX
 
     public:
         Editor::NotificationPopUpManager notifications;
-        NX::RenderTargetToTexture sceneRenderTarget;
+        RawBackend::GL::RenderTargetToTexture sceneRenderTarget;
 
         [[nodiscard]] InputController* getInputController() const noexcept
         {

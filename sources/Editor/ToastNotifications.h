@@ -94,7 +94,7 @@ namespace Editor
         struct ActiveNotification
         {
             NotificationPopUp notification;
-            std::optional<RawBackend::Texture> loadedImage;
+            std::optional<RawBackend::GL::Texture> loadedImage;
             float elapsed = 0.f;
             std::uint64_t id = 0;
             bool isClosed = false;

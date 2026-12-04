@@ -65,7 +65,7 @@ namespace NX::Graphics
         struct Glyph
         {
             GlyphSize glyph;
-            RawBackend::Texture texture;
+            RawBackend::GL::Texture texture;
         };
 
         static constexpr std::size_t genGlyphCharLimit = 128z;

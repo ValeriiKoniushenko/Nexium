@@ -112,6 +112,8 @@ namespace NX
 
     void Scene::directDraw(NX::ShaderProgram* skyboxShader, NX::ShaderProgram* gridShader)
     {
+        glEnable(GL_DEPTH_TEST);
+
         auto* world = _world;
         if (!world || !world->currentCamera)
         {
@@ -120,18 +122,6 @@ namespace NX
 
         auto& camera = *world->currentCamera;
 
-        if (!_isFaceRequested)
-        {
-            _isFaceRequested = true;
-            nxFace = GetAssetsManager()->getFontFace(
-                "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
-        }
-        if (nxFace)
-        {
-            auto ss = nxFace->getData().getTextDrawSize("Hello world");
-            nxFace->getData().drawText("Hello world", glm::vec2(0.f), camera);
-        }
-
         if (gGameInstance->isEditorMode())
         {
             grid.draw(gridShader, &camera);
@@ -139,6 +129,7 @@ namespace NX
 
         _postDrawBuffer.resize(0);
 
+#ifdef NEXIUM_ENABLE_3D_MODULE
         for (auto&& object : _sceneObjects)
         {
             if (!object->isEnabled())
@@ -146,7 +137,6 @@ namespace NX
                 continue;
             }
 
-#ifdef NEXIUM_ENABLE_3D_MODULE
             if (auto* mesh = object->tryCastTo<StaticMeshBundle>())
             {
                 if (!mesh->isPostDraw())
@@ -158,8 +148,8 @@ namespace NX
                     _postDrawBuffer.push_back(mesh);
                 }
             }
-#endif
         }
+#endif
 
         for (auto& obj : _sceneObjects)
         {
@@ -175,6 +165,20 @@ namespace NX
         {
             skybox->draw(camera, *skyboxShader);
         }
+
+        if (!_isFaceRequested)
+        {
+            _isFaceRequested = true;
+            nxFace = GetAssetsManager()->getFontFace(
+                "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
+        }
+        if (nxFace)
+        {
+            auto ss = nxFace->getData().getTextDrawSize("Hello world");
+            nxFace->getData().drawText("Hello world", glm::vec2(0.f), camera);
+        }
+
+        glDisable(GL_DEPTH_TEST);
     }
 
     void Scene::setSceneName(Core::StringAtom name)

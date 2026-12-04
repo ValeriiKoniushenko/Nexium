@@ -27,7 +27,7 @@ TEST_F(GpuResourceLifetimeTests, ReleasingATextureFilledWithPutImageDeletesIt)
     // Glyph textures (Font.cpp) and the texture atlas are filled through putImage() rather
     // than loadFromFile/loadFromImage; whatever bookkeeping those paths differ in, a release
     // (or the destructor) must hand the GL name back.
-    RawBackend::Texture texture;
+    RawBackend::GL::Texture texture;
     texture.generate();
     texture.bind();
     texture.putImage(0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, kPixel.data());
@@ -45,7 +45,7 @@ TEST_F(GpuResourceLifetimeTests, DestroyingAGeneratedButEmptyTextureDeletesIt)
 {
     GLuint id = 0;
     {
-        RawBackend::Texture texture;
+        RawBackend::GL::Texture texture;
         texture.generate();
         texture.bind(); // glGen* only reserves the name; binding makes it a texture object.
         id = texture.getTextureId();

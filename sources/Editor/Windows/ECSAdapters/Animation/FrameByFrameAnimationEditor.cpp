@@ -123,7 +123,7 @@ namespace NX
             uv1 = rect.getLeftTop() + regionSize * (frame.uvOffset + frame.uvSize);
         }
 
-        auto& texture = const_cast<RawBackend::Texture&>(atlas.getTexture());
+        auto& texture = const_cast<RawBackend::GL::Texture&>(atlas.getTexture());
         if (texture.isValid())
         {
             ImGui::Image(texture.getTextureId(), { size, size }, glm::vec2{ uv0.x, uv1.y },

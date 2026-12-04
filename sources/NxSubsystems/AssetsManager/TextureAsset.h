@@ -39,8 +39,8 @@ namespace NX
         TextureAsset& operator=(const TextureAsset&) = delete;
         TextureAsset& operator=(TextureAsset&&) noexcept = delete;
 
-        [[nodiscard]] const RawBackend::Texture& getData() const noexcept { return _data; }
-        [[nodiscard]] RawBackend::Texture& getData() noexcept { return _data; }
+        [[nodiscard]] const RawBackend::GL::Texture& getData() const noexcept { return _data; }
+        [[nodiscard]] RawBackend::GL::Texture& getData() noexcept { return _data; }
 
         [[nodiscard]] const char* getPrefix() const override { return "Texture"; }
 
@@ -58,7 +58,7 @@ namespace NX
         void onUnloadRequest() override;
 
     protected:
-        RawBackend::Texture _data;
+        RawBackend::GL::Texture _data;
 
         // properties
 

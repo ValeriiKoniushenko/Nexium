@@ -48,7 +48,10 @@ namespace NX
 
         [[nodiscard]] spdlog::logger* getLogger() const override;
 
-        [[nodiscard]] const RawBackend::Texture& getTexture() const noexcept { return _texture; }
+        [[nodiscard]] const RawBackend::GL::Texture& getTexture() const noexcept
+        {
+            return _texture;
+        }
 
         /// Throws std::runtime_error when `name` is unknown; use findRect on hot paths.
         [[nodiscard]] const Core::FRect& getRect(const Core::StringAtom& name) const;
@@ -71,7 +74,7 @@ namespace NX
                                              std::vector<RawBackend::Image>& images);
 
     private:
-        RawBackend::Texture _texture;
+        RawBackend::GL::Texture _texture;
         std::unordered_map<Core::StringAtom, Core::FRect> _rects;
     };
 } // namespace NX

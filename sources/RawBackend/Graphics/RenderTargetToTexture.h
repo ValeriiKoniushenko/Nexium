@@ -14,7 +14,7 @@
 #include "Core/Size.h"
 #include "Platform/Graphics/Graphics.h"
 
-namespace NX
+namespace RawBackend::GL
 {
     class RenderTargetToTexture
     {
@@ -39,4 +39,4 @@ namespace NX
         GLuint _fbo = 0, _tex = 0, _rbo = 0;
         bool _isGenerated = false;
     };
-} // namespace NX
+} // namespace RawBackend::GL

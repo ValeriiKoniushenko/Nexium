@@ -17,7 +17,7 @@
 #include <Core/IntrusivePtr.h>
 #include <filesystem>
 
-namespace RawBackend
+namespace RawBackend::GL
 {
     class Texture : public Core::IntrusiveRefCounter<Texture>
     {
@@ -64,4 +64,4 @@ namespace RawBackend
         GLuint _textureId = 0;
         Core::ISize2 _size;
     };
-} // namespace RawBackend
+} // namespace RawBackend::GL

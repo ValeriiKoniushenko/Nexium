@@ -69,7 +69,7 @@ namespace NX
         void pickingUpTheObjectBasedOnColor(NX::Scene& scene, Color3 pickedColor);
 
     private:
-        NX::RenderTargetToTexture _canvas;
+        RawBackend::GL::RenderTargetToTexture _canvas;
     };
 #endif
 
