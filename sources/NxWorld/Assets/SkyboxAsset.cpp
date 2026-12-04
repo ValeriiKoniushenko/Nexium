@@ -40,9 +40,8 @@ namespace NX
         shader.setUniform("uView"_atom, view);
         shader.setUniform("uProj"_atom, camera.getCachedProjectionMatrix());
 
-        glDepthFunc(GL_LEQUAL);
+        // Needs GL_LEQUAL, which Scene::directDraw sets: the skybox lies on the far plane.
         _gcd.directDraw(GL_TRIANGLES, GL_TEXTURE_CUBE_MAP, 0);
-        glDepthFunc(GL_LESS);
     }
 
     void SkyboxAsset::onLoadRequest()

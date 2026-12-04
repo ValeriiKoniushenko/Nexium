@@ -78,13 +78,7 @@ namespace NX
             }
         }
 
-        for (auto* mesh : _bundles)
-        {
-            if (mesh->isEnabled())
-            {
-                mesh->draw(camera);
-            }
-        }
+        // Nested bundles are scene objects, so SceneObject::draw() draws them.
     }
 
     void StaticMeshBundle::importFrom(const aiNode* node, const aiScene* scene,

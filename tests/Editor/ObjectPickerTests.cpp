@@ -114,14 +114,54 @@ namespace
 
     TEST_F(ObjectPickerTests, PicksTopMostOfOverlappingRectangles)
     {
-        // Scene objects are drawn in order with the depth test disabled, so the later object
-        // is painted over the earlier one. Clicking the overlap must select what is visible.
+        // At equal depth the later object is painted over the earlier one (GL_LEQUAL). Clicking
+        // the overlap must select what is visible.
         auto* bottom = addRectangle({ 100.f, 100.f, 0.f });
         auto* top = addRectangle({ 150.f, 150.f, 0.f });
 
         EXPECT_EQ(pick({ 175.f, 175.f }), top);
         EXPECT_EQ(pick({ 110.f, 110.f }), bottom);
         EXPECT_EQ(pick({ 240.f, 240.f }), top);
+    }
+
+    TEST_F(ObjectPickerTests, PicksTheClosestOfOverlappingRectangles)
+    {
+        // The depth test keeps the closer rectangle visible, whatever the draw order.
+        auto* front = addRectangle({ 100.f, 100.f, 5.f });
+        auto* back = addRectangle({ 150.f, 150.f, 0.f });
+
+        EXPECT_EQ(pick({ 175.f, 175.f }), front);
+        EXPECT_EQ(pick({ 240.f, 240.f }), back);
+    }
+
+    TEST_F(ObjectPickerTests, PicksChildRectangles)
+    {
+        auto* parent = addRectangle({ 100.f, 100.f, 0.f });
+        auto* child = parent->addChildComponent<NX::SceneObj::Rectangle>();
+        child->setPosition(NX::GPos3{ 50.f, 50.f, 0.f });
+
+        EXPECT_EQ(pick({ 110.f, 110.f }), parent);
+        EXPECT_EQ(pick({ 175.f, 175.f }), child); // Drawn over its parent.
+        EXPECT_EQ(pick({ 240.f, 240.f }), child);
+
+        child->setEnabled(false);
+        EXPECT_EQ(pick({ 175.f, 175.f }), parent);
+        EXPECT_EQ(pick({ 240.f, 240.f }), nullptr);
+
+        child->setEnabled(true);
+        parent->setEnabled(false);
+        EXPECT_EQ(pick({ 240.f, 240.f }), nullptr);
+    }
+
+    TEST_F(ObjectPickerTests, PicksRectanglesUnderAPlainSceneObject)
+    {
+        auto group = NX::SceneObject::Create();
+        group->setPosition(NX::GPos3{ 300.f, 200.f, 0.f });
+        auto* child = group->addChildComponent<NX::SceneObj::Rectangle>();
+        _scene.addObjectToScene(std::move(group));
+
+        EXPECT_EQ(pick({ 350.f, 250.f }), child);
+        EXPECT_EQ(pick({ 50.f, 50.f }), nullptr);
     }
 
     TEST_F(ObjectPickerTests, PicksWithTheTransformEditedSinceTheLastDraw)

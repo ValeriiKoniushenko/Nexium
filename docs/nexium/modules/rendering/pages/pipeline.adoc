@@ -5,7 +5,8 @@
 The loop in `NxRuntime/Runtime.cpp` uses the previous frame's measured delta; the first delta is zero.
 
 Before the loop starts, Runtime sets the clear color and the global GL state once:
-`GL_BLEND`, `GL_CULL_FACE`, and `GL_STENCIL_TEST` enabled, `GL_DEPTH_TEST` *disabled*.
+`GL_BLEND`, `GL_CULL_FACE`, and `GL_STENCIL_TEST` enabled. `GL_DEPTH_TEST` is off by default;
+`Scene::directDraw()` enables it, with `GL_LEQUAL`, only while it draws the scene.
 Every clear uses colour + depth + stencil bits.
 
 [cols="1,3,3",options="header"]
@@ -36,14 +37,16 @@ camera, and otherwise:
   loaded on the first draw. This is a development leftover in the normal draw path, not a feature.
 . Draws the grid in Editor mode.
 . Handles enabled root mesh bundles when 3D is compiled in, collecting those marked post-draw.
-. Calls `draw()` on the root objects.
+. Calls `draw()` on the other root objects.
 . Draws the collected mesh bundles, then attempts a skybox for a perspective camera.
 
-This is an explicit sequence, not a depth-sorted transparent pass. The general root loop also
-calls mesh roots; do not infer a once-per-object guarantee from the post-draw flag.
+This is an explicit sequence, not a depth-sorted transparent pass.
 The skybox is drawn only for a perspective camera and only when a `skybox` program exists;
-`AssetsManager::getSkybox()` still asserts "Not implemented", so skybox assets cannot be loaded. Ordinary `SceneObject::draw()` checks its enabled flag;
-component tick traversal does not automatically imply child rendering.
+`AssetsManager::getSkybox()` still asserts "Not implemented", so skybox assets cannot be loaded.
+
+`SceneObject::draw()` draws the object and then its enabled child scene objects, depth-first in
+child order. A disabled object hides its whole subtree. The root updates the matrices of its tree
+before anything in it is drawn.
 
 == Example: one atlas-backed rectangle
 
@@ -74,9 +77,10 @@ include::example$rectangle.cpp[tag=rectangle_draw_uniforms,indent=0]
 
 With blending enabled, the fragment shader discards samples below alpha 0.1 and the draw uses
 source-alpha blending. Disabling blending forces fragment alpha to 1 and uses replacement blending.
-Runtime disables depth testing for the whole run, so draw order alone decides what covers what:
-2D roots paint in scene-object order, and the alpha discard is what keeps sprite edges clean.
-Any depth-dependent content has to enable and manage `GL_DEPTH_TEST` itself.
+The depth test decides what covers what: the closer sprite (higher z for the default 2D camera)
+wins, and at equal z the one drawn later does, so a child covers its parent.
+Objects are not sorted by depth. A semi-transparent sprite blends only with what was drawn before
+it, so sprites behind it have to come earlier in the scene.
 
 See xref:materials/shader-system.adoc[Shader System] for the matching GLSL and binding sequence,
 and xref:text.adoc[Text Rendering] for the glyph path.

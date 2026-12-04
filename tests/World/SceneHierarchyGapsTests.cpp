@@ -16,17 +16,14 @@
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
 
 #include "gtest/gtest.h"
+#include <vector>
 
 TEST(SceneHierarchyGaps, MovingOnlyAChildUpdatesItsModelMatrix)
 {
-    // Dirtiness propagates downwards only (SceneObject::onDirtyMatrix marks descendants), and
-    // matrices are recalculated top-down from whoever calls tryToRecalculateMatrices() on the
-    // root (Rectangle::onDraw, the gizmo, ...). When only a child is edited (properties window,
-    // gameplay code calling setPosition on a child), the root is clean, nothing recalculates the
-    // subtree, and the child keeps rendering/picking with its previous matrix.
-    //
-    // Expected: after the child moves, the next root-level recalculation pass (the one every
-    // frame performs) yields a child matrix that includes the new child position.
+    // Matrices are recalculated top-down from whoever calls tryToRecalculateMatrices() on the
+    // root (Rectangle::onDraw, the gizmo, ...), and a clean root skips its subtree. Moving only a
+    // child (properties window, gameplay code) must therefore mark its ancestors dirty as well,
+    // or the child keeps its previous matrix.
     NX::SceneObject parent;
     parent.setPosition(NX::GPos3{ 100.f, 0.f, 0.f });
     auto* child = parent.addChildComponent<NX::SceneObj::Rectangle>();
@@ -45,22 +42,25 @@ namespace
     {
     public:
         int draws = 0;
+        std::vector<const NX::SceneObject*>* log = nullptr;
 
     protected:
-        void onDraw(NX::BaseCamera&) override { ++draws; }
+        void onDraw(NX::BaseCamera&) override
+        {
+            ++draws;
+            if (log)
+            {
+                log->push_back(this);
+            }
+        }
     };
 } // namespace
 
 TEST(SceneHierarchyGaps, DrawingAParentDrawsItsDrawableChildren)
 {
     // The editor lets any SceneObject (Rectangle included) be attached as a child of another
-    // scene object, and the hierarchy already propagates transforms to children
-    // (SceneObject::recalculateMatrices) and ticks them (BaseComponent::onTick). Rendering does
-    // not follow: Scene::directDraw iterates only top-level objects and SceneObject::draw is
-    // final and never visits children, so a sprite parented to another object is silently
-    // invisible (and RectangleBasedObjectPicker never considers it either).
-    //
-    // Expected: drawing the parent draws its enabled drawable children, in hierarchy order.
+    // scene object. Scene::directDraw iterates only top-level objects, so drawing a parent must
+    // draw its enabled children as well, or a sprite parented to another object is invisible.
     NX::OrthographicCamera camera;
     NX::SceneObject parent;
     auto* child = parent.addChildComponent<CountingDrawable>();
@@ -84,6 +84,51 @@ TEST(SceneHierarchyGaps, DisabledChildIsNotDrawnEvenIfParentIs)
     parent.draw(camera);
 
     EXPECT_EQ(child->draws, 0);
+}
+
+TEST(SceneHierarchyGaps, DisabledParentHidesItsChildren)
+{
+    NX::OrthographicCamera camera;
+    NX::SceneObject parent;
+    auto* child = parent.addChildComponent<CountingDrawable>();
+    parent.setEnabled(false);
+
+    parent.draw(camera);
+
+    EXPECT_EQ(child->draws, 0);
+}
+
+TEST(SceneHierarchyGaps, ChildrenAreDrawnAfterTheirParentInHierarchyOrder)
+{
+    NX::OrthographicCamera camera;
+    std::vector<const NX::SceneObject*> drawn;
+    CountingDrawable parent;
+    auto* first = parent.addChildComponent<CountingDrawable>();
+    auto* firstChild = first->addChildComponent<CountingDrawable>();
+    auto* second = parent.addChildComponent<CountingDrawable>();
+    for (auto* object : { &parent, first, firstChild, second })
+    {
+        object->log = &drawn;
+    }
+
+    parent.draw(camera);
+
+    EXPECT_EQ(drawn, (std::vector<const NX::SceneObject*>{ &parent, first, firstChild, second }));
+}
+
+TEST(SceneHierarchyGaps, DrawingPlacesAChildAddedToAnAlreadyDrawnParent)
+{
+    // The parent's matrices are up to date after the first draw; adding a child must still make
+    // the next one place that child relative to the parent.
+    NX::OrthographicCamera camera;
+    NX::SceneObject parent;
+    parent.setPosition(NX::GPos3{ 100.f, 0.f, 0.f });
+    parent.draw(camera);
+
+    auto* child = parent.addChildComponent<CountingDrawable>();
+    parent.draw(camera);
+
+    EXPECT_FLOAT_EQ(child->getModelMatrix()[3].x, 100.f);
 }
 
 TEST(SceneHierarchyGaps, GlobalPositionFollowsTheParentsRotationAndScale)

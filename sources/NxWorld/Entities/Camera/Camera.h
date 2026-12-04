@@ -54,6 +54,10 @@ namespace NX
 
         [[nodiscard]] Core::StringAtom getCacheHash() const override;
 
+        /// Updates the children's model matrices, but keeps the view matrix in this camera's
+        /// getModelMatrix().
+        void recalculateMatrices(const glm::mat4& mat = glm::mat4(1.f)) override;
+
         void tryToRecalculateCameraMatrices();
         void invalidateCameraMatrices();
 

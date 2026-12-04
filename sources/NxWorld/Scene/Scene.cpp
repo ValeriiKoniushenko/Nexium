@@ -132,6 +132,10 @@ namespace NX
 
         auto& camera = *world->currentCamera;
 
+        // At equal depth the later object wins, so 2D objects that share a z are layered in draw
+        // order and children cover their parent.
+        glDepthFunc(GL_LEQUAL);
+
         if (gGameInstance->isEditorMode())
         {
             grid.draw(gridShader, &camera);
@@ -163,6 +167,13 @@ namespace NX
 
         for (auto& obj : _sceneObjects)
         {
+#ifdef NEXIUM_ENABLE_3D_MODULE
+            // Drawn above, or below if it is marked as post-draw.
+            if (obj->tryCastTo<StaticMeshBundle>())
+            {
+                continue;
+            }
+#endif
             obj->draw(camera);
         }
 

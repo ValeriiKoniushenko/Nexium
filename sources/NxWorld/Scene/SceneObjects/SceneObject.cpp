@@ -133,7 +133,21 @@ namespace NX
             return;
         }
 
+        // A child's matrix depends on its ancestors, so only the root can update the tree.
+        if (!getParent())
+        {
+            tryToRecalculateMatrices();
+        }
+
         onDraw(camera);
+
+        for (auto&& child : _children)
+        {
+            if (auto* object = dynamic_cast<SceneObject*>(child.get()))
+            {
+                object->draw(camera);
+            }
+        }
     }
 
     glm::vec3 SceneObject::getGlobalPosition() const
@@ -200,6 +214,27 @@ namespace NX
     {
         Transformable::onDirtyMatrix();
         makeTransformableTreeDirty();
+
+        // Matrices are recalculated from the root down, and a clean root skips its whole subtree.
+        for (auto* ancestor = getParent(); ancestor; ancestor = ancestor->getParent())
+        {
+            if (auto* transformable = dynamic_cast<Transformable*>(ancestor))
+            {
+                transformable->setDirtyMatrices();
+            }
+        }
+    }
+
+    void SceneObject::onAddChild(BaseComponent* newChild)
+    {
+        BaseComponent::onAddChild(newChild);
+
+        // The new child has to be placed relative to this object.
+        if (dynamic_cast<Transformable*>(newChild))
+        {
+            setDirtyMatrices();
+            onDirtyMatrix();
+        }
     }
 
     void to_json(nlohmann::json& j, const SceneState& v)

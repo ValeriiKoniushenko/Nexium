@@ -4,7 +4,7 @@
 
 Use `BaseComponent` for behavior attached to another object, such as an animator.
 Use `SceneObject` when the object needs transforms, scene persistence, and a draw hook.
-A component tree expresses ownership and tick propagation; it does not automatically make every child drawable.
+A component tree expresses ownership and tick propagation. Drawing a `SceneObject` also draws its direct `SceneObject` children, and theirs in turn; other components are not drawn.
 `Actor` currently adds little beyond SceneObject, so derive from it only where that existing hierarchy is useful.
 
 == Register and persist a component

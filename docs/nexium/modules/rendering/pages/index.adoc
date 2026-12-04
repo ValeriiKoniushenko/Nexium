@@ -25,7 +25,7 @@ and a region of a texture atlas. Animation changes that region rather than rebui
 
 The normal runtime requests an OpenGL 4.6 core-profile context, or 4.5 when
 `NEXIUM_HEADLESS_GL` is set. GPU operations run on the main thread.
-Runtime enables blending, face culling, and the stencil test, and leaves depth testing off.
+Runtime enables blending, face culling, and the stencil test; a scene enables depth testing while it is drawn.
 There is no general material graph or separate material-instance asset; appearance is configured
 through component fields, textures, shader uniforms, and draw settings.
 

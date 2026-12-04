@@ -8,6 +8,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 #include "NxFundamental/Transformable.h"
+#include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h"
 #include "glm/gtc/matrix_transform.hpp"
 
@@ -79,4 +80,49 @@ TEST(TransformableTests, SceneStateRoundTripKeepsTheTransform)
     reloaded.setTransformations(loaded.getSceneState().trans);
     reloaded.recalculateMatrices();
     ExpectMatrixNear(reloaded.getModelMatrix(), saved.getModelMatrix());
+}
+
+TEST(TransformableTests, MovingAGrandchildUpdatesItsModelMatrix)
+{
+    NX::SceneObject root;
+    root.setPosition(NX::GPos3{ 100.f, 0.f, 0.f });
+    auto* child = root.addChildComponent<NX::SceneObject>();
+    auto* sibling = root.addChildComponent<NX::SceneObject>();
+    auto* grandchild = child->addChildComponent<NX::SceneObject>();
+    child->setPosition(NX::GPos3{ 20.f, 0.f, 0.f });
+    root.tryToRecalculateMatrices();
+
+    grandchild->setPosition(NX::GPos3{ 3.f, 0.f, 0.f });
+    root.tryToRecalculateMatrices();
+
+    EXPECT_FLOAT_EQ(grandchild->getModelMatrix()[3].x, 123.f);
+    EXPECT_FLOAT_EQ(child->getModelMatrix()[3].x, 120.f);
+    EXPECT_FLOAT_EQ(sibling->getModelMatrix()[3].x, 100.f);
+    EXPECT_FALSE(root.hasDirtyMatrices());
+}
+
+TEST(TransformableTests, RecalculatingTheParentKeepsTheCameraView)
+{
+    // A camera stores its view matrix where other objects store their model matrix, so the
+    // parent's top-down recalculation must not replace it.
+    NX::SceneObject parent;
+    auto* camera = parent.addChildComponent<NX::PerspectiveCamera>();
+    auto* attached = camera->addChildComponent<NX::SceneObject>();
+    parent.setPosition(NX::GPos3{ 100.f, 0.f, 0.f });
+    camera->setPosition(NX::GPos3{ 10.f, 0.f, 0.f });
+
+    parent.recalculateMatrices();
+
+    EXPECT_FLOAT_EQ(camera->getModelMatrix()[3].x, -110.f); // View: the inverse of the position.
+    EXPECT_FLOAT_EQ(attached->getModelMatrix()[3].x, 110.f);
+
+    // The combined matrix follows as well, also when the recalculation runs before getMatrix().
+    const glm::mat4 before = camera->getMatrix();
+    camera->setPosition(NX::GPos3{ 50.f, 0.f, 0.f });
+    parent.tryToRecalculateMatrices();
+    const glm::mat4 after = camera->getMatrix();
+
+    EXPECT_FLOAT_EQ(camera->getModelMatrix()[3].x, -150.f);
+    EXPECT_NE(before, after);
+    ExpectMatrixNear(after, camera->getCachedProjectionMatrix() * camera->getModelMatrix());
 }

@@ -60,6 +60,69 @@ namespace
         std::vector<const SceneObject*>& _log;
     };
 
+    /// Fills the frame with one colour at the object's z.
+    class ColouredQuad : public NX::SceneObject
+    {
+    public:
+        ~ColouredQuad() override
+        {
+            glDeleteVertexArrays(1, &_vao);
+            glDeleteProgram(_program);
+        }
+
+        glm::vec3 colour{ 0.f };
+
+    protected:
+        void onDraw(NX::BaseCamera& camera) override
+        {
+            if (_program == 0)
+            {
+                createProgram();
+            }
+            const glm::mat4 mvp = camera.getMatrix() * getModelMatrix();
+            glUseProgram(_program);
+            glUniformMatrix4fv(0, 1, GL_FALSE, &mvp[0][0]);
+            glUniform3fv(1, 1, &colour[0]);
+            glBindVertexArray(_vao);
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        }
+
+    private:
+        void createProgram()
+        {
+            constexpr const char* vertex = R"(#version 450 core
+                layout(location = 0) uniform mat4 uMvp;
+                void main()
+                {
+                    vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 64.0;
+                    gl_Position = uMvp * vec4(corner, 0.0, 1.0);
+                })";
+            constexpr const char* fragment = R"(#version 450 core
+                layout(location = 1) uniform vec3 uColour;
+                out vec4 FragColor;
+                void main() { FragColor = vec4(uColour, 1.0); })";
+
+            _program = glCreateProgram();
+            for (const auto& [type, source] : { std::pair{ GL_VERTEX_SHADER, vertex },
+                                                std::pair{ GL_FRAGMENT_SHADER, fragment } })
+            {
+                const GLuint shader = glCreateShader(type);
+                glShaderSource(shader, 1, &source, nullptr);
+                glCompileShader(shader);
+                glAttachShader(_program, shader);
+                glDeleteShader(shader);
+            }
+            glLinkProgram(_program);
+            GLint isLinked = GL_FALSE;
+            glGetProgramiv(_program, GL_LINK_STATUS, &isLinked);
+            ASSERT_EQ(isLinked, GL_TRUE);
+            glGenVertexArrays(1, &_vao);
+        }
+
+        GLuint _program = 0;
+        GLuint _vao = 0;
+    };
+
     class SceneDrawGapsTests : public GLContextTest
     {
     protected:
@@ -167,4 +230,40 @@ TEST_F(SceneDrawGapsTests, ASceneWithoutDrawableObjectsRendersNothing)
     draw();
 
     EXPECT_EQ(countPixelsDifferentFromClearColour(), 0);
+}
+
+TEST_F(SceneDrawGapsTests, AChildCoversItsParentAtTheSameDepth)
+{
+    // A child's z is relative to its parent, so by default both have the same depth. With the
+    // depth test on, GL's default GL_LESS would reject the child.
+    auto* parent = new ColouredQuad;
+    parent->colour = { 1.f, 0.f, 0.f };
+    auto* child = parent->addChildComponent<ColouredQuad>();
+    child->colour = { 0.f, 1.f, 0.f };
+    _scene->addObjectToScene(NX::SceneObject::Ptr(parent));
+
+    draw();
+
+    const Pixels pixels = readPixels();
+    constexpr std::size_t centre = (kFrame / 2 * kFrame + kFrame / 2) * 4;
+    EXPECT_EQ(pixels[centre], 0);
+    EXPECT_EQ(pixels[centre + 1], 255);
+}
+
+TEST_F(SceneDrawGapsTests, ACloserObjectStaysVisibleWhateverTheDrawOrder)
+{
+    auto* front = new ColouredQuad;
+    front->colour = { 1.f, 0.f, 0.f };
+    front->setPosition(NX::GPos3{ 0.f, 0.f, 5.f });
+    auto* back = new ColouredQuad;
+    back->colour = { 0.f, 1.f, 0.f };
+    _scene->addObjectToScene(NX::SceneObject::Ptr(front));
+    _scene->addObjectToScene(NX::SceneObject::Ptr(back));
+
+    draw();
+
+    const Pixels pixels = readPixels();
+    constexpr std::size_t centre = (kFrame / 2 * kFrame + kFrame / 2) * 4;
+    EXPECT_EQ(pixels[centre], 255);
+    EXPECT_EQ(pixels[centre + 1], 0);
 }

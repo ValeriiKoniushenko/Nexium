@@ -141,7 +141,6 @@ namespace NX::SceneObj
     void Rectangle::onDraw(BaseCamera& camera)
     {
         static BaseGraphicsData gcd = GetDefaultGraphicsData(GetDefaultDrawRectSize());
-        tryToRecalculateMatrices();
 
         // Content may reference assets that no longer exist; the render loop must survive it.
         auto* atlasPtr = GetAssetsManager()->findAtlas(_atlasName);

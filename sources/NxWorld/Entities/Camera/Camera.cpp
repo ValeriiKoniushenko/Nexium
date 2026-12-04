@@ -52,6 +52,16 @@ namespace NX
         _isDirtyModelMatrix = false;
     }
 
+    void BaseCamera::recalculateMatrices(const glm::mat4& mat)
+    {
+        // Stores the model matrix in _cachedModelMatrix for the children, so restore the view.
+        Actor::recalculateMatrices(mat);
+        recalculateCameraMatrices();
+
+        // getMatrix() still has to combine the new view with the projection.
+        _isDirtyModelMatrix = true;
+    }
+
     void BaseCamera::tryToRecalculateCameraMatrices()
     {
         if (_isDirtyModelMatrix)

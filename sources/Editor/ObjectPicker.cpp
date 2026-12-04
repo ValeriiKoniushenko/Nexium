@@ -22,8 +22,92 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include "glm/gtx/string_cast.hpp"
 
+#include <cmath>
+#include <limits>
+#include <optional>
+
 using namespace NX;
 using namespace Platform;
+
+namespace
+{
+    struct RectanglePick
+    {
+        SceneObj::Rectangle* rectangle = nullptr;
+        float depth = std::numeric_limits<float>::max();
+    };
+
+    /// Returns the depth (in normalized device coordinates) at which the cursor hits the rectangle.
+    [[nodiscard]] std::optional<float> hitRectangle(SceneObj::Rectangle& rectangle,
+                                                    const glm::mat4& projAndView, glm::vec2 ndc)
+    {
+        const glm::mat4& model = rectangle.getModelMatrix();
+        const float modelDeterminant = glm::determinant(model);
+        if (!std::isfinite(modelDeterminant) || modelDeterminant == 0.f)
+        {
+            return std::nullopt;
+        }
+
+        const glm::mat4 mvp = projAndView * model;
+        const glm::mat4 inverseMvp = glm::inverse(mvp);
+        glm::vec4 nearPoint = inverseMvp * glm::vec4(ndc, -1.f, 1.f);
+        glm::vec4 farPoint = inverseMvp * glm::vec4(ndc, 1.f, 1.f);
+        nearPoint /= nearPoint.w;
+        farPoint /= farPoint.w;
+        const glm::vec3 rayOrigin = nearPoint;
+        const glm::vec3 rayDirection = glm::vec3(farPoint - nearPoint);
+
+        if (std::abs(rayDirection.z) <= std::numeric_limits<float>::epsilon())
+        {
+            return std::nullopt;
+        }
+        // Intersection with the rectangle's local XY plane.
+        const float t = -rayOrigin.z / rayDirection.z;
+        if (t < 0.f || t > 1.f)
+        {
+            return std::nullopt;
+        }
+        const glm::vec3 localHit = rayOrigin + rayDirection * t;
+        const auto bounds = rectangle.getBounds();
+        if (localHit.x < 0.f || localHit.x > bounds.getWidth() || localHit.y < 0.f
+            || localHit.y > bounds.getHeight())
+        {
+            return std::nullopt;
+        }
+
+        // Projected the way the vertex shader does it, so rectangles that share a z tie exactly.
+        const glm::vec4 clip = mvp * glm::vec4(localHit.x, localHit.y, 0.f, 1.f);
+        return clip.z / clip.w;
+    }
+
+    /// Visits the tree in the order SceneObject::draw() does and, like the depth test (GL_LEQUAL),
+    /// prefers the closest rectangle and the later one at equal depth.
+    void pickRectangle(SceneObject& object, const glm::mat4& projAndView, glm::vec2 ndc,
+                       RectanglePick& pick)
+    {
+        if (!object.isEnabled())
+        {
+            return;
+        }
+
+        if (auto* rectangle = object.tryCastTo<SceneObj::Rectangle>())
+        {
+            const auto depth = hitRectangle(*rectangle, projAndView, ndc);
+            if (depth && *depth <= pick.depth)
+            {
+                pick = { .rectangle = rectangle, .depth = *depth };
+            }
+        }
+
+        for (const auto& child : object.getChildren())
+        {
+            if (auto* childObject = dynamic_cast<SceneObject*>(child.get()))
+            {
+                pickRectangle(*childObject, projAndView, ndc, pick);
+            }
+        }
+    }
+} // namespace
 
 namespace NX
 {
@@ -208,63 +292,22 @@ namespace NX
             2.f * pickPos.y / frameSize.height - 1.f,
         };
 
-        // Scene objects are drawn in order with the depth test disabled, so a later object is
-        // painted over an earlier one: the last rectangle under the cursor is the visible one.
-        SceneObj::Rectangle* pickedRect = nullptr;
-
+        RectanglePick pick;
         for (auto& object : scene.getObjects())
         {
             if (!object->isEnabled())
             {
                 continue;
             }
-
-            auto* rectangle = object->tryCastTo<SceneObj::Rectangle>();
-            if (!rectangle)
-            {
-                continue;
-            }
-            // Picking runs before this frame's draw: use the current transform, not the one
+            // Picking runs before this frame's draw: use the current transforms, not the ones
             // cached by the previous draw.
-            rectangle->tryToRecalculateMatrices();
-            const glm::mat4& model = rectangle->getModelMatrix();
-            const float modelDeterminant = glm::determinant(model);
-            if (!std::isfinite(modelDeterminant) || modelDeterminant == 0.f)
-            {
-                continue;
-            }
-
-            const glm::mat4 inverseMvp = glm::inverse(camera->getMatrix() * model);
-            glm::vec4 nearPoint = inverseMvp * glm::vec4(ndc, -1.f, 1.f);
-            glm::vec4 farPoint = inverseMvp * glm::vec4(ndc, 1.f, 1.f);
-            nearPoint /= nearPoint.w;
-            farPoint /= farPoint.w;
-            const glm::vec3 rayOrigin = nearPoint;
-            const glm::vec3 rayDirection = glm::vec3(farPoint - nearPoint);
-
-            if (std::abs(rayDirection.z) <= std::numeric_limits<float>::epsilon())
-            {
-                continue;
-            }
-            // Intersection with the rectangle's local XY plane.
-            const float t = -rayOrigin.z / rayDirection.z;
-            if (t < 0.f || t > 1.f)
-            {
-                continue;
-            }
-            const glm::vec3 localHit = rayOrigin + rayDirection * t;
-            const auto bounds = object->getBounds();
-
-            if (localHit.x >= 0.f && localHit.x <= bounds.getWidth() && localHit.y >= 0.f
-                && localHit.y <= bounds.getHeight())
-            {
-                pickedRect = rectangle;
-            }
+            object->tryToRecalculateMatrices();
+            pickRectangle(*object, camera->getMatrix(), ndc, pick);
         }
 
-        if (_callback && pickedRect)
+        if (_callback && pick.rectangle)
         {
-            std::invoke(_callback, pickedRect);
+            std::invoke(_callback, pick.rectangle);
         }
     }
 

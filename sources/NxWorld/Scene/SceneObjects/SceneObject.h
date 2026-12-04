@@ -96,6 +96,8 @@ namespace NX
         virtual void onSceneActivated() {}
         virtual void onSceneDeactivated() {}
 
+        /// Draws this object, then its enabled child scene objects, so children end up on top of
+        /// their parent. Children of a disabled object are not drawn.
         void draw(BaseCamera& camera) final;
 
         [[nodiscard]] virtual glm::vec3 getGlobalPosition() const;
@@ -114,6 +116,7 @@ namespace NX
         void onOutlineStatusChange(bool newStatus) override;
 
         void onDirtyMatrix() override;
+        void onAddChild(BaseComponent* newChild) override;
 
     private:
         Core::StringAtom _referencedAsset;
