@@ -32,6 +32,9 @@
 #include "NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
 
+#include <array>
+#include <string_view>
+
 using namespace Core;
 using namespace NX;
 using namespace NX::Gui;
@@ -39,6 +42,9 @@ using namespace NX::Gui;
 namespace
 {
     using HLayout = Gui::HorizontalLayout;
+
+    // Indexed by BaseGraphicsData::ModifierParam::enable.
+    constexpr std::array<std::string_view, 2> gcModifierNames = { "Disable", "Enable" };
 
     // =========================================================
     //                 GUI STANDARD TEMPLATES
@@ -138,33 +144,22 @@ namespace NX
         auto l = Gui::HorizontalLayout::Create();
 
         {
-            static const auto& modifiers = []()
-            {
-                const auto& m = R<BaseGraphicsData::Modifier>::ToArrayN();
-
-                std::vector<std::string> out(m.begin(), m.end());
-                std::ranges::sort(out);
-                auto r = std::ranges::remove(out, Stringify::gcDefaultNoneString.data());
-                out.erase(r.begin(), r.end());
-                return out;
-            }();
-
             auto* comboModifier = l->addChildComponent<Gui::ComboModelBased>();
             comboModifier->setDataProvider(
                 [](std::size_t i, StringAtom& out) -> const void*
                 {
-                    out = modifiers.at(i);
-                    return &modifiers.at(i);
+                    out = gcModifierNames.at(i);
+                    return &gcModifierNames.at(i);
                 });
-            comboModifier->setSizeProvider([] { return modifiers.size(); });
+            comboModifier->setSizeProvider([] { return gcModifierNames.size(); });
             comboModifier->setFlex(Gui::Flex::FlexWidth);
-            comboModifier->setCurrentIndex(static_cast<int>(data.modifier) - 1);
+            comboModifier->setCurrentIndex(data.enable ? 1 : 0);
         }
 
         {
             static const auto& values = []()
             {
-                const auto& m = R<BaseGraphicsData::ModifiedValue>::ToArrayN();
+                const auto& m = R<RawBackend::GL::ModifiedValue>::ToArrayN();
 
                 std::vector<std::string> out(m.begin(), m.end());
                 std::ranges::sort(out);
@@ -199,21 +194,9 @@ namespace NX
         BaseGraphicsData::ModifierParam out;
 
         {
-            static const auto& modifiers = []()
-            {
-                const auto& m = R<BaseGraphicsData::Modifier>::ToArrayN();
-
-                std::vector<std::string> out(m.begin(), m.end());
-                std::ranges::sort(out);
-                auto r = std::ranges::remove(out, Stringify::gcDefaultNoneString.data());
-                out.erase(r.begin(), r.end());
-                return out;
-            }();
-
             if (auto modifier = layout->getFirstChildAs<Gui::ComboModelBased>(); modifier)
             {
-                const auto str = modifiers[modifier->getCurrentIndex()];
-                out.modifier = R<BaseGraphicsData::Modifier>::FromString(str.c_str()).value();
+                out.enable = modifier->getCurrentIndex() == 1;
             }
             else
             {
@@ -224,7 +207,7 @@ namespace NX
         {
             static const auto& values = []()
             {
-                const auto& m = R<BaseGraphicsData::ModifiedValue>::ToArrayN();
+                const auto& m = R<RawBackend::GL::ModifiedValue>::ToArrayN();
 
                 std::vector<std::string> out(m.begin(), m.end());
                 std::ranges::sort(out);
@@ -236,8 +219,8 @@ namespace NX
             if (auto value = layout->getLastChildAs<Gui::ComboModelBased>(); value)
             {
                 const auto str = values[value->getCurrentIndex()];
-                out.value = R<BaseGraphicsData::ModifiedValue>::FromString(str).value_or(
-                    BaseGraphicsData::ModifiedValue::None);
+                out.value = R<RawBackend::GL::ModifiedValue>::FromString(str).value_or(
+                    RawBackend::GL::ModifiedValue::None);
             }
             else
             {

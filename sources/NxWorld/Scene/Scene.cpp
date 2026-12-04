@@ -14,6 +14,7 @@
 #include "NxWorld/Entities/Actor.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
+#include "RawBackend/Graphics/ScopedCapability.h"
 #ifdef NEXIUM_ENABLE_3D_MODULE
     #include "NxWorld/Entities/Mesh/StaticMeshBundle.h"
 #endif
@@ -112,7 +113,16 @@ namespace NX
 
     void Scene::directDraw(NX::ShaderProgram* skyboxShader, NX::ShaderProgram* gridShader)
     {
-        glEnable(GL_DEPTH_TEST);
+        std::vector<RawBackend::GL::StateGuard> guards;
+        guards.resize(_drawModifiers.size());
+
+        {
+            auto i = 0z;
+            for (auto value : _drawModifiers)
+            {
+                guards[i++].set(value);
+            }
+        }
 
         auto* world = _world;
         if (!world || !world->currentCamera)

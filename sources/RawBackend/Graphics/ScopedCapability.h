@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "ModifiedValue.h"
 #include "Platform/Graphics/Graphics.h"
 
 #include <utility>
@@ -29,17 +30,43 @@ namespace RawBackend::GL
     class [[nodiscard]] StateGuard final
     {
     public:
-        explicit StateGuard(GLenum capability) noexcept
-            : _capability(capability)
+        StateGuard() = default;
+        explicit StateGuard(GLenum capability) noexcept { set(capability); }
+        explicit StateGuard(ModifiedValue capability) noexcept
         {
-            glEnable(_capability);
+            set(static_cast<GLenum>(capability));
         }
         ~StateGuard() noexcept { release(); }
 
         StateGuard(const StateGuard&) = delete;
         StateGuard& operator=(const StateGuard&) = delete;
-        StateGuard(StateGuard&& other) noexcept = delete;
-        StateGuard& operator=(StateGuard&& other) noexcept = delete;
+        StateGuard(StateGuard&& other) noexcept
+            : _capability(std::exchange(other._capability, GL_NONE))
+        {
+        }
+        /// Releases the current capability and takes over the other's. If both guards hold the same
+        /// one, it stays enabled.
+        StateGuard& operator=(StateGuard&& other) noexcept
+        {
+            if (this != &other) [[likely]]
+            {
+                if (_capability != other._capability)
+                {
+                    release();
+                }
+                _capability = std::exchange(other._capability, GL_NONE);
+            }
+            return *this;
+        }
+
+        void set(ModifiedValue capability) { set(static_cast<GLenum>(capability)); }
+
+        void set(GLenum capability)
+        {
+            release();
+            _capability = capability;
+            glEnable(_capability);
+        }
 
         /// Disables the capability before the end of the scope. Later calls do nothing.
         void release() noexcept
@@ -83,8 +110,27 @@ namespace RawBackend::GL
 
         RestoringStateGuard(const RestoringStateGuard&) = delete;
         RestoringStateGuard& operator=(const RestoringStateGuard&) = delete;
-        RestoringStateGuard(RestoringStateGuard&&) = delete;
-        RestoringStateGuard& operator=(RestoringStateGuard&&) = delete;
+        RestoringStateGuard(RestoringStateGuard&& other) noexcept
+            : _capability(std::exchange(other._capability, GL_NONE)),
+              _wasEnabled(other._wasEnabled)
+        {
+        }
+        /// Restores the current capability and takes over the other's. If both guards hold the same
+        /// one, its state doesn't change and this guard still restores the state it saved itself,
+        /// so `other` must be the newer guard, e.g. a temporary.
+        RestoringStateGuard& operator=(RestoringStateGuard&& other) noexcept
+        {
+            if (this != &other) [[likely]]
+            {
+                if (_capability != other._capability)
+                {
+                    release();
+                    _wasEnabled = other._wasEnabled;
+                }
+                _capability = std::exchange(other._capability, GL_NONE);
+            }
+            return *this;
+        }
 
         /// Restores the previous state before the end of the scope. Later calls do nothing.
         void release() noexcept

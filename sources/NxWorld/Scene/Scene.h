@@ -19,8 +19,9 @@
 #include "NxWorld/Assets/SkyboxAsset.h"
 #include "NxWorld/Scene/SceneObjects/Grid/Grid.h"
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
+#include "RawBackend/Graphics/ModifiedValue.h"
 
-#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace NX
@@ -125,7 +126,7 @@ namespace NX
         Core::StringAtom _sceneName = "Default";
 
         FIELD();
-        std::unordered_map<NX::BaseGraphicsData::ModifiedValue, bool> _drawModifiers;
+        std::unordered_set<RawBackend::GL::ModifiedValue> _drawModifiers;
 
     private:
         // Holds a BaseCamera; the base type keeps Camera.h out of this header.

@@ -7,6 +7,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "RawBackend/Graphics/ModifiedValue.h"
 #include "RawBackend/Graphics/ScopedCapability.h"
 
 #include "gtest/gtest.h"
@@ -23,14 +24,14 @@ namespace
     static_assert(!std::is_convertible_v<GLenum, StateGuard>);
     static_assert(!std::is_copy_constructible_v<StateGuard>);
     static_assert(!std::is_copy_assignable_v<StateGuard>);
-    static_assert(!std::is_move_constructible_v<StateGuard>);
-    static_assert(!std::is_move_assignable_v<StateGuard>);
+    static_assert(std::is_nothrow_move_constructible_v<StateGuard>);
+    static_assert(std::is_nothrow_move_assignable_v<StateGuard>);
 
     static_assert(!std::is_convertible_v<GLenum, RestoringStateGuard>);
     static_assert(!std::is_copy_constructible_v<RestoringStateGuard>);
     static_assert(!std::is_copy_assignable_v<RestoringStateGuard>);
-    static_assert(!std::is_move_constructible_v<RestoringStateGuard>);
-    static_assert(!std::is_move_assignable_v<RestoringStateGuard>);
+    static_assert(std::is_nothrow_move_constructible_v<RestoringStateGuard>);
+    static_assert(std::is_nothrow_move_assignable_v<RestoringStateGuard>);
 
     enum class Call
     {
@@ -237,4 +238,135 @@ TEST_F(ScopedCapabilityTests, RestoringGuardSwapExchangesCapabilityAndPreviousSt
 
     blend.release();
     EXPECT_EQ(calls, (CallLog{ { Call::Enable, GL_BLEND }, { Call::Disable, GL_DEPTH_TEST } }));
+}
+
+TEST_F(ScopedCapabilityTests, SetEnabledSwitchesTheCapability)
+{
+    RawBackend::GL::SetEnabled(RawBackend::GL::ModifiedValue::DepthTest, true);
+    RawBackend::GL::SetEnabled(RawBackend::GL::ModifiedValue::DepthTest, false);
+
+    EXPECT_EQ(calls,
+              (CallLog{ { Call::Enable, GL_DEPTH_TEST }, { Call::Disable, GL_DEPTH_TEST } }));
+}
+
+TEST_F(ScopedCapabilityTests, SetEnabledIgnoresNone)
+{
+    // glEnable(0) and glDisable(0) raise GL_INVALID_ENUM.
+    RawBackend::GL::SetEnabled(RawBackend::GL::ModifiedValue::None, true);
+    RawBackend::GL::SetEnabled(RawBackend::GL::ModifiedValue::None, false);
+
+    EXPECT_TRUE(calls.empty());
+}
+
+TEST_F(ScopedCapabilityTests, MoveConstructionTransfersOwnership)
+{
+    {
+        StateGuard source{ GL_DEPTH_TEST };
+        {
+            const StateGuard target{ std::move(source) };
+            EXPECT_EQ(calls, (CallLog{ { Call::Enable, GL_DEPTH_TEST } }));
+        }
+        EXPECT_FALSE(glIsEnabled(GL_DEPTH_TEST));
+    }
+
+    // The moved-from guard must not disable anything.
+    EXPECT_EQ(calls,
+              (CallLog{ { Call::Enable, GL_DEPTH_TEST }, { Call::Disable, GL_DEPTH_TEST } }));
+}
+
+TEST_F(ScopedCapabilityTests, MoveAssignmentReleasesTheOldCapability)
+{
+    {
+        StateGuard guard{ GL_DEPTH_TEST };
+        guard = StateGuard{ GL_SCISSOR_TEST };
+        EXPECT_FALSE(glIsEnabled(GL_DEPTH_TEST));
+        EXPECT_TRUE(glIsEnabled(GL_SCISSOR_TEST));
+    }
+
+    EXPECT_FALSE(glIsEnabled(GL_SCISSOR_TEST));
+}
+
+TEST_F(ScopedCapabilityTests, MoveAssignmentKeepsASharedCapabilityEnabled)
+{
+    {
+        StateGuard guard{ GL_DEPTH_TEST };
+        guard = StateGuard{ GL_DEPTH_TEST };
+        EXPECT_TRUE(glIsEnabled(GL_DEPTH_TEST));
+    }
+
+    EXPECT_FALSE(glIsEnabled(GL_DEPTH_TEST));
+}
+
+TEST_F(ScopedCapabilityTests, SetReplacesTheCapability)
+{
+    {
+        StateGuard guard;
+        EXPECT_TRUE(calls.empty());
+
+        guard.set(GL_DEPTH_TEST);
+        guard.set(GL_SCISSOR_TEST);
+        EXPECT_FALSE(glIsEnabled(GL_DEPTH_TEST));
+        EXPECT_TRUE(glIsEnabled(GL_SCISSOR_TEST));
+    }
+
+    EXPECT_FALSE(glIsEnabled(GL_SCISSOR_TEST));
+}
+
+TEST_F(ScopedCapabilityTests, GuardsSurviveVectorReallocation)
+{
+    {
+        std::vector<StateGuard> guards;
+        for (const GLenum capability :
+             { GL_DEPTH_TEST, GL_SCISSOR_TEST, GL_DITHER, GL_MULTISAMPLE })
+        {
+            guards.emplace_back(capability);
+        }
+        EXPECT_EQ(calls.size(), 4u); // Only the enables.
+        EXPECT_EQ(enabledCapabilities.size(), 4u);
+    }
+
+    EXPECT_TRUE(enabledCapabilities.empty());
+}
+
+TEST_F(ScopedCapabilityTests, RestoringGuardMoveConstructionTransfersOwnership)
+{
+    glEnable(GL_BLEND);
+    {
+        RestoringStateGuard source{ GL_BLEND, false };
+        {
+            const RestoringStateGuard target{ std::move(source) };
+            EXPECT_FALSE(glIsEnabled(GL_BLEND));
+        }
+        EXPECT_TRUE(glIsEnabled(GL_BLEND));
+
+        glDisable(GL_BLEND); // The moved-from guard must leave this alone.
+    }
+
+    EXPECT_FALSE(glIsEnabled(GL_BLEND));
+}
+
+TEST_F(ScopedCapabilityTests, RestoringGuardMoveAssignmentRestoresTheOldCapability)
+{
+    glEnable(GL_BLEND);
+    {
+        RestoringStateGuard guard{ GL_BLEND, false };
+        guard = RestoringStateGuard{ GL_DEPTH_TEST };
+        EXPECT_TRUE(glIsEnabled(GL_BLEND));
+        EXPECT_TRUE(glIsEnabled(GL_DEPTH_TEST));
+    }
+
+    EXPECT_TRUE(glIsEnabled(GL_BLEND));
+    EXPECT_FALSE(glIsEnabled(GL_DEPTH_TEST));
+}
+
+TEST_F(ScopedCapabilityTests, RestoringGuardMoveAssignmentKeepsTheOriginalStateOfASharedCapability)
+{
+    glEnable(GL_BLEND);
+    {
+        RestoringStateGuard guard{ GL_BLEND, false };
+        guard = RestoringStateGuard{ GL_BLEND, false };
+        EXPECT_FALSE(glIsEnabled(GL_BLEND));
+    }
+
+    EXPECT_TRUE(glIsEnabled(GL_BLEND));
 }

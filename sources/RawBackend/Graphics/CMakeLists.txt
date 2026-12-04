@@ -5,6 +5,8 @@ target_sources(Nexium_RawBackend_Graphics PRIVATE
     RenderTargetToTexture.cpp
 )
 nexium_add_public_headers(Nexium_RawBackend_Graphics
+    RawBackend/Graphics/ModifiedValue.h
+    RawBackend/Graphics/ModifiedValue.generated.h
     RawBackend/Graphics/Texture.h
     RawBackend/Graphics/RenderTargetToTexture.h
     RawBackend/Graphics/ScopedCapability.h
@@ -12,6 +14,7 @@ nexium_add_public_headers(Nexium_RawBackend_Graphics
 
 target_link_libraries(Nexium_RawBackend_Graphics
     PUBLIC
+    JustReflectMe::Adapter
     Nexium::Platform::Graphics
     Nexium::RawBackend::Common
     Utils::Core

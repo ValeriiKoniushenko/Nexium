@@ -16,6 +16,7 @@
 
 #include "gtest/gtest.h"
 #include <array>
+#include <optional>
 #include <type_traits>
 #include <vector>
 
@@ -35,8 +36,7 @@ namespace
     BaseGraphicsData MakeDataWithCullFaceDisabled()
     {
         BaseGraphicsData data;
-        data.addDrawModifiers(BaseGraphicsData::ModifiedValue::CullFace,
-                              BaseGraphicsData::Modifier::Disable);
+        data.addDrawModifiers(RawBackend::GL::ModifiedValue::CullFace, false);
         return data;
     }
 } // namespace
@@ -64,8 +64,7 @@ TEST(GraphicsPipelineIssues, BaseGraphicsDataMoveConstructorKeepsDrawModifiers)
     BaseGraphicsData src = MakeDataWithCullFaceDisabled();
     BaseGraphicsData moved(std::move(src));
 
-    EXPECT_EQ(moved.getDrawModifier(BaseGraphicsData::ModifiedValue::CullFace),
-              BaseGraphicsData::Modifier::Disable);
+    EXPECT_EQ(moved.getDrawModifier(RawBackend::GL::ModifiedValue::CullFace), std::optional(false));
 }
 
 TEST(GraphicsPipelineIssues, BaseGraphicsDataMoveAssignmentKeepsDrawModifiers)
@@ -74,8 +73,39 @@ TEST(GraphicsPipelineIssues, BaseGraphicsDataMoveAssignmentKeepsDrawModifiers)
     BaseGraphicsData dst;
     dst = std::move(src);
 
-    EXPECT_EQ(dst.getDrawModifier(BaseGraphicsData::ModifiedValue::CullFace),
-              BaseGraphicsData::Modifier::Disable);
+    EXPECT_EQ(dst.getDrawModifier(RawBackend::GL::ModifiedValue::CullFace), std::optional(false));
+}
+
+TEST(GraphicsPipelineIssues, DrawModifierIsEmptyForAnUnmodifiedValue)
+{
+    BaseGraphicsData data = MakeDataWithCullFaceDisabled();
+
+    EXPECT_EQ(data.getDrawModifier(RawBackend::GL::ModifiedValue::Blend), std::nullopt);
+}
+
+TEST(GraphicsPipelineIssues, DrawModifierKeepsItsJsonFormat)
+{
+    // Baked assets store modifiers as strings, so the format must stay readable.
+    const nlohmann::json disabled = { { "modifier", "Disable" }, { "value", "CullFace" } };
+    const nlohmann::json enabled = { { "modifier", "Enable" }, { "value", "Blend" } };
+
+    const auto disabledParam = disabled.get<BaseGraphicsData::ModifierParam>();
+    EXPECT_EQ(disabledParam.value, RawBackend::GL::ModifiedValue::CullFace);
+    EXPECT_FALSE(disabledParam.enable);
+    EXPECT_EQ(nlohmann::json(disabledParam), disabled);
+
+    const auto enabledParam = enabled.get<BaseGraphicsData::ModifierParam>();
+    EXPECT_EQ(enabledParam.value, RawBackend::GL::ModifiedValue::Blend);
+    EXPECT_TRUE(enabledParam.enable);
+    EXPECT_EQ(nlohmann::json(enabledParam), enabled);
+}
+
+TEST(GraphicsPipelineIssues, LegacyNoneDrawModifierDoesNotModifyAnything)
+{
+    const nlohmann::json json = { { "modifier", "None" }, { "value", "CullFace" } };
+
+    EXPECT_EQ(json.get<BaseGraphicsData::ModifierParam>().value,
+              RawBackend::GL::ModifiedValue::None);
 }
 
 TEST(GraphicsPipelineIssues, GlyphVerticalOffsetIsSignedArithmetic)

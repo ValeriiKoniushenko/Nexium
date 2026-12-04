@@ -23,8 +23,8 @@ namespace
     {
         std::vector<NX::BaseGraphicsData::ModifierParam> modifiers = {
             {
-                .value = NX::BaseGraphicsData::ModifiedValue::CullFace,
-                .modifier = NX::BaseGraphicsData::Modifier::Disable,
+                .value = RawBackend::GL::ModifiedValue::CullFace,
+                .enable = false,
             },
         };
 

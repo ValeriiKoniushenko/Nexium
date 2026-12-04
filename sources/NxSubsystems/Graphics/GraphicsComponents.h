@@ -14,6 +14,7 @@
 #include "Foundation/Interfaces/DataStream.h"
 #include "NxFundamental/ResourceManagement/JsonAdapter.h"
 #include "NxSubsystems/Graphics/ShaderManager.h"
+#include "RawBackend/Graphics/ModifiedValue.h"
 
 #include <optional>
 
@@ -26,43 +27,10 @@ namespace NX
         R_FRIEND(BaseGraphicsData);
 
     public:
-        ENUM_CLASS();
-        enum class Modifier : std::uint8_t
-        {
-            None,
-            Enable,
-            Disable,
-        };
-
-        ENUM_CLASS();
-        enum class ModifiedValue : GLenum
-        {
-            None = 0,
-            Blend = GL_BLEND,
-            CullFace = GL_CULL_FACE,
-            DepthTest = GL_DEPTH_TEST,
-            Dither = GL_DITHER,
-            PolygonOffsetFill = GL_POLYGON_OFFSET_FILL,
-            PolygonOffsetLine = GL_POLYGON_OFFSET_LINE,
-            PolygonOffsetPoint = GL_POLYGON_OFFSET_POINT,
-            PrimitiveRestart = GL_PRIMITIVE_RESTART,
-            PrimitiveRestartFixedIndex = GL_PRIMITIVE_RESTART_FIXED_INDEX,
-            RasterizerDiscard = GL_RASTERIZER_DISCARD,
-            SampleAlphaToCoverage = GL_SAMPLE_ALPHA_TO_COVERAGE,
-            SampleAlphaToOne = GL_SAMPLE_ALPHA_TO_ONE,
-            SampleCoverage = GL_SAMPLE_COVERAGE,
-            SampleMask = GL_SAMPLE_MASK,
-            ScissorTest = GL_SCISSOR_TEST,
-            StencilTest = GL_STENCIL_TEST,
-            Multisample = GL_MULTISAMPLE,
-            FramebufferSrgb = GL_FRAMEBUFFER_SRGB,
-            ProgramPointSize = GL_PROGRAM_POINT_SIZE,
-        };
-
         struct ModifierParam
         {
-            ModifiedValue value = ModifiedValue::None;
-            Modifier modifier = Modifier::None;
+            RawBackend::GL::ModifiedValue value = RawBackend::GL::ModifiedValue::None;
+            bool enable = false;
         };
 
     public:
@@ -189,9 +157,11 @@ namespace NX
 
         void setDrawModifiers(const std::vector<ModifierParam>& values);
 
-        void addDrawModifiers(ModifiedValue value, Modifier mod);
+        /// Does nothing if the value already has a modifier.
+        void addDrawModifiers(RawBackend::GL::ModifiedValue value, bool enable);
 
-        [[nodiscard]] Modifier getDrawModifier(ModifiedValue value);
+        /// Returns whether the value gets enabled or disabled, or nullopt if it has no modifier.
+        [[nodiscard]] std::optional<bool> getDrawModifier(RawBackend::GL::ModifiedValue value);
 
         // ====================== Misc ====================
         friend void swap(BaseGraphicsData& a, BaseGraphicsData& b) noexcept

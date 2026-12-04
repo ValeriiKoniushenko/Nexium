@@ -34,7 +34,7 @@ Foundation's separate private logging target is disabled.
 |`Nexium::Platform::Resources` |Windows icon resource ids (header only) |None.
 |`Nexium::Platform::Input` |Window, Keyboard, Mouse |Foundation, Foundation Interfaces, glfw, Utils::Core, JustReflectMe::Adapter, glm.
 |`Nexium::RawBackend::Common` |Image, IDrawable, Utils |Foundation, Platform Graphics, Utils::Core, JustReflectMe::Adapter.
-|`Nexium::RawBackend::Graphics` |Texture, RenderTargetToTexture |Platform Graphics, RawBackend Common, Utils::Core.
+|`Nexium::RawBackend::Graphics` |Texture, RenderTargetToTexture, ModifiedValue, scoped capability guards |Platform Graphics, RawBackend Common, Utils::Core, JustReflectMe::Adapter.
 |`Nexium::RawBackend::Fonts` |FreeTypeLibrary, FreeType face adapter |Foundation, Utils::Core, freetype.
 |`Nexium::Fundamental::Utils` |Stringifier |None.
 |`Nexium::Fundamental::Base` |ITagHolder, Transformable |Fundamental ResourceManagement, Utils::Core.

@@ -204,16 +204,9 @@ namespace NX
             return;
         }
 
-        for (auto [val, mod] : _drawModifiers)
+        for (auto [value, enable] : _drawModifiers)
         {
-            if (mod == Modifier::Enable)
-            {
-                glEnable(static_cast<GLenum>(val));
-            }
-            else if (mod == Modifier::Disable)
-            {
-                glDisable(static_cast<GLenum>(val));
-            }
+            RawBackend::GL::SetEnabled(value, enable);
         }
 
         getShader()->use();
@@ -230,16 +223,9 @@ namespace NX
             glDrawArrays(drawMode, 0, getVertexCount());
         }
 
-        for (auto [val, mod] : _drawModifiers)
+        for (auto [value, enable] : _drawModifiers)
         {
-            if (mod == Modifier::Disable)
-            {
-                glEnable(static_cast<GLenum>(val));
-            }
-            else if (mod == Modifier::Enable)
-            {
-                glDisable(static_cast<GLenum>(val));
-            }
+            RawBackend::GL::SetEnabled(value, !enable);
         }
     }
 
@@ -248,7 +234,7 @@ namespace NX
 #if defined(NEXIUM_DEBUG)
         std::map<GLenum, int> map;
 
-        for (auto& [value, modifier] : values)
+        for (auto& [value, enable] : values)
         {
             map[static_cast<GLenum>(value)]++;
             Assert(map[static_cast<GLenum>(value)] == 1, "The same modifier was added twice.");
@@ -263,7 +249,7 @@ namespace NX
 #if defined(NEXIUM_DEBUG)
         std::map<GLenum, int> map;
 
-        for (const auto& [value, modifier] : values)
+        for (const auto& [value, enable] : values)
         {
             map[static_cast<GLenum>(value)]++;
             Assert(map[static_cast<GLenum>(value)] == 1, "The same modifier was added twice.");
@@ -273,27 +259,27 @@ namespace NX
         _drawModifiers = values;
     }
 
-    void BaseGraphicsData::addDrawModifiers(ModifiedValue value, Modifier mod)
+    void BaseGraphicsData::addDrawModifiers(RawBackend::GL::ModifiedValue value, bool enable)
     {
-        if (getDrawModifier(value) != Modifier::None)
+        if (getDrawModifier(value).has_value())
         {
             return;
         }
 
-        _drawModifiers.emplace_back(value, mod);
+        _drawModifiers.emplace_back(value, enable);
     }
 
-    BaseGraphicsData::Modifier BaseGraphicsData::getDrawModifier(ModifiedValue value)
+    std::optional<bool> BaseGraphicsData::getDrawModifier(RawBackend::GL::ModifiedValue value)
     {
         const auto it = std::ranges::find_if(_drawModifiers,
                                              [value](auto pair) { return pair.value == value; });
 
         if (it != _drawModifiers.end())
         {
-            return it->modifier;
+            return it->enable;
         }
 
-        return Modifier::None;
+        return std::nullopt;
     }
 
     // ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -492,16 +478,24 @@ namespace NX
     // ╚════════════════════════════╝
     void to_json(nlohmann::json& j, const NX::BaseGraphicsData::ModifierParam& v)
     {
-        j["modifier"] = R<BaseGraphicsData::Modifier>::ToString(v.modifier);
-        j["value"] = R<BaseGraphicsData::ModifiedValue>::ToString(v.value);
+        j["modifier"] = v.enable ? "Enable" : "Disable";
+        j["value"] = R<RawBackend::GL::ModifiedValue>::ToString(v.value);
     }
 
     void from_json(const nlohmann::json& j, NX::BaseGraphicsData::ModifierParam& v)
     {
-        v.modifier = R<BaseGraphicsData::Modifier>::FromString(j["modifier"].get<std::string>())
-                         .value_or(BaseGraphicsData::Modifier::None);
-        v.value = R<BaseGraphicsData::ModifiedValue>::FromString(j["value"].get<std::string>())
-                      .value_or(BaseGraphicsData::ModifiedValue::None);
+        using RawBackend::GL::ModifiedValue;
+
+        const auto modifier = j["modifier"].get<std::string>();
+        v.enable = modifier == "Enable";
+        v.value = R<ModifiedValue>::FromString(j["value"].get<std::string>())
+                      .value_or(ModifiedValue::None);
+
+        // Anything else (older files may contain "None") means that the value isn't modified.
+        if (!v.enable && modifier != "Disable")
+        {
+            v.value = ModifiedValue::None;
+        }
     }
 
 } // namespace NX

@@ -115,16 +115,9 @@ namespace NX
             return;
         }
 
-        for (auto [value, mod] : getDrawModifiers())
+        for (auto [value, enable] : getDrawModifiers())
         {
-            if (mod == Modifier::Enable)
-            {
-                glEnable(static_cast<GLenum>(value));
-            }
-            else
-            {
-                glDisable(static_cast<GLenum>(value));
-            }
+            RawBackend::GL::SetEnabled(value, enable);
         }
 
         tryToRecalculateMatrices();
@@ -166,16 +159,9 @@ namespace NX
             glDrawElements(GL_TRIANGLES, getIndexCount(), GL_UNSIGNED_INT, nullptr);
         }
 
-        for (auto [value, mod] : getDrawModifiers())
+        for (auto [value, enable] : getDrawModifiers())
         {
-            if (mod == Modifier::Disable)
-            {
-                glEnable(static_cast<GLenum>(value));
-            }
-            else
-            {
-                glDisable(static_cast<GLenum>(value));
-            }
+            RawBackend::GL::SetEnabled(value, !enable);
         }
 
         for (auto&& comp : _children)
@@ -313,16 +299,9 @@ namespace NX
             return;
         }
 
-        for (auto [value, mod] : getDrawModifiers())
+        for (auto [value, enable] : getDrawModifiers())
         {
-            if (mod == Modifier::Enable)
-            {
-                glEnable(static_cast<GLenum>(value));
-            }
-            else
-            {
-                glDisable(static_cast<GLenum>(value));
-            }
+            RawBackend::GL::SetEnabled(value, enable);
         }
 
         bindVAO();
@@ -335,16 +314,9 @@ namespace NX
 
         glDrawElements(GL_TRIANGLES, getIndexCount(), GL_UNSIGNED_INT, nullptr);
 
-        for (auto [value, mod] : getDrawModifiers())
+        for (auto [value, enable] : getDrawModifiers())
         {
-            if (mod == Modifier::Disable)
-            {
-                glEnable(static_cast<GLenum>(value));
-            }
-            else
-            {
-                glDisable(static_cast<GLenum>(value));
-            }
+            RawBackend::GL::SetEnabled(value, !enable);
         }
     }
 
@@ -401,8 +373,7 @@ namespace NX
         StaticMesh out{ name };
 
         out.setDrawModifiers({
-            { .value = BaseGraphicsData::ModifiedValue::CullFace,
-              .modifier = BaseGraphicsData::Modifier::Disable },
+            { .value = RawBackend::GL::ModifiedValue::CullFace, .enable = false },
         });
 
         return out;
@@ -413,10 +384,8 @@ namespace NX
         StaticMesh out{ name };
 
         out.setDrawModifiers({
-            { .value = BaseGraphicsData::ModifiedValue::CullFace,
-              .modifier = BaseGraphicsData::Modifier::Disable },
-            { .value = BaseGraphicsData::ModifiedValue::Blend,
-              .modifier = BaseGraphicsData::Modifier::Enable },
+            { .value = RawBackend::GL::ModifiedValue::CullFace, .enable = false },
+            { .value = RawBackend::GL::ModifiedValue::Blend, .enable = true },
         });
 
         return out;
