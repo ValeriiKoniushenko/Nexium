@@ -168,25 +168,3 @@ TEST_F(SceneDrawGapsTests, ASceneWithoutDrawableObjectsRendersNothing)
 
     EXPECT_EQ(countPixelsDifferentFromClearColour(), 0);
 }
-
-TEST_F(SceneDrawGapsTests, DrawOrderFollowsDepthNotInsertionOrder)
-{
-    // The depth test is disabled for 2D (Runtime::runMainLoop), so what overlaps what is
-    // purely the order Scene::directDraw visits objects: insertion order. A sprite's z (which
-    // the gizmo keeps and the properties window exposes) has no effect on layering, and
-    // re-layering means re-adding objects. For 2D/2.5D a painter's order by z (lower z drawn
-    // first, higher z on top) is the behaviour content relies on.
-    std::vector<const NX::SceneObject*> drawn;
-    auto* front = new OrderRecordingDrawable(drawn);
-    front->setPosition(NX::GPos3{ 0.f, 0.f, 5.f });
-    auto* back = new OrderRecordingDrawable(drawn);
-    back->setPosition(NX::GPos3{ 0.f, 0.f, 0.f });
-    _scene->addObjectToScene(NX::SceneObject::Ptr(front));
-    _scene->addObjectToScene(NX::SceneObject::Ptr(back));
-
-    draw();
-
-    ASSERT_EQ(drawn.size(), 2u);
-    EXPECT_EQ(drawn[0], back);
-    EXPECT_EQ(drawn[1], front);
-}

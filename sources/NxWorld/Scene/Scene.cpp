@@ -14,6 +14,7 @@
 #include "NxWorld/Entities/Actor.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
+#include "RawBackend/Graphics/ModifiedValue.h"
 #include "RawBackend/Graphics/ScopedCapability.h"
 #ifdef NEXIUM_ENABLE_3D_MODULE
     #include "NxWorld/Entities/Mesh/StaticMeshBundle.h"
@@ -115,7 +116,6 @@ namespace NX
     {
         std::vector<RawBackend::GL::StateGuard> guards;
         guards.resize(_drawModifiers.size());
-
         {
             auto i = 0z;
             for (auto value : _drawModifiers)
@@ -187,8 +187,6 @@ namespace NX
             auto ss = nxFace->getData().getTextDrawSize("Hello world");
             nxFace->getData().drawText("Hello world", glm::vec2(0.f), camera);
         }
-
-        glDisable(GL_DEPTH_TEST);
     }
 
     void Scene::setSceneName(Core::StringAtom name)
@@ -642,6 +640,8 @@ namespace NX
         // GetAssetsManager()->getSkybox("data/assets/baked/skybox/default.nxsky"_atom); skybox =
         // NXSkybox{ dynamic_cast<SkyboxAsset*>(asset.get()) };
         grid.setPlane(glm::vec3(0.0f, 0.0f, -1.f), glm::vec3(0.0f, 0.0f, 1.0f));
+
+        _drawModifiers.emplace(RawBackend::GL::ModifiedValue::DepthTest);
 
         NX_LATENCY_POINT("Scene initialization finished");
     }
