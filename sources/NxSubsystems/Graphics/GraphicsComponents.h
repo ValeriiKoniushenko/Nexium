@@ -68,9 +68,9 @@ namespace NX
     public:
         BaseGraphicsData() = default;
         ~BaseGraphicsData() override;
-        BaseGraphicsData(const BaseGraphicsData& other) = default;
+        BaseGraphicsData(const BaseGraphicsData& other) = delete;
+        BaseGraphicsData& operator=(const BaseGraphicsData& other) = delete;
         BaseGraphicsData(BaseGraphicsData&& other) noexcept;
-        BaseGraphicsData& operator=(const BaseGraphicsData& other) = default;
         BaseGraphicsData& operator=(BaseGraphicsData&& other) noexcept;
 
         [[nodiscard]] virtual nlohmann::json serialize() const;
