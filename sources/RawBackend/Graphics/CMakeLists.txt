@@ -7,6 +7,7 @@ target_sources(Nexium_RawBackend_Graphics PRIVATE
 nexium_add_public_headers(Nexium_RawBackend_Graphics
     RawBackend/Graphics/Texture.h
     RawBackend/Graphics/RenderTargetToTexture.h
+    RawBackend/Graphics/ScopedCapability.h
 )
 
 target_link_libraries(Nexium_RawBackend_Graphics

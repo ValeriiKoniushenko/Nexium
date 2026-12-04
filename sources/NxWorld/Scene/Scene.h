@@ -20,6 +20,7 @@
 #include "NxWorld/Scene/SceneObjects/Grid/Grid.h"
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
 
+#include <unordered_map>
 #include <vector>
 
 namespace NX
@@ -97,19 +98,6 @@ namespace NX
         [[nodiscard]] Core::StringAtom getCacheHash() const override;
         [[nodiscard]] spdlog::logger* getLogger() const override;
 
-        Core::Delegate<void(SceneObject*)>::Ptr onObjectAdded
-            = Core::Delegate<void(SceneObject*)>::Create();
-
-    public:
-        Grid grid;
-        NXSkybox skybox;
-
-    protected:
-        ObjectContainerT _sceneObjects;
-
-        FIELD();
-        Core::StringAtom _sceneName = "Default";
-
     private:
         // Makes this the scene rendered by `world` (may be null, e.g. in tests) and restores its
         // main camera there. Deactivation stores the camera in use and clears it from the world.
@@ -120,16 +108,31 @@ namespace NX
         void selectCameraFrom(SceneObject& object);
         [[nodiscard]] bool containsComponent(const BaseComponent* component) const;
 
+    public:
+        Grid grid;
+        NXSkybox skybox;
+
+        NXFFace nxFace;
+        bool _isFaceRequested = false;
+
+        Core::Delegate<void(SceneObject*)>::Ptr onObjectAdded
+            = Core::Delegate<void(SceneObject*)>::Create();
+
+    protected:
+        ObjectContainerT _sceneObjects;
+
+        FIELD();
+        Core::StringAtom _sceneName = "Default";
+
+        FIELD();
+        std::unordered_map<NX::BaseGraphicsData::ModifiedValue, bool> _drawModifiers;
+
     private:
         // Holds a BaseCamera; the base type keeps Camera.h out of this header.
         Core::WeakPtr<BaseComponent> _mainCamera;
 
         // TODO: get rid of it, deprecated
         std::vector<Actor*> _postDrawBuffer;
-
-        NXFFace nxFace;
-        // Requested on the first draw: scenes may initialize before shaders are loaded.
-        bool _isFaceRequested = false;
 
         uint32_t _uniqueCounterName = 0;
         bool _isInitialized = false;
