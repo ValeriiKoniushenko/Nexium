@@ -9,10 +9,9 @@
 
 // Documents what the direction helpers of Transformable do for a 2D object. They were written
 // for a yaw/pitch (Y/X) camera: `_rotation.z` -- the only rotation a 2D sprite has -- is never
-// consulted, and the "up" vector points to -Y at rest (moveUp() compensates by negating it).
-// Gameplay code on a rotated sprite (moveRight()/moveUp(), "shoot along my facing") therefore
-// moves along the world axes instead of the object's own. Expected to FAIL until the helpers
-// honour the Z rotation and return a +Y up vector.
+// consulted. Gameplay code on a rotated sprite (moveRight()/moveUp(), "shoot along my facing")
+// therefore moves along the world axes instead of the object's own. The tests that rotate around
+// Z are expected to FAIL until the helpers honour that rotation.
 
 #include "NxFundamental/Transformable.h"
 
@@ -36,6 +35,24 @@ TEST(TransformableDirectionGaps, UpIsPositiveYForAnUnrotatedObject)
 
     ExpectVecNear(object.getRightVector(), { 1.f, 0.f, 0.f });
     ExpectVecNear(object.getUpVector(), { 0.f, 1.f, 0.f });
+}
+
+TEST(TransformableDirectionGaps, MoveUpAndRightFollowTheirVectors)
+{
+    NX::Transformable object;
+    object.moveUp(10.f);
+    object.moveRight(5.f);
+    ExpectVecNear(object.getPosition(), { 5.f, 10.f, 0.f });
+
+    // Spectator3D moves with yaw and pitch applied.
+    NX::Transformable turned;
+    turned.setRotation({ 30.f, 90.f, 0.f });
+    ExpectVecNear(turned.getForwardVector(), { -0.866025f, 0.5f, 0.f });
+    ExpectVecNear(turned.getUpVector(), { 0.5f, 0.866025f, 0.f });
+    ExpectVecNear(turned.getRightVector(), { 0.f, 0.f, 1.f });
+
+    turned.moveUp(10.f);
+    ExpectVecNear(turned.getPosition(), { 5.f, 8.66025f, 0.f });
 }
 
 TEST(TransformableDirectionGaps, RightAndUpFollowTheZRotation)
