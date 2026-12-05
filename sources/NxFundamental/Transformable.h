@@ -90,6 +90,12 @@ namespace NX
 
         [[nodiscard]] glm::vec3 getRightVector() const noexcept;
 
+        /// Rotation part of the local transform: Rx * Ry * Rz.
+        [[nodiscard]] glm::mat4 getRotationMatrix() const noexcept;
+
+        /// Transform relative to the parent, computed from the current values (never cached).
+        [[nodiscard]] glm::mat4 getLocalMatrix() const noexcept;
+
         virtual void recalculateMatrices(const glm::mat4& mat = glm::mat4(1.f));
 
         void tryToRecalculateMatrices(const glm::mat4& mat = glm::mat4(1.f));

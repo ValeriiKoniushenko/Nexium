@@ -7,8 +7,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
-// Tests in this file document behaviour that the scene hierarchy promises but does not deliver
-// yet. They are expected to FAIL until the corresponding logic exists; each comment explains
+// Tests in this file document behaviour that the scene hierarchy promises; each comment explains
 // why the asserted behaviour is the one a user of the engine relies on.
 
 #include "NxWorld/Entities/Camera/Camera.h"
@@ -133,15 +132,9 @@ TEST(SceneHierarchyGaps, DrawingPlacesAChildAddedToAnAlreadyDrawnParent)
 
 TEST(SceneHierarchyGaps, GlobalPositionFollowsTheParentsRotationAndScale)
 {
-    // SceneObject::getGlobalPosition()/getGlobalRotation() (and BaseCamera::recalculate-
-    // CameraMatrices, which repeats the same walk) add up the parent chain's positions and
-    // Euler angles. That is only correct while every ancestor is unrotated and unscaled: a
-    // child at local (100, 0, 0) under a parent rotated 90 degrees around Z sits at world
-    // (0, 100, 0), which is what the model matrix (and the rendered sprite) says. The Spectator
-    // -> OrthographicCamera rig is exactly such a parent/child pair, so a rotated or scaled
-    // spectator would move its camera somewhere else than its gizmo shows. For 3D parents
-    // Euler angles do not even add. Expected to FAIL until global transforms are derived from
-    // the composed model matrix.
+    // A child at local (100, 0, 0) under a parent rotated 90 degrees around Z and scaled by 2 sits
+    // at world (0, 200, 0): the global position has to agree with the model matrix (and the
+    // rendered sprite), not add up the positions of the parent chain.
     NX::SceneObject parent;
     parent.setRotationZ(90.f);
     parent.setScale({ 2.f, 2.f, 1.f });
@@ -154,4 +147,96 @@ TEST(SceneHierarchyGaps, GlobalPositionFollowsTheParentsRotationAndScale)
     EXPECT_NEAR(reported.x, fromMatrix.x, 1.e-3f);
     EXPECT_NEAR(reported.y, fromMatrix.y, 1.e-3f);
     EXPECT_NEAR(fromMatrix.y, 200.f, 1.e-3f); // sanity: the matrix really rotates and scales
+}
+
+TEST(SceneHierarchyGaps, GlobalPositionIsTheWorldPositionOfThePivot)
+{
+    NX::SceneObject root;
+    root.setPosition(NX::GPos3{ 10.f, 20.f, 30.f });
+    root.setRotation({ 20.f, 30.f, 40.f });
+    root.setOrigin({ 5.f, 6.f, 7.f });
+    auto* parent = root.addChildComponent<NX::SceneObject>();
+    parent->setPosition(NX::GPos3{ 1.f, 2.f, 3.f });
+    parent->setRotationX(50.f);
+    parent->setScale({ 2.f, 3.f, 4.f });
+    auto* child = parent->addChildComponent<NX::SceneObject>();
+    child->setPosition(NX::GPos3{ 7.f, 8.f, 9.f });
+    child->setOrigin({ 3.f, 2.f, 1.f });
+
+    // Does not depend on the cached matrices being up to date.
+    const glm::vec3 reported = child->getGlobalPosition();
+    root.recalculateMatrices();
+
+    const glm::vec3 pivot = child->getModelMatrix() * glm::vec4(child->getOrigin(), 1.f);
+    EXPECT_NEAR(reported.x, pivot.x, 1.e-3f);
+    EXPECT_NEAR(reported.y, pivot.y, 1.e-3f);
+    EXPECT_NEAR(reported.z, pivot.z, 1.e-3f);
+}
+
+TEST(SceneHierarchyGaps, GlobalRotationComposesTheParentsRotation)
+{
+    // Euler angles of different axes do not add, so compare the resulting rotations.
+    NX::SceneObject parent;
+    parent.setRotation({ 0.f, 90.f, 30.f });
+    auto* child = parent.addChildComponent<NX::SceneObject>();
+    child->setRotation({ 45.f, 0.f, 10.f });
+    parent.recalculateMatrices();
+
+    NX::Transformable reported;
+    reported.setRotation(child->getGlobalRotation());
+    reported.recalculateMatrices();
+
+    for (int column = 0; column < 3; ++column)
+    {
+        for (int row = 0; row < 3; ++row)
+        {
+            EXPECT_NEAR(reported.getModelMatrix()[column][row],
+                        child->getModelMatrix()[column][row], 1.e-4f);
+        }
+    }
+}
+
+TEST(SceneHierarchyGaps, CameraFollowsTheParentsRotationAndScale)
+{
+    // Like Spectator -> camera: the view has to be taken from where the hierarchy puts the camera.
+    NX::SceneObject spectator;
+    spectator.setPosition(NX::GPos3{ 10.f, 0.f, 0.f });
+    spectator.setRotationZ(90.f);
+    spectator.setScale({ 2.f, 2.f, 1.f });
+    auto* camera = spectator.addChildComponent<NX::OrthographicCamera>();
+    camera->setPosition(NX::GPos3{ 100.f, 0.f, 0.f });
+
+    camera->tryToRecalculateCameraMatrices();
+
+    const glm::vec3 position = camera->getGlobalPosition();
+    EXPECT_NEAR(position.x, 10.f, 1.e-3f);
+    EXPECT_NEAR(position.y, 200.f, 1.e-3f);
+    EXPECT_NEAR(camera->getGlobalRotation().z, 90.f, 1.e-3f);
+
+    // The camera's position is the origin of the view space, and the view is not scaled.
+    const glm::mat4& view = camera->getModelMatrix();
+    EXPECT_NEAR(glm::length(glm::vec3(view * glm::vec4(position, 1.f))), 0.f, 1.e-3f);
+    EXPECT_NEAR(glm::length(glm::vec3(view[0])), 1.f, 1.e-4f);
+}
+
+TEST(SceneHierarchyGaps, TurningTheSpectatorTurnsTheViewLikeTurningTheCamera)
+{
+    // Spectator3D yaws and pitches itself, also beyond 90 degrees, and its camera has to follow.
+    NX::SceneObject spectator;
+    spectator.setRotation({ 30.f, 135.f, 0.f });
+    auto* child = spectator.addChildComponent<NX::PerspectiveCamera>();
+    NX::PerspectiveCamera standalone;
+    standalone.setRotation({ 30.f, 135.f, 0.f });
+
+    child->tryToRecalculateCameraMatrices();
+    standalone.tryToRecalculateCameraMatrices();
+
+    for (int column = 0; column < 4; ++column)
+    {
+        for (int row = 0; row < 4; ++row)
+        {
+            EXPECT_NEAR(child->getModelMatrix()[column][row],
+                        standalone.getModelMatrix()[column][row], 1.e-4f);
+        }
+    }
 }

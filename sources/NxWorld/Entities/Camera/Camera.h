@@ -44,6 +44,7 @@ namespace NX
         [[nodiscard]] Core::FSize2 getOutputFrameSize();
 
         [[nodiscard]] glm::vec3 getGlobalPosition() const override { return _worldPos; }
+        /// Euler angles of the view rotation (see recalculateCameraMatrices()).
         [[nodiscard]] glm::vec3 getGlobalRotation() const override { return _worldRotation; }
 
         void setNear(float value) noexcept;

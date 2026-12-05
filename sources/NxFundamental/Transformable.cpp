@@ -47,7 +47,7 @@ namespace NX
 
     void Transformable::moveUp(float offset) noexcept
     {
-        _position += -offset * getUpVector();
+        _position += offset * getUpVector();
         _isDirtyModelMatrix = true;
         onDirtyMatrix();
     }
@@ -194,7 +194,7 @@ namespace NX
     glm::vec3 Transformable::getUpVector() const noexcept
     {
         auto r = glm::vec2(glm::radians(_rotation.x), glm::radians(_rotation.y));
-        r.x += glm::radians(-90.f);
+        r.x += glm::radians(90.f);
 
         // clang-format off
         return glm::normalize(glm::vec3{
@@ -207,27 +207,28 @@ namespace NX
 
     glm::vec3 Transformable::getRightVector() const noexcept
     {
-        return glm::normalize(glm::cross(getForwardVector(), getUpVector()));
+        return glm::normalize(glm::cross(getUpVector(), getForwardVector()));
+    }
+
+    glm::mat4 Transformable::getRotationMatrix() const noexcept
+    {
+        auto out = glm::mat4(1.f);
+        out = glm::rotate(out, glm::radians(_rotation.x), glm::vec3(1.f, 0.f, 0.f));
+        out = glm::rotate(out, glm::radians(_rotation.y), glm::vec3(0.f, 1.f, 0.f));
+        out = glm::rotate(out, glm::radians(_rotation.z), glm::vec3(0.f, 0.f, 1.f));
+        return out;
+    }
+
+    glm::mat4 Transformable::getLocalMatrix() const noexcept
+    {
+        auto out = glm::translate(glm::mat4(1.f), _position) * getRotationMatrix();
+        out = glm::scale(out, _scale);
+        return glm::translate(out, -_origin);
     }
 
     void Transformable::recalculateMatrices(const glm::mat4& mat)
     {
-        _cachedModelMatrix = mat;
-
-        _cachedModelMatrix = glm::translate(_cachedModelMatrix, _position);
-
-        _cachedModelMatrix
-            = glm::rotate(_cachedModelMatrix, glm::radians(_rotation.x), glm::vec3(1.f, 0.f, 0.f));
-        _cachedModelMatrix
-            = glm::rotate(_cachedModelMatrix, glm::radians(_rotation.y), glm::vec3(0.f, 1.f, 0.f));
-        _cachedModelMatrix
-            = glm::rotate(_cachedModelMatrix, glm::radians(_rotation.z), glm::vec3(0.f, 0.f, 1.f));
-        _cachedModelMatrix = glm::translate(_cachedModelMatrix, -_origin);
-
-        _cachedModelMatrix = glm::translate(_cachedModelMatrix, _origin);
-        _cachedModelMatrix = glm::scale(_cachedModelMatrix, _scale);
-        _cachedModelMatrix = glm::translate(_cachedModelMatrix, -_origin);
-
+        _cachedModelMatrix = mat * getLocalMatrix();
         _isDirtyModelMatrix = false;
     }
 

@@ -29,11 +29,8 @@ namespace NX
             _gcd.setShader(_shader);
         }
 
-        auto view = glm::mat4(1.f);
-        view = glm::rotate(view, glm::radians(camera.getGlobalRotation().x),
-                           glm::vec3(1.f, 0.f, 0.f));
-        view = glm::rotate(view, glm::radians(camera.getGlobalRotation().y),
-                           glm::vec3(0.f, 1.f, 0.f));
+        // The camera's view without its translation: the skybox stays around the camera.
+        const auto view = glm::mat4(glm::mat3(camera.getModelMatrix()));
 
         shader.use();
         shader.setUniform("uSkybox"_atom, 0);

@@ -14,6 +14,7 @@
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_transform.hpp"
 #define GLM_ENABLE_EXPERIMENTAL
+#include "glm/gtx/euler_angles.hpp"
 #include "glm/gtx/string_cast.hpp"
 
 #include <cmath>
@@ -26,28 +27,24 @@ namespace NX
 
     void BaseCamera::recalculateCameraMatrices()
     {
-        _worldPos = glm::vec3(0);
-        _worldRotation = glm::vec3(0);
+        _worldPos = SceneObject::getGlobalPosition();
 
-        BaseComponent* p = this;
-        while (p)
+        // A camera rig's angles rotate the view, not the camera, so they compose in the order
+        // opposite to the model matrices: the camera's own rotation is applied last.
+        auto rotation = getRotationMatrix();
+        for (const auto* p = getParent(); p; p = p->getParent())
         {
-            if (auto* t = dynamic_cast<Transformable*>(p))
+            if (const auto* t = dynamic_cast<const Transformable*>(p))
             {
-                _worldPos += t->getPosition();
-                _worldRotation += t->getRotation();
+                rotation = rotation * t->getRotationMatrix();
             }
-            p = p->getParent();
         }
 
-        auto& mat = _cachedModelMatrix;
-        mat = glm::mat4(1.f);
+        glm::vec3 angles;
+        glm::extractEulerAngleXYZ(rotation, angles.x, angles.y, angles.z);
+        _worldRotation = glm::degrees(angles);
 
-        mat = glm::rotate(mat, glm::radians(_worldRotation.x), glm::vec3(1.f, 0.f, 0.f));
-        mat = glm::rotate(mat, glm::radians(_worldRotation.y), glm::vec3(0.f, 1.f, 0.f));
-        mat = glm::rotate(mat, glm::radians(_worldRotation.z), glm::vec3(0.f, 0.f, 1.f));
-
-        mat = glm::translate(mat, _worldPos * -1.f);
+        _cachedModelMatrix = glm::translate(rotation, -_worldPos);
 
         _isDirtyModelMatrix = false;
     }

@@ -100,7 +100,11 @@ namespace NX
         /// their parent. Children of a disabled object are not drawn.
         void draw(BaseCamera& camera) final;
 
+        /// World position of the pivot, including the ancestors' rotation and scale.
         [[nodiscard]] virtual glm::vec3 getGlobalPosition() const;
+
+        /// World rotation as Euler angles in degrees, composed as Rx * Ry * Rz like getRotation().
+        /// The angles are normalized, so they can differ from getRotation() for the same rotation.
         [[nodiscard]] virtual glm::vec3 getGlobalRotation() const;
 
         [[nodiscard]] Core::StringAtom getCacheHash() const override { return "IDrawable"_atom; }

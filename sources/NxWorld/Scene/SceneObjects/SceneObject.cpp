@@ -12,6 +12,9 @@
 #include "NxFundamental/Utils/Stringifier.h"
 #include "NxWorld/PrivateModuleInfo.h"
 
+#define GLM_ENABLE_EXPERIMENTAL
+#include "glm/gtx/euler_angles.hpp"
+
 namespace NX
 {
 
@@ -152,16 +155,14 @@ namespace NX
 
     glm::vec3 SceneObject::getGlobalPosition() const
     {
-        auto out = glm::vec3(0);
+        glm::vec3 out = getPosition();
 
-        const BaseComponent* p = this;
-        while (p)
+        for (const auto* p = getParent(); p; p = p->getParent())
         {
-            if (auto* t = dynamic_cast<const Transformable*>(p))
+            if (const auto* t = dynamic_cast<const Transformable*>(p))
             {
-                out += t->getPosition();
+                out = glm::vec3(t->getLocalMatrix() * glm::vec4(out, 1.f));
             }
-            p = p->getParent();
         }
 
         return out;
@@ -169,19 +170,19 @@ namespace NX
 
     glm::vec3 SceneObject::getGlobalRotation() const
     {
-        auto out = glm::vec3(0);
+        auto rotation = getRotationMatrix();
 
-        const BaseComponent* p = this;
-        while (p)
+        for (const auto* p = getParent(); p; p = p->getParent())
         {
-            if (auto* t = dynamic_cast<const Transformable*>(p))
+            if (const auto* t = dynamic_cast<const Transformable*>(p))
             {
-                out += t->getRotation();
+                rotation = t->getRotationMatrix() * rotation;
             }
-            p = p->getParent();
         }
 
-        return out;
+        glm::vec3 angles;
+        glm::extractEulerAngleXYZ(rotation, angles.x, angles.y, angles.z);
+        return glm::degrees(angles);
     }
 
     void SceneObject::makeTransformableTreeDirty()
