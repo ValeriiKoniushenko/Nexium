@@ -3,6 +3,8 @@ on: pull_request
 
 permissions:
   contents: read
+  # Publishing commit statuses needs code write: Gitea ignores GitHub's `statuses` scope.
+  code: write
   pull-requests: write
 
 jobs:
