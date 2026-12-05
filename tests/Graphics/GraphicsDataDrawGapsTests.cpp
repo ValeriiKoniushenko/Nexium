@@ -74,7 +74,7 @@ namespace
 
         [[nodiscard]] static int countNonClearPixels()
         {
-            std::array<unsigned char, kFrame * kFrame * 4> pixels{};
+            std::array<unsigned char, static_cast<std::size_t>(kFrame) * kFrame * 4> pixels{};
             glFinish();
             glReadBuffer(GL_BACK);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -121,7 +121,7 @@ TEST_F(GraphicsDataDrawGapsTests, AVertexStreamWithoutIndicesIsDrawable)
 
 TEST_F(GraphicsDataDrawGapsTests, VertexCountIsDeducedFromTheLayoutInAnyCallOrder)
 {
-    const std::vector<float> fourVertices(4 * 3, 0.f);
+    const std::vector<float> fourVertices(std::size_t{ 4 } * 3, 0.f);
 
     NX::BaseGraphicsData shaderFirst;
     shaderFirst.generate();
@@ -179,7 +179,7 @@ TEST_F(GraphicsDataDrawGapsTests, CountsFollowAMoveAndAreResetByClear)
     NX::BaseGraphicsData source;
     source.generate();
     source.setShader(_line);
-    source.setVertexBuffer(std::vector<float>(4 * 3, 0.f));
+    source.setVertexBuffer(std::vector<float>(std::size_t{ 4 } * 3, 0.f));
     source.setIndexBuffer({ 0, 1, 2, 2, 3, 0 });
 
     NX::BaseGraphicsData target;

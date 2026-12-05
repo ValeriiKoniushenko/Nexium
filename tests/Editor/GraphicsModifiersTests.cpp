@@ -26,7 +26,7 @@ namespace
             io.DisplaySize = glm::vec2(800, 600);
             io.DeltaTime = 1.0f / 60.0f;
             io.IniFilename = nullptr;
-            io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+            io.BackendFlags = ImGuiBackendFlags_RendererHasTextures;
             ImGui::NewFrame();
         }
 

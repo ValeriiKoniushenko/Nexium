@@ -26,11 +26,14 @@
 #include <array>
 #include <filesystem>
 #include <memory>
-#include <vector>
 
 namespace
 {
     constexpr int kFrame = 64;
+    constexpr std::size_t kFrameBytes = static_cast<std::size_t>(kFrame) * kFrame * 4;
+    /// Offset of the RGBA pixel in the middle of the frame.
+    constexpr std::size_t kCentre
+        = (static_cast<std::size_t>(kFrame) / 2 * kFrame + kFrame / 2) * 4;
 
     class DrawTestCamera : public NX::OrthographicCamera
     {
@@ -45,25 +48,15 @@ namespace
         }
     };
 
-    class OrderRecordingDrawable : public NX::SceneObject
-    {
-    public:
-        explicit OrderRecordingDrawable(std::vector<const SceneObject*>& log)
-            : _log(log)
-        {
-        }
-
-    protected:
-        void onDraw(NX::BaseCamera&) override { _log.push_back(this); }
-
-    private:
-        std::vector<const SceneObject*>& _log;
-    };
-
     /// Fills the frame with one colour at the object's z.
     class ColouredQuad : public NX::SceneObject
     {
     public:
+        ColouredQuad() = default;
+        ColouredQuad(const ColouredQuad&) = delete;
+        ColouredQuad(ColouredQuad&&) = delete;
+        ColouredQuad& operator=(const ColouredQuad&) = delete;
+        ColouredQuad& operator=(ColouredQuad&&) = delete;
         ~ColouredQuad() override
         {
             glDeleteVertexArrays(1, &_vao);
@@ -103,8 +96,10 @@ namespace
                 void main() { FragColor = vec4(uColour, 1.0); })";
 
             _program = glCreateProgram();
-            for (const auto& [type, source] : { std::pair{ GL_VERTEX_SHADER, vertex },
-                                                std::pair{ GL_FRAGMENT_SHADER, fragment } })
+            for (const auto& [type, source] : {
+                     std::pair{ GL_VERTEX_SHADER, vertex },
+                     std::pair{ GL_FRAGMENT_SHADER, fragment },
+                 })
             {
                 const GLuint shader = glCreateShader(type);
                 glShaderSource(shader, 1, &source, nullptr);
@@ -171,12 +166,13 @@ namespace
             GLContextTest::TearDown();
         }
 
-        using Pixels = std::array<unsigned char, kFrame * kFrame * 4>;
+        using Pixels = std::array<unsigned char, kFrameBytes>;
 
         static void clear()
         {
             glClearColor(0.1f, 0.2f, 0.3f, 1.f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+            glClear(GLbitfield{ GL_COLOR_BUFFER_BIT } | GLbitfield{ GL_DEPTH_BUFFER_BIT }
+                    | GLbitfield{ GL_STENCIL_BUFFER_BIT });
         }
 
         void draw()
@@ -245,9 +241,8 @@ TEST_F(SceneDrawGapsTests, AChildCoversItsParentAtTheSameDepth)
     draw();
 
     const Pixels pixels = readPixels();
-    constexpr std::size_t centre = (kFrame / 2 * kFrame + kFrame / 2) * 4;
-    EXPECT_EQ(pixels[centre], 0);
-    EXPECT_EQ(pixels[centre + 1], 255);
+    EXPECT_EQ(pixels[kCentre], 0);
+    EXPECT_EQ(pixels[kCentre + 1], 255);
 }
 
 TEST_F(SceneDrawGapsTests, ACloserObjectStaysVisibleWhateverTheDrawOrder)
@@ -263,7 +258,6 @@ TEST_F(SceneDrawGapsTests, ACloserObjectStaysVisibleWhateverTheDrawOrder)
     draw();
 
     const Pixels pixels = readPixels();
-    constexpr std::size_t centre = (kFrame / 2 * kFrame + kFrame / 2) * 4;
-    EXPECT_EQ(pixels[centre], 255);
-    EXPECT_EQ(pixels[centre + 1], 0);
+    EXPECT_EQ(pixels[kCentre], 255);
+    EXPECT_EQ(pixels[kCentre + 1], 0);
 }
