@@ -7,13 +7,13 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
-// Documents what the direction helpers of Transformable do for a 2D object. They were written
-// for a yaw/pitch (Y/X) camera: `_rotation.z` -- the only rotation a 2D sprite has -- is never
-// consulted. Gameplay code on a rotated sprite (moveRight()/moveUp(), "shoot along my facing")
-// therefore moves along the world axes instead of the object's own. The tests that rotate around
-// Z are expected to FAIL until the helpers honour that rotation.
+// The direction helpers of Transformable follow the object's own axes: those of the model matrix
+// for ordinary objects (so gameplay code on a rotated sprite can "shoot along my facing"), and
+// those of the view for cameras and spectators, whose angles rotate the view.
 
 #include "NxFundamental/Transformable.h"
+#include "NxWorld/Entities/Camera/Camera.h"
+#include "NxWorld/Scene/SceneObjects/Spectator/Spectator.h"
 
 #include "gtest/gtest.h"
 
@@ -44,8 +44,8 @@ TEST(TransformableDirectionGaps, MoveUpAndRightFollowTheirVectors)
     object.moveRight(5.f);
     ExpectVecNear(object.getPosition(), { 5.f, 10.f, 0.f });
 
-    // Spectator3D moves with yaw and pitch applied.
-    NX::Transformable turned;
+    // Cameras and spectators move with yaw and pitch applied.
+    NX::Spectator3D turned;
     turned.setRotation({ 30.f, 90.f, 0.f });
     ExpectVecNear(turned.getForwardVector(), { -0.866025f, 0.5f, 0.f });
     ExpectVecNear(turned.getUpVector(), { 0.5f, 0.866025f, 0.f });
@@ -74,4 +74,36 @@ TEST(TransformableDirectionGaps, MoveRightOnARotatedSpriteMovesAlongItsOwnAxis)
     object.moveRight(10.f);
 
     ExpectVecNear(object.getPosition(), { 0.f, 10.f, 0.f });
+}
+
+TEST(TransformableDirectionGaps, DirectionsMatchTheModelMatrixForAnyRotation)
+{
+    NX::Transformable object;
+    object.setRotation({ 20.f, 130.f, 50.f });
+    object.recalculateMatrices();
+
+    ExpectVecNear(object.getRightVector(), glm::vec3(object.getModelMatrix()[0]));
+    ExpectVecNear(object.getUpVector(), glm::vec3(object.getModelMatrix()[1]));
+    ExpectVecNear(object.getForwardVector(), glm::vec3(object.getModelMatrix()[2]));
+}
+
+TEST(TransformableDirectionGaps, RotatedSpectatorAndCameraMoveAlongTheScreen)
+{
+    // Panning a rotated view has to follow the mouse: right and up are the screen's axes.
+    NX::Spectator2D spectator;
+    auto* camera = spectator.addChildComponent<NX::OrthographicCamera>();
+    spectator.setRotation({ 20.f, 130.f, 50.f });
+    camera->tryToRecalculateCameraMatrices();
+
+    glm::mat3 view(camera->getModelMatrix());
+    ExpectVecNear(view * spectator.getRightVector(), { 1.f, 0.f, 0.f });
+    ExpectVecNear(view * spectator.getUpVector(), { 0.f, 1.f, 0.f });
+
+    NX::OrthographicCamera standalone;
+    standalone.setRotationZ(90.f);
+    standalone.tryToRecalculateCameraMatrices();
+
+    view = glm::mat3(standalone.getModelMatrix());
+    ExpectVecNear(view * standalone.getRightVector(), { 1.f, 0.f, 0.f });
+    ExpectVecNear(view * standalone.getUpVector(), { 0.f, 1.f, 0.f });
 }

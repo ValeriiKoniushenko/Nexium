@@ -39,6 +39,9 @@ namespace NX
     protected:
         void onInitialize() override;
 
+        // A spectator's angles turn its camera's view, so it moves along the axes of the screen.
+        [[nodiscard]] glm::mat3 getDirectionAxes() const noexcept override { return getViewAxes(); }
+
         // Input is listened to only while the owning scene is current.
         void onSceneActivated() final;
         void onSceneDeactivated() final;

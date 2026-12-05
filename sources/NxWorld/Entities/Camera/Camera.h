@@ -68,6 +68,8 @@ namespace NX
     protected:
         void recalculateCameraMatrices();
 
+        [[nodiscard]] glm::mat3 getDirectionAxes() const noexcept override { return getViewAxes(); }
+
     protected:
         glm::mat4 _cachedProjMatrix = glm::mat4(1.f);
         glm::mat4 _cachedCalculatedMatrix = glm::mat4(1.f);

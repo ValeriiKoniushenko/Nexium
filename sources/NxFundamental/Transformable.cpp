@@ -150,15 +150,7 @@ namespace NX
 
     glm::vec3 Transformable::getForwardVector() const noexcept
     {
-        const auto r = glm::vec2(glm::radians(_rotation.x), glm::radians(_rotation.y));
-
-        // clang-format off
-        return glm::normalize(glm::vec3{
-            cos(r.x) * -sin(r.y),
-            sin(r.x),
-            cos(r.x) * cos(r.y)
-        });
-        // clang-format on
+        return getDirectionAxes()[2];
     }
 
     void Transformable::yaw(float y)
@@ -193,21 +185,22 @@ namespace NX
 
     glm::vec3 Transformable::getUpVector() const noexcept
     {
-        auto r = glm::vec2(glm::radians(_rotation.x), glm::radians(_rotation.y));
-        r.x += glm::radians(90.f);
-
-        // clang-format off
-        return glm::normalize(glm::vec3{
-            cos(r.x) * -sin(r.y),
-            sin(r.x),
-            cos(r.x) * cos(r.y)
-        });
-        // clang-format on
+        return getDirectionAxes()[1];
     }
 
     glm::vec3 Transformable::getRightVector() const noexcept
     {
-        return glm::normalize(glm::cross(getUpVector(), getForwardVector()));
+        return getDirectionAxes()[0];
+    }
+
+    glm::mat3 Transformable::getDirectionAxes() const noexcept
+    {
+        return glm::mat3(getRotationMatrix());
+    }
+
+    glm::mat3 Transformable::getViewAxes() const noexcept
+    {
+        return glm::transpose(glm::mat3(getRotationMatrix()));
     }
 
     glm::mat4 Transformable::getRotationMatrix() const noexcept

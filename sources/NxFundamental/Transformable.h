@@ -84,6 +84,8 @@ namespace NX
 
         [[nodiscard]] glm::vec3 getScale() const noexcept;
 
+        /// The object's own +Z, +Y and +X axes in parent space (see getDirectionAxes()).
+        /// moveForward(), moveUp() and moveRight() move along them.
         [[nodiscard]] glm::vec3 getForwardVector() const noexcept;
 
         [[nodiscard]] glm::vec3 getUpVector() const noexcept;
@@ -124,6 +126,15 @@ namespace NX
 
     protected:
         virtual void onDirtyMatrix() {}
+
+        /// Right, up and forward as columns. They follow the model matrix; objects whose angles
+        /// rotate the view instead (cameras and spectators) return getViewAxes().
+        [[nodiscard]] virtual glm::mat3 getDirectionAxes() const noexcept;
+
+        /// The axes of a view rotated by this object's angles: right and up are those of the
+        /// screen. The inverse of the model rotation.
+        [[nodiscard]] glm::mat3 getViewAxes() const noexcept;
+
         void onPostDeserialize(Transformable* obj, const RLogsCollector& logs);
 
     protected:
