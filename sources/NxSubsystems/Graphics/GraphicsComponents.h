@@ -218,9 +218,9 @@ namespace NX
         BaseTextureGraphicsData() = default;
         ~BaseTextureGraphicsData() override;
 
-        BaseTextureGraphicsData(const BaseTextureGraphicsData& other) = default;
+        BaseTextureGraphicsData(const BaseTextureGraphicsData& other) = delete;
         BaseTextureGraphicsData(BaseTextureGraphicsData&& other) noexcept;
-        BaseTextureGraphicsData& operator=(const BaseTextureGraphicsData& other) = default;
+        BaseTextureGraphicsData& operator=(const BaseTextureGraphicsData& other) = delete;
         BaseTextureGraphicsData& operator=(BaseTextureGraphicsData&& other) noexcept;
 
         void generate() override;
@@ -274,9 +274,9 @@ namespace NX
         InterleavedGraphicsData() = default;
         ~InterleavedGraphicsData() override = default;
 
-        InterleavedGraphicsData(const InterleavedGraphicsData& other) = default;
+        InterleavedGraphicsData(const InterleavedGraphicsData& other) = delete;
         InterleavedGraphicsData(InterleavedGraphicsData&& other) noexcept;
-        InterleavedGraphicsData& operator=(const InterleavedGraphicsData& other) = default;
+        InterleavedGraphicsData& operator=(const InterleavedGraphicsData& other) = delete;
         InterleavedGraphicsData& operator=(InterleavedGraphicsData&& other) noexcept;
 
         // =================== MISC ===================
@@ -304,9 +304,9 @@ namespace NX
         SeparTextureGraphicsData() = default;
         ~SeparTextureGraphicsData() override;
 
-        SeparTextureGraphicsData(const SeparTextureGraphicsData& other) = default;
+        SeparTextureGraphicsData(const SeparTextureGraphicsData& other) = delete;
         SeparTextureGraphicsData(SeparTextureGraphicsData&& other) noexcept;
-        SeparTextureGraphicsData& operator=(const SeparTextureGraphicsData& other) = default;
+        SeparTextureGraphicsData& operator=(const SeparTextureGraphicsData& other) = delete;
         SeparTextureGraphicsData& operator=(SeparTextureGraphicsData&& other) noexcept;
 
         void generate() override;
