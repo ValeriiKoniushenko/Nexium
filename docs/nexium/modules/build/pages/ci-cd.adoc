@@ -5,19 +5,20 @@
 `.gitea/workflows/code-quality.yml` defines a single `Build` job that runs *on pull
 requests* using the `linux` runner and the `cpp-ci:latest` container. There is no build
 matrix: the job checks out the repository twice and drives two Debug configurations
-sequentially, GCC first and Clang second.
+sequentially, GCC first and Clang second. `.gitea/workflows/ci-cache-cleanup.yml` deletes a
+pull request's checkouts and build directories when it closes (see <<caches>>).
 
 All step commands are thin wrappers. Repository-specific values live in
 `.gitea/ci-config.sh`, and the executable logic lives in the `scripts` submodule under
 `scripts/ci/gitea/`. `scripts/ci/gitea/runners/run_ci_check.sh <config> <check>` dispatches
 every named check, so the workflow file itself contains no tool invocations. The
-repository-local helpers are `.gitea/check_commit_messages.py` and
-`.gitea/detect_cpp_changes.py`.
+repository-local helpers are `.gitea/check_commit_messages.py`,
+`.gitea/clean_checkout.py`, and `.gitea/detect_cpp_changes.py`.
 
 [cols="2,5",options="header"]
 |===
 |Step |What it does
-|Init submodules |Fetch `scripts` shallowly, then `prepare_checkout.sh` for the bootstrap and cached submodules named by `CI_BOOTSTRAP_SUBMODULES` / `CI_CACHED_SUBMODULES`.
+|Prepare checkout |`.gitea/clean_checkout.py` resets the reused checkout but keeps JRM's generated headers and state (see <<caches>>). Then fetch `scripts` shallowly, then `prepare_checkout.sh` for the bootstrap and cached submodules named by `CI_BOOTSTRAP_SUBMODULES` / `CI_CACHED_SUBMODULES`.
 |CI helper tests |`python3 -m unittest discover` over `scripts/ci/gitea/tests` and `.gitea/tests`.
 |Detect C++ changes |`.gitea/detect_cpp_changes.py` sets `CPP_CHANGED` to `true` when the pull request changes `.h`, `.hpp`, `.inl`, `.cpp`, or `.cc` files or bumps a `dependencies/` submodule. If detection fails, it is set to `true`.
 |Remove previous CI reviews |`purge-reviews` deletes earlier CI review comments on the pull request.
@@ -28,7 +29,7 @@ repository-local helpers are `.gitea/check_commit_messages.py` and
 |Configure GCC Debug |`configure_variant.sh ... gcc`.
 |Clang-tidy |`tidy` against the GCC build directory with `--fail-on error`, under a 10-minute step timeout. Only when `CPP_CHANGED`.
 |Build GCC Debug |`build_variant.sh ... gcc`.
-|Configure/Build Clang Debug |The same two scripts against the second checkout.
+|Prepare/Configure/Build Clang Debug |The same steps against the second checkout.
 |Capture TemplateGame UI |`capture-ui` runs the built game headless and publishes `template-game-ui.png`.
 |Unit tests |`tests` runs `bin/Nexium_Tests` directly.
 |Coverage |`configure_coverage.sh`, then the `coverage` check builds the `Nexium_Coverage` target; `publish-coverage` posts the report and the job summary quotes `summary.txt`. Only when `CPP_CHANGED`.
@@ -43,17 +44,44 @@ Both configurations are Debug with `NEXIUM_DISABLE_TESTS=OFF`,
 The coverage configuration adds `NEXIUM_ENABLE_CODE_COVERAGE=ON` and turns the
 header/layer checks off. CTest is not configured for this project.
 
+[[caches]]
+== Caches
+
+Each pull request gets its own checkouts and build directories on the runner,
+`/srv/ci-cache/git-repo/pr-<number>` and `/srv/ci-cache/build-cache/pr-<number>`. They are
+mounted at the same container paths for every pull request: `/workspace/Vakon/Nexium/cache`
+holds the `gcc/debug` and `clang/debug` checkouts, and `/cache/build` holds the
+`{gcc,clang}/debug` and `gcc/coverage` build directories. Identical paths keep compile
+commands, and with them the ccache keys, equal across pull requests. CI paths therefore do
+not match a local `build/` layout. Runs of one pull request queue in the concurrency group
+`code-quality-pr-<number>`; separate pull requests run in parallel.
+
+A pull request's next run reuses its checkouts. `actions/checkout` runs with `clean: false`,
+and `.gitea/clean_checkout.py` restores tracked files and removes every untracked file except
+JRM's generated headers and incremental state (`.jrm/cache.data`, `.cache/nexium-codegen/`).
+It also deletes generated files whose source header is gone. JRM then regenerates only the
+headers that changed, and Ninja rebuilds only what they affect, so a re-run of an unchanged
+commit compiles nothing. As in a local build, configure-time globs see the generated headers.
+The coverage build directory is still recreated on every run that changes C++.
+
+`.gitea/workflows/ci-cache-cleanup.yml` runs when a pull request is closed or merged. It
+joins the same concurrency group, so it waits for a running build, then deletes both
+directories. Closing and reopening a pull request therefore restarts it from a fresh checkout.
+
+`/ccache` holds one compiler cache per configuration (`gcc/debug`, `clang/debug`,
+`gcc/coverage`), shared by all pull requests. The `cpp-ci` image sets `CCACHE_SLOPPINESS`
+with `pch_defines,time_macros` and `CCACHE_DEPEND`, so ccache caches precompiled headers and
+the translation units that use them. Depend mode hashes the headers listed in the compiler's
+dependency file, so a change to a `#define` alone still rebuilds a precompiled header. Clang
+targets build their precompiled headers with `-Xclang -fno-pch-timestamp` (see
+xref:cmake-structure.adoc[CMake infrastructure]).
+
 == Timeouts and runner requirements
 
 Checks carry their own timeouts inside `run_ci_check.sh`: unit tests three minutes,
 unit Valgrind five minutes, the headless game under Valgrind eight minutes (the game
 itself stops after `CI_GAME_TIMEOUT_SECONDS`, currently 5), the UI capture two minutes,
 and the coverage build 45 minutes. Clang-tidy has a 10-minute timeout in the workflow.
-
-The job depends on persistent runner volumes: `/ccache` for compiler caches,
-`/cache/build` for build directories, and a git-repo cache. Build directories live
-outside the checkout (`/cache/build/{gcc,clang}/debug`, `/cache/build/gcc/coverage`),
-so CI paths do not match a local `build/` layout.
 
 The container must provide GCC, Clang, CMake 3.30+, Ninja, Python 3, clang-format,
 clang-tidy, Valgrind, Xvfb, gcovr/gcov, and the engine's Linux graphics dependencies.

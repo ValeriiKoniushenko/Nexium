@@ -11,21 +11,28 @@ jobs:
   build:
     name: Build
     runs-on: linux
+    # Runs of one pull request share its checkouts and build directories, so they queue;
+    # other pull requests run in parallel. ci-cache-cleanup.yml joins the same group.
     concurrency:
-      group: code-quality-gcc-debug
+      group: code-quality-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     container:
       image: cpp-ci:latest
       volumes:
         - /srv/ci-cache/ccache:/ccache
-        - /srv/ci-cache/git-repo:/workspace/Vakon/Nexium/cache
-        - /srv/ci-cache/build-cache:/cache/build
+        # Per pull request, mounted at fixed container paths so compile commands (and with them
+        # the ccache keys) match across pull requests. ci-cache-cleanup.yml deletes both on close.
+        - /srv/ci-cache/git-repo/pr-${{ github.event.pull_request.number }}:/workspace/Vakon/Nexium/cache
+        - /srv/ci-cache/build-cache/pr-${{ github.event.pull_request.number }}:/cache/build
     steps:
+      # The checkout is reused by the pull request's next run: clean_checkout.py resets it but
+      # keeps JRM's generated headers and state, so Ninja rebuilds only what changed.
       - uses: actions/checkout@v3
-        with: {submodules: false, fetch-depth: 0, path: cache/gcc/debug}
-      - name: Init submodules
+        with: {submodules: false, fetch-depth: 0, clean: false, path: cache/gcc/debug}
+      - name: Prepare checkout
         working-directory: cache/gcc/debug
         run: |
+          python3 .gitea/clean_checkout.py
           . .gitea/ci-config.sh
           git submodule update --init --recursive --depth 1 --jobs "$CI_JOBS" scripts
           sh scripts/ci/gitea/runners/prepare_checkout.sh .gitea/ci-config.sh
@@ -97,10 +104,11 @@ jobs:
         working-directory: cache/gcc/debug
         run: sh scripts/ci/gitea/runners/build_variant.sh .gitea/ci-config.sh gcc
       - uses: actions/checkout@v3
-        with: {submodules: false, fetch-depth: 0, path: cache/clang/debug}
-      - name: Init Clang submodules
+        with: {submodules: false, fetch-depth: 0, clean: false, path: cache/clang/debug}
+      - name: Prepare Clang checkout
         working-directory: cache/clang/debug
         run: |
+          python3 .gitea/clean_checkout.py
           . .gitea/ci-config.sh
           git submodule update --init --recursive --depth 1 --jobs "$CI_JOBS" scripts
           sh scripts/ci/gitea/runners/prepare_checkout.sh .gitea/ci-config.sh

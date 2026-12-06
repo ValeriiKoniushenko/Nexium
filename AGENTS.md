@@ -152,7 +152,9 @@ branch-based C++ analysis; do not widen that scope unless requested.
 
 ### `ci-generate`
 
-- Workflow: `.gitea/workflows/code-quality.yml` (one PR-triggered `Build` job).
+- Workflows: `.gitea/workflows/code-quality.yml` (one PR-triggered `Build` job) and
+  `.gitea/workflows/ci-cache-cleanup.yml` (deletes a closed PR's checkouts and build
+  directories; see the **Caches** section of `ci-cd.adoc`).
 - Project values: `.gitea/ci-config.sh`; shared runner logic lives in the `scripts`
   submodule under `scripts/ci/gitea/` (a separate repository: change it there, then bump).
 - Validate helper changes with `python3 -m unittest discover -s .gitea/tests -v` and

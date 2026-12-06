@@ -1,0 +1,31 @@
+name: CI cache cleanup
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    name: Delete pull request build cache
+    runs-on: linux
+    # The Build job's group in code-quality.yml: waits for a running build of this pull request.
+    concurrency:
+      group: code-quality-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    container:
+      image: cpp-ci:latest
+      volumes:
+        - /srv/ci-cache/git-repo:/ci-cache/git-repo
+        - /srv/ci-cache/build-cache:/ci-cache/build-cache
+    steps:
+      - name: Delete checkouts and build directories
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          case "$PR_NUMBER" in
+            ''|*[!0-9]*) echo "Unexpected pull request number: '$PR_NUMBER'" >&2; exit 1 ;;
+          esac
+          rm -rf "/ci-cache/git-repo/pr-$PR_NUMBER" "/ci-cache/build-cache/pr-$PR_NUMBER"
+          echo "Deleted the CI checkouts and build directories of pull request #$PR_NUMBER."
