@@ -17,7 +17,7 @@ nexium_configure_target(${MODULE_PRIVATE_TARGET})
 
 # ======================= Editor =======================
 
-add_subdirectory(GuiComponents)  # Nexium::Editor::GuiComponents
+add_subdirectory(GuiComponents) # Nexium::Editor::GuiComponents
 
 file(GLOB_RECURSE EDITOR_SOURCES CONFIGURE_DEPENDS "*.cpp")
 file(GLOB_RECURSE EDITOR_HEADERS CONFIGURE_DEPENDS "*.h")
@@ -35,12 +35,11 @@ endforeach()
 
 if(NOT NEXIUM_ENABLE_3D_MODULE)
     list(REMOVE_ITEM EDITOR_SOURCES
-        "${CMAKE_CURRENT_SOURCE_DIR}/Gizmo.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/Windows/ECSAdapters/EditorStaticMeshAdapter.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/Windows/ECSAdapters/EditorStaticMeshBundleAdapter.cpp"
     )
     list(FILTER EDITOR_HEADERS EXCLUDE REGEX
-        "/(Gizmo|EditorStaticMeshAdapter|EditorStaticMeshBundleAdapter)(\\.generated)?\\.h$"
+        "/(EditorStaticMeshAdapter|EditorStaticMeshBundleAdapter)(\\.generated)?\\.h$"
     )
 endif()
 
@@ -49,9 +48,9 @@ add_library(Nexium::Editor::Base ALIAS Nexium_Editor_Base)
 target_sources(Nexium_Editor_Base
     PRIVATE ${EDITOR_SOURCES}
     PUBLIC
-        FILE_SET HEADERS
-        BASE_DIRS "${PROJECT_SOURCE_DIR}/sources"
-        FILES ${EDITOR_HEADERS}
+    FILE_SET HEADERS
+    BASE_DIRS "${PROJECT_SOURCE_DIR}/sources"
+    FILES ${EDITOR_HEADERS}
 )
 target_link_libraries(Nexium_Editor_Base
     PUBLIC
