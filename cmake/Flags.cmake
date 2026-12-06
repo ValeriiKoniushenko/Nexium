@@ -45,5 +45,14 @@ function(CoreAddCompileOptionsTo Target)
             "$<$<CONFIG:Release>:-O3>"
             # "$<$<CONFIG:Release>:-ffast-math>"
         )
+
+        # Clang embeds header mtimes in a PCH, so ccache cannot reuse one (nor any translation unit
+        # compiled against it) after a checkout or JRM re-writes an unchanged header. ccache needs
+        # timestamp-free Clang PCHs: https://ccache.dev/manual/latest.html#_precompiled_headers
+        if (CMAKE_CXX_COMPILER_LAUNCHER MATCHES "ccache")
+            target_compile_options(${Target} PRIVATE
+                "$<$<CXX_COMPILER_ID:Clang>:SHELL:-Xclang -fno-pch-timestamp>"
+            )
+        endif ()
     endif ()
 endfunction()

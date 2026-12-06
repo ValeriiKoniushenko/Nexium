@@ -53,7 +53,9 @@ Editor marks `*.generated.h` with `SKIP_LINTING`. With 3D disabled, Editor also 
 
 Dependencies are configured with `EXCLUDE_FROM_ALL`; active targets determine what is built.
 Initialize submodules recursively at recorded revisions. The 3D option gates Assimp.
-Linux prefers mold, then lld; ccache is used when available.
+Linux prefers mold, then lld; ccache is used when available. With ccache, Clang targets add
+`-Xclang -fno-pch-timestamp` so a cached precompiled header stays reusable after a checkout or
+JRM rewrites an unchanged header.
 Runtime retains World with WHOLE_ARCHIVE, and TemplateGame retains Editor for static registrations.
 
 Windows still needs validation: the `/Z7` debug-information setting is guarded by `if(MSVC)`
