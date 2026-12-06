@@ -24,7 +24,9 @@ CI_COVERAGE_BUILD_DIR=/cache/build/gcc/coverage
 CI_COVERAGE_CCACHE_DIR=/ccache/gcc/coverage
 
 CI_BOOTSTRAP_SUBMODULES='dependencies/JustReflectMe dependencies/Utils'
-CI_CACHED_SUBMODULES='.agents/Agents dependencies/assimp dependencies/freetype dependencies/glfw dependencies/spdlog scripts'
+# No dependencies/assimp: only the 3D module uses it, and every CI configuration sets
+# NEXIUM_ENABLE_3D_MODULE=OFF. Each pull request's first run would fetch its ~250 MB.
+CI_CACHED_SUBMODULES='.agents/Agents dependencies/freetype dependencies/glfw dependencies/spdlog scripts'
 
 CI_CMAKE_GENERATOR=Ninja
 CI_DISABLE_TESTS=OFF
