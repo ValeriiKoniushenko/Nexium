@@ -38,7 +38,7 @@ On Linux the build also writes a `nexium.desktop` launcher next to the executabl
 
 The Gitea workflow `.gitea/workflows/code-quality.yml` runs one Linux job on pull
 requests, inside `cpp-ci:latest`. It builds GCC Debug and Clang Debug sequentially with
-Ninja and 3D off, and adds copyright, clang-format, clang-tidy, unit tests, a gcovr
+Ninja and 3D off, and adds commit-message, copyright, module-header, clang-format, clang-tidy, unit tests, a gcovr
 coverage report, Valgrind over the unit suite, and a headless Valgrind run of the game.
 See xref:build:ci-cd.adoc[CI coverage] for the full step list.
 These are configured checks; results depend on the latest workflow run. Compiler

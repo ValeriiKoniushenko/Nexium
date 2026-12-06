@@ -18,8 +18,10 @@ repository-local check is `.gitea/check_commit_messages.py`.
 |Step |What it does
 |Init submodules |Fetch `scripts` shallowly, then `prepare_checkout.sh` for the bootstrap and cached submodules named by `CI_BOOTSTRAP_SUBMODULES` / `CI_CACHED_SUBMODULES`.
 |CI helper tests |`python3 -m unittest discover` over `scripts/ci/gitea/tests` and `.gitea/tests`.
+|Remove previous CI reviews |`purge-reviews` deletes earlier CI review comments on the pull request.
 |Commit messages |`.gitea/check_commit_messages.py` rejects any commit added by the pull request whose message has a line matching `co.authored.by: .*` (case-insensitive); failure is recorded, not fatal yet.
 |Copyright |`copyright` and `publish-copyright` checks; failures are recorded, not fatal yet.
+|Module header |`module-header` and `publish-module-header` checks on files under `CI_MODULE_HEADER_PREFIX` (`sources/`); failures are recorded, not fatal yet.
 |Clang-format |`format` check; failure is recorded, not fatal yet.
 |Configure GCC Debug |`configure_variant.sh ... gcc`.
 |Clang-tidy |`tidy` against the GCC build directory with `--fail-on error`, under a 10-minute step timeout.
@@ -54,8 +56,8 @@ so CI paths do not match a local `build/` layout.
 The container must provide GCC, Clang, CMake 3.30+, Ninja, Python 3, clang-format,
 clang-tidy, Valgrind, Xvfb, gcovr/gcov, and the engine's Linux graphics dependencies.
 `cpp-ci:latest` does not pin compiler versions; configuration prints the selected version.
-`GITEA_TOKEN` is required by the steps that publish review comments, the coverage report,
-and the captured screenshot.
+`GITEA_TOKEN` is required by the steps that purge or publish review comments, the coverage
+report, and the captured screenshot.
 
 This describes configured coverage, not a passing-run guarantee. There is no push-triggered
 build, no Release configuration, no benchmark job, no 3D-enabled job, no Windows job, and

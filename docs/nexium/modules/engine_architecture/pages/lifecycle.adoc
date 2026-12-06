@@ -48,7 +48,7 @@ After updates, the loop sleeps 50 ms for unfocused/iconified windows, compares w
 throttling all contribute to that time.
 
 Runtime sets the global GL state once before the loop: blending on, face culling on, and stencil
-test on. Depth testing is enabled by the scene while it is drawn; see
+test on. Depth testing is enabled by the scene's draw modifiers while it is drawn; see
 xref:rendering:pipeline.adoc[Rendering Pipeline].
 
 In `NEXIUM_DEBUG` builds the loop also records `NX_LATENCY_POINT` samples and prints a latency

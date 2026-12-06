@@ -60,8 +60,8 @@ cmake --build build --parallel
 
 CMake exports `build/compile_commands.json`. The normal all-target build also runs the
 `CodeGenerator` target and builds `Nexium_Tests`, `Nexium_ECS_Benchmarks`, and
-`TemplateGame` unless their enclosing feature is disabled. Current Linux CI uses Clang
-19.1.7 and GCC 14.2.0; Windows uses MSVC-compatible configuration.
+`TemplateGame` unless their enclosing feature is disabled. Current Linux CI (`cpp-ci`
+image, Debian 13) uses Clang 22 and GCC 14; no Windows job is configured.
 
 ### `clean-build`
 
@@ -127,7 +127,7 @@ Report generated-file changes separately from hand-written source changes.
 
 ### `lint-and-format`
 
-CI uses clang-format 19.1.7 and clang-tidy 19.1.7. Use the project helpers so file
+CI uses clang-format 22 and clang-tidy 22. Use the project helpers so file
 selection and diagnostic handling match CI, and pass `--no-gitea` for local checks:
 
 ```sh
@@ -149,6 +149,16 @@ changes or when that ref is unavailable, pass the exact changed C++ paths with `
 instead. Point `--build-dir` at the directory whose `compile_commands.json` matches the
 active toolchain. The helper excludes `dependencies/`, `docs/`, `cmake/`, and `data/` from
 branch-based C++ analysis; do not widen that scope unless requested.
+
+### `ci-generate`
+
+- Workflow: `.gitea/workflows/code-quality.yml` (one PR-triggered `Build` job).
+- Project values: `.gitea/ci-config.sh`; shared runner logic lives in the `scripts`
+  submodule under `scripts/ci/gitea/` (a separate repository: change it there, then bump).
+- Validate helper changes with `python3 -m unittest discover -s .gitea/tests -v` and
+  `python3 -m unittest discover -s scripts/ci/gitea/tests -v`.
+- Docs to keep in step: `docs/nexium/modules/build/pages/ci-cd.adoc` (step table) and the
+  **Platform status** section of `docs/nexium/modules/ROOT/pages/installation.adoc`.
 
 ### `valgrind`
 

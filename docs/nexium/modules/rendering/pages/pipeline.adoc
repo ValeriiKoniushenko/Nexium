@@ -5,8 +5,10 @@
 The loop in `NxRuntime/Runtime.cpp` uses the previous frame's measured delta; the first delta is zero.
 
 Before the loop starts, Runtime sets the clear color and the global GL state once:
-`GL_BLEND`, `GL_CULL_FACE`, and `GL_STENCIL_TEST` enabled. `GL_DEPTH_TEST` is off by default;
-`Scene::directDraw()` enables it, with `GL_LEQUAL`, only while it draws the scene.
+`GL_BLEND`, `GL_CULL_FACE`, and `GL_STENCIL_TEST` enabled. `GL_DEPTH_TEST` is off by default.
+`Scene::directDraw()` enables each capability in the scene's reflected `_drawModifiers` set
+(`RawBackend::GL::ModifiedValue`; `Scene::initialize()` adds `DepthTest`) through
+`StateGuard`s, so they are disabled again after the scene is drawn. It draws with `GL_LEQUAL`.
 Every clear uses colour + depth + stencil bits.
 
 [cols="1,3,3",options="header"]
