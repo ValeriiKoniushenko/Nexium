@@ -47,7 +47,7 @@ jobs:
           python3 .gitea/detect_cpp_changes.py
           if ! grep -q '^CPP_CHANGED=true$' "$GITHUB_ENV"; then
             echo '## Skipped checks' >> "$GITHUB_STEP_SUMMARY"
-            echo 'No C++ sources changed: clang-tidy, coverage, and the headless game under Valgrind were skipped.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'No C++ sources changed: clang-tidy, coverage, and both Valgrind runs were skipped.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Remove previous CI reviews
         working-directory: cache/gcc/debug
@@ -154,6 +154,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Unit tests under Valgrind
+        if: env.CPP_CHANGED == 'true'
         working-directory: cache/gcc/debug
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}

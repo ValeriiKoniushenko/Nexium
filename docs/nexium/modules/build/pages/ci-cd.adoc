@@ -33,7 +33,7 @@ repository-local helpers are `.gitea/check_commit_messages.py`,
 |Capture TemplateGame UI |`capture-ui` runs the built game headless and publishes `template-game-ui.png`.
 |Unit tests |`tests` runs `bin/Nexium_Tests` directly.
 |Coverage |`configure_coverage.sh`, then the `coverage` check builds the `Nexium_Coverage` target; `publish-coverage` posts the report and the job summary quotes `summary.txt`. Only when `CPP_CHANGED`.
-|Unit tests under Valgrind |`valgrind-tests`.
+|Unit tests under Valgrind |`valgrind-tests`. Only when `CPP_CHANGED`.
 |Headless game under Valgrind |`valgrind-game` with `NEXIUM_HEADLESS_GL=1` and `data/cache/RootWindow.json`. Only when `CPP_CHANGED`.
 |Precheck results |Final step that fails the job if the commit message, copyright, module header, or clang-format checks failed earlier.
 |===
