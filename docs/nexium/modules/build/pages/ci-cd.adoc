@@ -10,28 +10,30 @@ sequentially, GCC first and Clang second.
 All step commands are thin wrappers. Repository-specific values live in
 `.gitea/ci-config.sh`, and the executable logic lives in the `scripts` submodule under
 `scripts/ci/gitea/`. `scripts/ci/gitea/runners/run_ci_check.sh <config> <check>` dispatches
-every named check, so the workflow file itself contains no tool invocations. The one
-repository-local check is `.gitea/check_commit_messages.py`.
+every named check, so the workflow file itself contains no tool invocations. The
+repository-local helpers are `.gitea/check_commit_messages.py` and
+`.gitea/detect_cpp_changes.py`.
 
 [cols="2,5",options="header"]
 |===
 |Step |What it does
 |Init submodules |Fetch `scripts` shallowly, then `prepare_checkout.sh` for the bootstrap and cached submodules named by `CI_BOOTSTRAP_SUBMODULES` / `CI_CACHED_SUBMODULES`.
 |CI helper tests |`python3 -m unittest discover` over `scripts/ci/gitea/tests` and `.gitea/tests`.
+|Detect C++ changes |`.gitea/detect_cpp_changes.py` sets `CPP_CHANGED` to `true` when the pull request changes `.h`, `.hpp`, `.inl`, `.cpp`, or `.cc` files or bumps a `dependencies/` submodule. If detection fails, it is set to `true`.
 |Remove previous CI reviews |`purge-reviews` deletes earlier CI review comments on the pull request.
 |Commit messages |`.gitea/check_commit_messages.py` rejects any commit added by the pull request whose message has a line matching `co.authored.by: .*` (case-insensitive); failure is recorded, not fatal yet.
 |Copyright |`copyright` and `publish-copyright` checks; failures are recorded, not fatal yet.
 |Module header |`module-header` and `publish-module-header` checks on files under `CI_MODULE_HEADER_PREFIX` (`sources/`); failures are recorded, not fatal yet.
 |Clang-format |`format` check; failure is recorded, not fatal yet.
 |Configure GCC Debug |`configure_variant.sh ... gcc`.
-|Clang-tidy |`tidy` against the GCC build directory with `--fail-on error`, under a 10-minute step timeout.
+|Clang-tidy |`tidy` against the GCC build directory with `--fail-on error`, under a 10-minute step timeout. Only when `CPP_CHANGED`.
 |Build GCC Debug |`build_variant.sh ... gcc`.
 |Configure/Build Clang Debug |The same two scripts against the second checkout.
 |Capture TemplateGame UI |`capture-ui` runs the built game headless and publishes `template-game-ui.png`.
 |Unit tests |`tests` runs `bin/Nexium_Tests` directly.
-|Coverage |`configure_coverage.sh`, then the `coverage` check builds the `Nexium_Coverage` target; `publish-coverage` posts the report and the job summary quotes `summary.txt`.
+|Coverage |`configure_coverage.sh`, then the `coverage` check builds the `Nexium_Coverage` target; `publish-coverage` posts the report and the job summary quotes `summary.txt`. Only when `CPP_CHANGED`.
 |Unit tests under Valgrind |`valgrind-tests`.
-|Headless game under Valgrind |`valgrind-game` with `NEXIUM_HEADLESS_GL=1` and `data/cache/RootWindow.json`.
+|Headless game under Valgrind |`valgrind-game` with `NEXIUM_HEADLESS_GL=1` and `data/cache/RootWindow.json`. Only when `CPP_CHANGED`.
 |Precheck results |Final step that fails the job if the commit message, copyright, module header, or clang-format checks failed earlier.
 |===
 

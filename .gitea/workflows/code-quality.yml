@@ -34,6 +34,14 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci/gitea/tests -v
           python3 -m unittest discover -s .gitea/tests -v
+      - name: Detect C++ changes
+        working-directory: cache/gcc/debug
+        run: |
+          python3 .gitea/detect_cpp_changes.py
+          if ! grep -q '^CPP_CHANGED=true$' "$GITHUB_ENV"; then
+            echo '## Skipped checks' >> "$GITHUB_STEP_SUMMARY"
+            echo 'No C++ sources changed: clang-tidy, coverage, and the headless game under Valgrind were skipped.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Remove previous CI reviews
         working-directory: cache/gcc/debug
         env:
@@ -79,6 +87,7 @@ jobs:
         working-directory: cache/gcc/debug
         run: sh scripts/ci/gitea/runners/configure_variant.sh .gitea/ci-config.sh gcc
       - name: Clang-tidy
+        if: env.CPP_CHANGED == 'true'
         working-directory: cache/gcc/debug
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
@@ -114,12 +123,15 @@ jobs:
         working-directory: cache/gcc/debug
         run: sh scripts/ci/gitea/runners/run_ci_check.sh .gitea/ci-config.sh tests
       - name: Configure unit-test coverage
+        if: env.CPP_CHANGED == 'true'
         working-directory: cache/gcc/debug
         run: sh scripts/ci/gitea/runners/configure_coverage.sh .gitea/ci-config.sh
       - name: Generate unit-test coverage
+        if: env.CPP_CHANGED == 'true'
         working-directory: cache/gcc/debug
         run: sh scripts/ci/gitea/runners/run_ci_check.sh .gitea/ci-config.sh coverage
       - name: Publish unit-test coverage
+        if: env.CPP_CHANGED == 'true'
         working-directory: cache/gcc/debug
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
@@ -140,6 +152,7 @@ jobs:
           GITEA_AUTH_SCHEME: Bearer
         run: sh scripts/ci/gitea/runners/run_ci_check.sh .gitea/ci-config.sh valgrind-tests
       - name: Headless game under Valgrind
+        if: env.CPP_CHANGED == 'true'
         working-directory: cache/gcc/debug
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
