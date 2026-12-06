@@ -344,9 +344,11 @@ TEST_F(ScenePersistenceTest, MissingSceneReferencesDoNotDiscardLoadedScenes)
 {
     NX::SceneManager manager;
     auto* initial = manager.getCurrentScene();
-    const nlohmann::json tabs = { { "formatVersion", 1 },
-                                  { "open", { "DeletedScene", "Default" } },
-                                  { "current", "DeletedScene" } };
+    const nlohmann::json tabs = {
+        { "formatVersion", 1 },
+        { "open", { "DeletedScene", "Default" } },
+        { "current", "DeletedScene" },
+    };
     NX::SceneTabsCache(manager).deserialize(tabs);
     EXPECT_EQ(manager.getCurrentScene(), initial);
     ASSERT_EQ(manager.getOpenScenes().size(), 1u);
@@ -361,12 +363,18 @@ TEST_F(ScenePersistenceTest, RestoringTabsSelectsTheStartSceneEvenWhenAllTabsAre
     auto& start = manager.createNewScene();
     auto& last = manager.createNewScene();
     world.startScene = start.getSceneName();
-    const auto tabs
-        = nlohmann::json{ { "formatVersion", 1 },
-                          { "open",
-                            { first->getSceneName().c_str(), start.getSceneName().c_str(),
-                              last.getSceneName().c_str() } },
-                          { "current", last.getSceneName().c_str() } };
+    const auto tabs = nlohmann::json{
+        { "formatVersion", 1 },
+        {
+            "open",
+            {
+                first->getSceneName().c_str(),
+                start.getSceneName().c_str(),
+                last.getSceneName().c_str(),
+            },
+        },
+        { "current", last.getSceneName().c_str() },
+    };
 
     NX::SceneTabsCache(manager).deserialize(tabs);
 
@@ -381,9 +389,11 @@ TEST_F(ScenePersistenceTest, RestoringTabsOpensTheStartSceneWhenItWasClosed)
     auto* first = manager.getCurrentScene();
     auto& start = manager.createNewScene();
     world.startScene = start.getSceneName();
-    const auto tabs = nlohmann::json{ { "formatVersion", 1 },
-                                      { "open", { first->getSceneName().c_str() } },
-                                      { "current", first->getSceneName().c_str() } };
+    const auto tabs = nlohmann::json{
+        { "formatVersion", 1 },
+        { "open", { first->getSceneName().c_str() } },
+        { "current", first->getSceneName().c_str() },
+    };
 
     NX::SceneTabsCache(manager).deserialize(tabs);
 
@@ -399,11 +409,14 @@ TEST_F(ScenePersistenceTest, RestoringTabsKeepsRememberedSelectionWithoutStartSc
     auto* first = manager.getCurrentScene();
     auto& last = manager.createNewScene();
     world.startScene = "missing"_atom;
-    const auto tabs
-        = nlohmann::json{ { "formatVersion", 1 },
-                          { "open",
-                            { first->getSceneName().c_str(), last.getSceneName().c_str() } },
-                          { "current", last.getSceneName().c_str() } };
+    const auto tabs = nlohmann::json{
+        { "formatVersion", 1 },
+        {
+            "open",
+            { first->getSceneName().c_str(), last.getSceneName().c_str() },
+        },
+        { "current", last.getSceneName().c_str() },
+    };
 
     NX::SceneTabsCache(manager).deserialize(tabs);
 
@@ -429,9 +442,11 @@ TEST_F(ScenePersistenceTest, RestoringTabsClosesAndReopensSceneComponents)
     initial->addObjectToScene(object);
     auto& added = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&added));
-    const auto tabs = nlohmann::json{ { "formatVersion", 1 },
-                                      { "open", { added.getSceneName().c_str() } },
-                                      { "current", added.getSceneName().c_str() } };
+    const auto tabs = nlohmann::json{
+        { "formatVersion", 1 },
+        { "open", { added.getSceneName().c_str() } },
+        { "current", added.getSceneName().c_str() },
+    };
     NX::SceneTabsCache(manager).deserialize(tabs);
     EXPECT_FALSE(initial->isInitialized());
     EXPECT_FALSE(object->isInitialized());
@@ -449,9 +464,11 @@ TEST_F(ScenePersistenceTest, StreamAndJsonRestoreTheSameTabs)
     auto& streamScene = fromStream.createNewScene();
     // The second manager cannot take the first one's file, so align the names in memory.
     streamScene.setSceneName(jsonScene.getSceneName());
-    const nlohmann::json tabs = { { "formatVersion", 1 },
-                                  { "open", { jsonScene.getSceneName().c_str() } },
-                                  { "current", jsonScene.getSceneName().c_str() } };
+    const nlohmann::json tabs = {
+        { "formatVersion", 1 },
+        { "open", { jsonScene.getSceneName().c_str() } },
+        { "current", jsonScene.getSceneName().c_str() },
+    };
     NX::SceneTabsCache(fromJson).deserialize(tabs);
     auto stream = RResourceStream<RJsonResourceStream>(tabs);
     NX::SceneTabsCache(fromStream).deserialize(stream);

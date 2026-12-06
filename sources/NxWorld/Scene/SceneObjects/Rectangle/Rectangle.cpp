@@ -88,7 +88,7 @@ namespace NX::SceneObj
             glm::vec3(0.0f, 0.0f, 0.0f), // bottom-left (pivot of the unit quad)
             glm::vec3(size, 0.0f, 0.0f), // bottom-right
             glm::vec3(size, size, 0.0f), // top-right
-            glm::vec3(0.0f, size, 0.0f)  // top-left
+            glm::vec3(0.0f, size, 0.0f), // top-left
         };
 
         // Only a dirty root knows its parent chain is clean; a dirty child is recalculated by

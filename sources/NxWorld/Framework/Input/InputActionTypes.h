@@ -34,7 +34,7 @@ namespace NX
         MouseDelta,
         MouseScroll,
         GamepadButton,
-        GamepadAxis
+        GamepadAxis,
     };
 
     ENUM_CLASS();
@@ -42,7 +42,7 @@ namespace NX
     {
         Down,
         Pressed,
-        Released
+        Released,
     };
 
     /// How the held modifiers (Shift/Ctrl/Alt/Super) are compared with the binding's ones.
@@ -55,7 +55,7 @@ namespace NX
         AtLeast,
         /// Exactly the binding's modifiers must be held.
         /// Shortcuts: Ctrl+S does not fire on Ctrl+Shift+S, Delete not on Shift+Delete.
-        Exact
+        Exact,
     };
 
     /// What is happening with one binding right now. Not reflected, so it is never saved.

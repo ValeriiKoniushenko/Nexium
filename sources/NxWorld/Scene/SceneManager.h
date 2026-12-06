@@ -104,7 +104,7 @@ namespace NX
             {
                 SetCurrent,
                 Close,
-                Remove
+                Remove,
             };
 
             Kind kind;

@@ -31,7 +31,7 @@ namespace NX
     enum class CacheWriteMode
     {
         Automatic,
-        Explicit
+        Explicit,
     };
 
     class CacheSystem : public Foundation::BaseLog, public Core::Singleton<CacheSystem>

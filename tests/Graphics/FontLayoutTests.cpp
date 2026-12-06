@@ -21,9 +21,11 @@ using NX::Graphics::Face;
 TEST(FontLayoutTests, DescenderGlyphHangsBelowTheBaseline)
 {
     // 'g': 35 rows tall, 25 of them above the baseline.
-    const Face::GlyphSize glyph{ .size = Core::ISize2{ 20, 35 },
-                                 .bearing = Core::ISize2{ 2, 25 },
-                                 .advance = 0 };
+    const Face::GlyphSize glyph{
+        .size = Core::ISize2{ 20, 35 },
+        .bearing = Core::ISize2{ 2, 25 },
+        .advance = 0,
+    };
 
     const auto origin = Face::GetGlyphQuadOrigin(glyph, 0.f);
     EXPECT_FLOAT_EQ(origin.y, -10.f);
@@ -33,9 +35,11 @@ TEST(FontLayoutTests, DescenderGlyphHangsBelowTheBaseline)
 TEST(FontLayoutTests, DashGlyphFloatsAboveTheBaseline)
 {
     // '-': 3 rows tall, whose top is 14 px above the baseline.
-    const Face::GlyphSize glyph{ .size = Core::ISize2{ 20, 3 },
-                                 .bearing = Core::ISize2{ 2, 14 },
-                                 .advance = 0 };
+    const Face::GlyphSize glyph{
+        .size = Core::ISize2{ 20, 3 },
+        .bearing = Core::ISize2{ 2, 14 },
+        .advance = 0,
+    };
 
     const auto origin = Face::GetGlyphQuadOrigin(glyph, 0.f);
     EXPECT_FLOAT_EQ(origin.y, 11.f);
@@ -45,9 +49,11 @@ TEST(FontLayoutTests, DashGlyphFloatsAboveTheBaseline)
 TEST(FontLayoutTests, BaselineGlyphStartsAtTheBaselineAndHonoursLeftBearing)
 {
     // 'H': the whole bitmap is above the baseline.
-    const Face::GlyphSize glyph{ .size = Core::ISize2{ 24, 30 },
-                                 .bearing = Core::ISize2{ 3, 30 },
-                                 .advance = 0 };
+    const Face::GlyphSize glyph{
+        .size = Core::ISize2{ 24, 30 },
+        .bearing = Core::ISize2{ 3, 30 },
+        .advance = 0,
+    };
 
     const auto origin = Face::GetGlyphQuadOrigin(glyph, 100.f);
     EXPECT_FLOAT_EQ(origin.y, 0.f);

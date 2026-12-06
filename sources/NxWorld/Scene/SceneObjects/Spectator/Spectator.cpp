@@ -96,16 +96,22 @@ namespace NX
         input.addAction("Pan"_atom, { InputBinding::MouseButton(Platform::Mouse::Key::Middle) });
         input.addAction("PointerDelta"_atom, { InputBinding::MouseDelta() });
         input.addAction("Scroll"_atom, { InputBinding::MouseScroll() });
-        input.addAction("Boost"_atom, { InputBinding::Key(Key::Left_Shift),
-                                        InputBinding::GamepadButton(
-                                            Platform::Joystick::GamepadButton::LeftBumper) });
+        input.addAction("Boost"_atom, {
+                                          InputBinding::Key(Key::Left_Shift),
+                                          InputBinding::GamepadButton(
+                                              Platform::Joystick::GamepadButton::LeftBumper),
+                                      });
         input.addAction("Zoom"_atom, { InputBinding::Key(Key::Left_Control) });
         input.addAction("Move"_atom,
-                        { InputBinding::GamepadAxis(Axis::LeftX),
-                          InputBinding::GamepadAxis(Axis::LeftY).negated().swizzled() });
+                        {
+                            InputBinding::GamepadAxis(Axis::LeftX),
+                            InputBinding::GamepadAxis(Axis::LeftY).negated().swizzled(),
+                        });
         input.addAction("GamepadZoom"_atom,
-                        { InputBinding::GamepadAxis(Axis::RightTrigger),
-                          InputBinding::GamepadAxis(Axis::LeftTrigger).negated() });
+                        {
+                            InputBinding::GamepadAxis(Axis::RightTrigger),
+                            InputBinding::GamepadAxis(Axis::LeftTrigger).negated(),
+                        });
     }
     // end::input_spectator2d_actions[]
 
@@ -212,10 +218,14 @@ namespace NX
 
         input.addAction("Rotate"_atom, { InputBinding::MouseButton(Platform::Mouse::Key::Right) });
         input.addAction("PointerDelta"_atom, { InputBinding::MouseDelta() });
-        input.addAction("Move"_atom, { InputBinding::GamepadAxis(Axis::LeftX),
-                                       InputBinding::GamepadAxis(Axis::LeftY).swizzled() });
-        input.addAction("Look"_atom, { InputBinding::GamepadAxis(Axis::RightX),
-                                       InputBinding::GamepadAxis(Axis::RightY).swizzled() });
+        input.addAction("Move"_atom, {
+                                         InputBinding::GamepadAxis(Axis::LeftX),
+                                         InputBinding::GamepadAxis(Axis::LeftY).swizzled(),
+                                     });
+        input.addAction("Look"_atom, {
+                                         InputBinding::GamepadAxis(Axis::RightX),
+                                         InputBinding::GamepadAxis(Axis::RightY).swizzled(),
+                                     });
     }
 
     void Spectator3D::onTick(float delta)

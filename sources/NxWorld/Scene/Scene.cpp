@@ -124,6 +124,13 @@ namespace NX
             }
         }
 
+        if (!_isFaceRequested)
+        {
+            _isFaceRequested = true;
+            nxFace = GetAssetsManager()->getFontFace(
+                "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
+        }
+
         auto* world = _world;
         if (!world || !world->currentCamera)
         {
@@ -187,12 +194,6 @@ namespace NX
             skybox->draw(camera, *skyboxShader);
         }
 
-        if (!_isFaceRequested)
-        {
-            _isFaceRequested = true;
-            nxFace = GetAssetsManager()->getFontFace(
-                "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
-        }
         if (nxFace)
         {
             nxFace->getData().drawText("Hello world", glm::vec2(0.f), camera);

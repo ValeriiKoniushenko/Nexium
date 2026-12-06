@@ -25,7 +25,7 @@ namespace NX
         None = 0,
         Pressed,
         Released,
-        Repeated
+        Repeated,
     };
 
     ENUM_CLASS();
@@ -38,7 +38,7 @@ namespace NX
         Super = 1 << 3,
         CapsLock = 1 << 4,
         NumLock = 1 << 5,
-        All = (1 << 6) - 1
+        All = (1 << 6) - 1,
     };
 
     constexpr InputModifier operator|(InputModifier lhs, InputModifier rhs)

@@ -69,7 +69,7 @@ namespace Platform
             DpadRight = GLFW_GAMEPAD_BUTTON_DPAD_RIGHT,
             DpadDown = GLFW_GAMEPAD_BUTTON_DPAD_DOWN,
             DpadLeft = GLFW_GAMEPAD_BUTTON_DPAD_LEFT,
-            Last = GLFW_GAMEPAD_BUTTON_LAST
+            Last = GLFW_GAMEPAD_BUTTON_LAST,
         };
 
         enum class GamepadAxis : uint16_t
@@ -80,7 +80,7 @@ namespace Platform
             RightY = GLFW_GAMEPAD_AXIS_RIGHT_Y,
             LeftTrigger = GLFW_GAMEPAD_AXIS_LEFT_TRIGGER,
             RightTrigger = GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER,
-            Last = GLFW_GAMEPAD_AXIS_LAST
+            Last = GLFW_GAMEPAD_AXIS_LAST,
         };
 
     private:
