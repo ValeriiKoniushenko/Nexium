@@ -730,6 +730,10 @@ namespace NX
             {
                 createFileAutoName(_openedPath);
             }
+            if (ImGui::MenuItem(ICON_FA_CUBE " Create a blueprint"))
+            {
+                ModalCreateBlueprintEWC::Open("Create Blueprint");
+            }
 
             ImGui::Separator();
 

@@ -13,6 +13,8 @@
 #include "NxWorld/Framework/Input/InputController.h"
 #include "Platform/Input/InputDevices/Keyboard.h"
 
+#include <cmath>
+
 using namespace Core;
 using namespace NX;
 
@@ -89,24 +91,30 @@ void Player::onTick(float delta)
         animation = "Move right"_atom;
     }
 
-    if (!_animator)
+    if (_animator)
     {
-        return;
-    }
-
-    if (animation.isEmpty())
-    {
-        if (auto* activeAnimation = _animator->getActiveAnimation())
+        if (animation.isEmpty())
         {
-            activeAnimation->stop();
+            if (auto* activeAnimation = _animator->getActiveAnimation())
+            {
+                activeAnimation->stop();
+            }
+            return;
         }
-        return;
+
+        auto* activeAnimation = _animator->getActiveAnimation();
+        if (_animator->getActiveAnimationName() != animation || !activeAnimation
+            || !activeAnimation->isPlaying())
+        {
+            _animator->startAnimation(animation);
+        }
     }
 
-    auto* activeAnimation = _animator->getActiveAnimation();
-    if (_animator->getActiveAnimationName() != animation || !activeAnimation
-        || !activeAnimation->isPlaying())
+    static auto lastMoveTime = clock();
+    const auto currentTime = clock();
+    if (lastMoveTime - currentTime >= 1)
     {
-        _animator->startAnimation(animation);
+        moveRight(sinf(static_cast<float>(currentTime)));
+        lastMoveTime = currentTime;
     }
 }

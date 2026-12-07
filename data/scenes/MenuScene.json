@@ -1,4 +1,7 @@
 {
+    "_drawModifiers": [
+        2929
+    ],
     "_sceneName": "MenuScene",
     "formatVersion": 1,
     "sceneObjects": [
@@ -99,6 +102,40 @@
                 "_blendingEnabled": true,
                 "_isEnabled": true,
                 "_textureName": "MPlayer_walk.png"
+            }
+        },
+        {
+            "assetType": "Player",
+            "name": "Player",
+            "referenceAsset": "data/assets/Player.nx",
+            "trans": {
+                "_origin": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "_position": [
+                    51.267452239990234,
+                    41.53969192504883,
+                    0.0
+                ],
+                "_rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "_scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "typeSpecificData": {
+                "_animationEnabled": true,
+                "_atlasName": "default",
+                "_blendingEnabled": true,
+                "_isEnabled": true,
+                "_textureName": "red.png"
             }
         }
     ]
