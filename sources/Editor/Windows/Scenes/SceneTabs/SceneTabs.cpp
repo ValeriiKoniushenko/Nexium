@@ -17,6 +17,8 @@
 #include "Editor/IconsFontAwesome.h"
 #include "Foundation/Debug/Latency.h"
 #include "ImGui/imgui_internal.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
+#include "NxWorld/Scene/Scene.h"
 #include "NxWorld/Scene/SceneManager.h"
 #include "SceneDeleteConfirmation.h"
 
@@ -130,6 +132,22 @@ namespace NX
             {
                 auto& scene = scenes.createNewScene();
                 scenes.setCurrentScene(&scene);
+            });
+
+        auto* sceneToolbarBtn = _state->toolbar.addChildComponent<Gui::ToggleButton>();
+        sceneToolbarBtn->setText(ICON_FA_PLAY);
+        sceneToolbarBtn->setActive(true);
+
+        _state->subscriptions << sceneToolbarBtn->onToggle->subscribeAndGetID(
+            [sceneToolbarBtn](bool newState)
+            {
+                if (auto* scene = GetSceneManager()->getCurrentScene())
+                {
+                    scene->requestPlayState(!newState ? Scene::PlayState::Play
+                                                      : Scene::PlayState::Stop);
+                }
+
+                sceneToolbarBtn->setText(newState ? ICON_FA_PLAY : ICON_FA_STOP);
             });
 
         _state->toolbar.initialize();

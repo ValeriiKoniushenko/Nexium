@@ -97,10 +97,7 @@ namespace NX
             else
             {
                 auto* integration = _gameInstance.getApplicationIntegration();
-                if (integration->isViewportFocused())
-                {
-                    _gameInstance.scenes.tickCurrentScene(_gameInstance.world.getTimeDelta());
-                }
+                _gameInstance.scenes.tickCurrentScene(_gameInstance.world.getTimeDelta());
 
                 glClear(clearBits);
                 integration->tick(_gameInstance.world.getTimeDelta());

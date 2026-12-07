@@ -21,6 +21,7 @@
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
 #include "RawBackend/Graphics/ModifiedValue.h"
 
+#include <JustReflectMe/Adapter.h>
 #include <unordered_set>
 #include <vector>
 
@@ -49,6 +50,13 @@ namespace NX
             StreamData() = delete;
 
             static constexpr const char* sceneObjects = "sceneObjects";
+        };
+
+        ENUM_CLASS();
+        enum class PlayState
+        {
+            Stop,
+            Play,
         };
 
     public:
@@ -99,6 +107,9 @@ namespace NX
         [[nodiscard]] Core::StringAtom getCacheHash() const override;
         [[nodiscard]] spdlog::logger* getLogger() const override;
 
+        [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
+        void requestPlayState(PlayState newState);
+
     private:
         // Makes this the scene rendered by `world` (may be null, e.g. in tests) and restores its
         // main camera there. Deactivation stores the camera in use and clears it from the world.
@@ -140,6 +151,8 @@ namespace NX
         bool _isActive = false;
         // The world this scene renders into while it is active.
         World* _world = nullptr;
+
+        PlayState _playState = PlayState::Stop;
     };
 
     template<IsComponent T>

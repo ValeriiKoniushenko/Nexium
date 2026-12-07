@@ -537,6 +537,16 @@ namespace NX
         return NxWorld::getLogger();
     }
 
+    Scene::PlayState Scene::getCurrentPlayState() const noexcept
+    {
+        return _playState;
+    }
+
+    void Scene::requestPlayState(PlayState newState)
+    {
+        _playState = newState;
+    }
+
     Scene::~Scene()
     {
         deinitialize();
@@ -674,6 +684,11 @@ namespace NX
 
     void Scene::tick(float timeDelta)
     {
+        if (getCurrentPlayState() != PlayState::Play)
+        {
+            return;
+        }
+
         for (auto&& object : _sceneObjects)
         {
             object->tick(timeDelta);
