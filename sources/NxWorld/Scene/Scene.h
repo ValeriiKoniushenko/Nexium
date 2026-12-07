@@ -111,7 +111,7 @@ namespace NX
         [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
         void requestPlayState(PlayState newState);
 
-        [[nodiscard]] const std::filesystem::path& getDataSourcePath() const noexcept;
+        [[nodiscard]] std::filesystem::path getDataSourcePath() const;
         void setDataSourcePath(const std::filesystem::path& sourcePath);
 
     private:

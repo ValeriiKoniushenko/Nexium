@@ -527,8 +527,8 @@ namespace NX
         std::ifstream file(_dataSourcePath);
         if (!file.is_open())
         {
-            criticalLog("Cannot open scene file '{}'; the scene was not loaded."_f
-                        << _dataSourcePath.generic_string());
+            criticalLogAndAssert("Cannot open scene file '{}'; the scene was not loaded."_f
+                                 << _dataSourcePath.generic_string());
             return;
         }
         auto stream = RResourceStream<RJsonResourceStream>(nlohmann::json::parse(file));
@@ -565,14 +565,18 @@ namespace NX
         }
     }
 
-    const std::filesystem::path& Scene::getDataSourcePath() const noexcept
+    std::filesystem::path Scene::getDataSourcePath() const
     {
-        return _dataSourcePath;
+        return _dataSourcePath / _sceneName.toStdString();
     }
 
     void Scene::setDataSourcePath(const std::filesystem::path& sourcePath)
     {
         _dataSourcePath = sourcePath;
+        if (sourcePath.has_filename())
+        {
+            _dataSourcePath.remove_filename();
+        }
     }
 
     Scene::~Scene()

@@ -23,19 +23,19 @@
         },
         {
             "_children": null,
-            "_isEnabled": false,
+            "_isEnabled": true,
             "_name": "",
             "_noTick": false,
             "_type": "NX::ECSEditorFrameByFrameAnimationAdapter"
         }
     ],
     "_innerPosition": [
-        351.0,
+        20.0,
         98.0
     ],
     "_innerSize": {
-        "height": 621.0,
-        "width": 1146.0
+        "height": 893.0,
+        "width": 1880.0
     },
     "_isEnabled": true,
     "_isFitContent": false,
@@ -46,16 +46,16 @@
     "_name": "Assets editor",
     "_noTick": false,
     "_oldSize": {
-        "height": 693.0,
-        "width": 1178.0
+        "height": 965.0,
+        "width": 1900.0
     },
     "_position": [
-        341.0,
+        10.0,
         36.0
     ],
     "_size": {
-        "height": 693.0,
-        "width": 1178.0
+        "height": 965.0,
+        "width": 1900.0
     },
     "_type": "NX::NxECSBasedEditorEWC"
 }
