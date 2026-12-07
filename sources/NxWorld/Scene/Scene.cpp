@@ -522,6 +522,19 @@ namespace NX
         NX_LATENCY_POINT("Scene deserialization finished");
     }
 
+    void Scene::deserialize()
+    {
+        std::ifstream file(_dataSourcePath);
+        if (!file.is_open())
+        {
+            criticalLog("Cannot open scene file '{}'; the scene was not loaded."_f
+                        << _dataSourcePath.generic_string());
+            return;
+        }
+        auto stream = RResourceStream<RJsonResourceStream>(nlohmann::json::parse(file));
+        deserialize(stream);
+    }
+
     std::filesystem::path Scene::getCacheDir() const
     {
         return "scenes";
@@ -545,6 +558,21 @@ namespace NX
     void Scene::requestPlayState(PlayState newState)
     {
         _playState = newState;
+
+        if (_playState == PlayState::Stop)
+        {
+            deserialize();
+        }
+    }
+
+    const std::filesystem::path& Scene::getDataSourcePath() const noexcept
+    {
+        return _dataSourcePath;
+    }
+
+    void Scene::setDataSourcePath(const std::filesystem::path& sourcePath)
+    {
+        _dataSourcePath = sourcePath;
     }
 
     Scene::~Scene()

@@ -22,6 +22,7 @@
 #include "RawBackend/Graphics/ModifiedValue.h"
 
 #include <JustReflectMe/Adapter.h>
+#include <filesystem>
 #include <unordered_set>
 #include <vector>
 
@@ -39,8 +40,7 @@ namespace NX
         public Core::IntrusiveRefCounter<Scene>
     {
         R_FRIEND(Scene);
-        // Only the manager decides which scene is current, so only it activates scenes.
-        friend class SceneManager;
+        INTRUSIVE_PTR_ADAPTERS(Scene);
 
     public:
         using ObjectContainerT = std::vector<SceneObject::Ptr>;
@@ -103,12 +103,16 @@ namespace NX
 
         [[nodiscard]] nlohmann::json serialize() const;
         void deserialize(RResourceStream<RJsonResourceStream>& data);
+        void deserialize();
         [[nodiscard]] std::filesystem::path getCacheDir() const override;
         [[nodiscard]] Core::StringAtom getCacheHash() const override;
         [[nodiscard]] spdlog::logger* getLogger() const override;
 
         [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
         void requestPlayState(PlayState newState);
+
+        [[nodiscard]] const std::filesystem::path& getDataSourcePath() const noexcept;
+        void setDataSourcePath(const std::filesystem::path& sourcePath);
 
     private:
         // Makes this the scene rendered by `world` (may be null, e.g. in tests) and restores its
@@ -140,6 +144,8 @@ namespace NX
         std::unordered_set<RawBackend::GL::ModifiedValue> _drawModifiers;
 
     private:
+        std::filesystem::path _dataSourcePath;
+
         // Holds a BaseCamera; the base type keeps Camera.h out of this header.
         Core::WeakPtr<BaseComponent> _mainCamera;
 
@@ -153,6 +159,9 @@ namespace NX
         World* _world = nullptr;
 
         PlayState _playState = PlayState::Stop;
+
+        // Only the manager decides which scene is current, so only it activates scenes.
+        friend class SceneManager;
     };
 
     template<IsComponent T>

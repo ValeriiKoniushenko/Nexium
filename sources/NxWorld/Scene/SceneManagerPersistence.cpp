@@ -48,10 +48,10 @@ namespace NX
         {
             try
             {
-                std::ifstream file(path);
-                auto stream = RResourceStream<RJsonResourceStream>(nlohmann::json::parse(file));
-                auto scene = Core::IntrusivePtr<Scene>(new Scene());
-                scene->deserialize(stream);
+                auto scene = Scene::Create();
+                scene->setDataSourcePath(path);
+                scene->deserialize();
+
                 const auto name = scene->getSceneName();
                 if (name.isEmpty())
                 {
