@@ -156,7 +156,7 @@ namespace NX
     };
 
     template<IsComponent T>
-    typename T::Ptr Scene::gerFirstOf()
+    T::Ptr Scene::gerFirstOf()
     {
         for (auto&& obj : _sceneObjects)
         {
@@ -170,4 +170,5 @@ namespace NX
     }
 
 } // namespace NX
+
 #include "Scene.generated.h"
