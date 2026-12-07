@@ -13,6 +13,7 @@
 #include "NxWorld/Framework/Input/InputController.h"
 #include "Platform/Input/InputDevices/Keyboard.h"
 
+#include <chrono>
 #include <cmath>
 
 using namespace Core;
@@ -110,11 +111,12 @@ void Player::onTick(float delta)
         }
     }
 
-    static auto lastMoveTime = clock();
-    const auto currentTime = clock();
-    if (lastMoveTime - currentTime >= 1)
+    static auto lastMoveTime = std::chrono::high_resolution_clock::now();
+    const auto currentTime = std::chrono::high_resolution_clock::now();
+    using namespace std::chrono_literals;
+    if (currentTime - lastMoveTime >= 1ms)
     {
-        moveRight(sinf(static_cast<float>(currentTime)));
+        moveRight(0.5f);
         lastMoveTime = currentTime;
     }
 }
