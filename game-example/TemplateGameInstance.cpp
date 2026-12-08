@@ -27,14 +27,4 @@ void TemplateGameInstance::onInitializeReadCache()
     {
         return;
     }
-
-    const auto hasPlayer = std::ranges::any_of(scene->getObjects(), [](const auto& object)
-                                               { return dynamic_cast<Player*>(object.get()); });
-    if (hasPlayer)
-    {
-        return;
-    }
-
-    scene->addObjectToScene(Player::Create());
-    infoLog("Spawned a Player in the current scene");
 }

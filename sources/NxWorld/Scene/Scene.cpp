@@ -707,6 +707,18 @@ namespace NX
 
         _drawModifiers.emplace(RawBackend::GL::ModifiedValue::DepthTest);
 
+        for (auto&& object : _sceneObjects)
+        {
+            if (auto* s = object->tryCastTo<BaseSpectator>())
+            {
+                spectator = s;
+                traceLog(
+                    "Spectator '{}' was found and set in the scene: '{}'. All other spectators are ignored."_f
+                    << s->getComponentName() << _sceneName);
+                break;
+            }
+        }
+
         NX_LATENCY_POINT("Scene initialization finished");
     }
 
@@ -727,6 +739,14 @@ namespace NX
 
     void Scene::tick(float timeDelta)
     {
+        if (spectator)
+        {
+            if (auto s = spectator.tryLoad())
+            {
+                s->tick(timeDelta);
+            }
+        }
+
         if (getCurrentPlayState() != PlayState::Play)
         {
             return;

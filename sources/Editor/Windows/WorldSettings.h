@@ -44,6 +44,9 @@ namespace NX
         Gui::Button* _showCameraButton = nullptr;
         Gui::Button* _resetCameraButton = nullptr;
 
+        Gui::TextInput* _spectatorInputField = nullptr;
+        Gui::Button* _showSpectatorButton = nullptr;
+
         // Lightning
         Gui::VerticalLayout _lightningLayout;
         Gui::Color3Input* _color3Input = nullptr;

@@ -19,6 +19,7 @@
 #include "NxWorld/Assets/SkyboxAsset.h"
 #include "NxWorld/Scene/SceneObjects/Grid/Grid.h"
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
+#include "NxWorld/Scene/SceneObjects/Spectator/Spectator.h"
 #include "RawBackend/Graphics/ModifiedValue.h"
 
 #include <JustReflectMe/Adapter.h>
@@ -130,6 +131,8 @@ namespace NX
 
         NXFFace nxFace;
         bool _isFaceRequested = false;
+
+        Core::WeakPtr<BaseSpectator> spectator;
 
         Core::Delegate<void(SceneObject*)>::Ptr onObjectAdded
             = Core::Delegate<void(SceneObject*)>::Create();

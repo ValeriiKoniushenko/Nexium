@@ -23,6 +23,8 @@
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
+#include "NxWorld/Scene/Scene.h"
+#include "NxWorld/Scene/SceneManager.h"
 #include "Scenes/SceneTreeWindow.h"
 
 using namespace NX;
@@ -116,6 +118,37 @@ namespace NX
             _resetCameraButton->setWidth(30.f);
             _subscriptionPool << _resetCameraButton->onClick->subscribeAndGetID([]()
                                                                                 { ResetCamera(); });
+        }
+        {
+            auto* h = _globalLayout.addChildComponent<Gui::LabelRow<Gui::HorizontalLayout>>();
+            h->label->setText("Spectator");
+            h->label->setWidth(defaultWidth);
+
+            _spectatorInputField = h->input->addChildComponent<Gui::TextInput>();
+            _spectatorInputField->setReadOnly(true);
+            _spectatorInputField->setFlex(Gui::Flex::FlexWidth);
+
+            _showSpectatorButton = h->input->addChildComponent<Gui::Button>(ICON_FA_EYE);
+            _showSpectatorButton->setWidth(30.f);
+            _subscriptionPool << _showSpectatorButton->onClick->subscribeAndGetID(
+                []()
+                {
+                    auto* scene = GetSceneManager()->getCurrentScene();
+                    if (!scene)
+                    {
+                        return;
+                    }
+                    if (auto* sceneTree = GetEditor()->getWindow<SceneTreeWindowEWC>())
+                    {
+                        if (scene->spectator)
+                        {
+                            if (auto spectator = scene->spectator.tryLoad())
+                            {
+                                sceneTree->highlightSpecificObject(spectator.get());
+                            }
+                        }
+                    }
+                });
         }
 
         // ===================== LIGHTNING =========================
@@ -237,6 +270,9 @@ namespace NX
         _showCameraButton = nullptr;
         _resetCameraButton = nullptr;
 
+        _spectatorInputField = nullptr;
+        _showSpectatorButton = nullptr;
+
         _lightningLayout.removeAllChildren();
         _color3Input = nullptr;
         _ambientStrength = nullptr;
@@ -269,6 +305,27 @@ namespace NX
                 str = GetWorld()->currentCamera->getComponentName().c_str();
             }
             _cameraInputField->setInputtedData(std::move(str));
+        }
+
+        if (_showSpectatorButton)
+        {
+            _showSpectatorButton->disableWidget(!GetSceneManager()->getCurrentScene()->spectator);
+        }
+
+        if (_spectatorInputField)
+        {
+            std::string str = "";
+            if (GetSceneManager()->getCurrentScene())
+            {
+                if (GetSceneManager()->getCurrentScene()->spectator)
+                {
+                    if (auto spectator = GetSceneManager()->getCurrentScene()->spectator.tryLoad())
+                    {
+                        str = spectator->getComponentName().c_str();
+                    }
+                }
+            }
+            _spectatorInputField->setInputtedData(std::move(str));
         }
 
         if (Gui::CollapsingHeader("Global", ImGuiTreeNodeFlags_DefaultOpen))
