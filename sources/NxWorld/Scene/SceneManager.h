@@ -119,15 +119,15 @@ namespace NX
         bool writeSceneFile(const Scene& scene, CacheWriteMode mode = CacheWriteMode::Automatic);
         void clearSceneFile(const Scene& scene);
 
-        std::vector<Core::IntrusivePtr<Scene>> _scenes{};
+        std::vector<Core::IntrusivePtr<Scene>> _scenes;
         // Scenes whose file was loaded or written by this manager. Only they may replace or
         // delete their file, so a scene file that failed to import is never touched implicitly.
-        std::unordered_set<const Scene*> _scenesOwningFile{};
-        std::vector<std::filesystem::path> _skippedSceneFiles{};
-        std::vector<Scene*> _openScenes{};
+        std::unordered_set<const Scene*> _scenesOwningFile;
+        std::vector<std::filesystem::path> _skippedSceneFiles;
+        std::vector<Scene*> _openScenes;
         World* _world = nullptr;
         Scene* _currentScene = nullptr;
-        std::vector<PendingChange> _pendingChanges{};
+        std::vector<PendingChange> _pendingChanges;
         bool _importFailed = false;
         bool _isTickingScene = false;
     };

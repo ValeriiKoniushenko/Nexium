@@ -615,7 +615,7 @@ namespace NX
         _world->currentCamera = nullptr;
         if (auto camera = _mainCamera.tryLoad(); camera && containsComponent(camera.get()))
         {
-            _world->currentCamera = static_cast<BaseCamera*>(camera.get());
+            _world->currentCamera = dynamic_cast<BaseCamera*>(camera.get());
             return;
         }
         _mainCamera.reset();
