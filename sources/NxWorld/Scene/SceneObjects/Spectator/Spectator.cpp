@@ -135,7 +135,7 @@ namespace NX
             moveUp(drag.y * mlt);
         }
 
-        if (!gGameInstance->isApplicationViewportFocused())
+        if (!gGameInstance->isApplicationViewportHovered())
         {
             return;
         }
@@ -243,7 +243,7 @@ namespace NX
             yawAndPitch(input->getValue<glm::vec2>("PointerDelta"_atom) * mouseSensitivity);
         }
 
-        if (!gGameInstance->isApplicationViewportFocused())
+        if (!gGameInstance->isApplicationViewportHovered())
         {
             return;
         }

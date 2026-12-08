@@ -524,11 +524,26 @@ namespace NX
 
     void Scene::deserialize()
     {
-        std::ifstream file(_dataSourcePath);
+        const std::filesystem::path scenePath = getDataSourcePath();
+        std::error_code error;
+        const std::filesystem::path absoluteScenePath = std::filesystem::absolute(scenePath, error);
+        const std::string displayPath = (error ? scenePath : absoluteScenePath).generic_string();
+
+        if (!std::filesystem::is_regular_file(scenePath, error))
+        {
+            criticalLogAndAssert(
+                "Failed to load scene '{}': scene file '{}' does not exist or is not a regular file ({})."_f
+                << _sceneName.toStdString() << displayPath
+                << (error ? error.message() : std::string("no such file")));
+            return;
+        }
+
+        std::ifstream file(scenePath);
         if (!file.is_open())
         {
-            criticalLogAndAssert("Cannot open scene file '{}'; the scene was not loaded."_f
-                                 << _dataSourcePath.generic_string());
+            criticalLogAndAssert(
+                "Failed to load scene '{}': scene file '{}' exists but could not be opened for reading."_f
+                << _sceneName.toStdString() << displayPath);
             return;
         }
         auto stream = RResourceStream<RJsonResourceStream>(nlohmann::json::parse(file));
@@ -567,16 +582,12 @@ namespace NX
 
     std::filesystem::path Scene::getDataSourcePath() const
     {
-        return _dataSourcePath / _sceneName.toStdString();
+        return _dataSourcePath;
     }
 
     void Scene::setDataSourcePath(const std::filesystem::path& sourcePath)
     {
         _dataSourcePath = sourcePath;
-        if (sourcePath.has_filename())
-        {
-            _dataSourcePath.remove_filename();
-        }
     }
 
     Scene::~Scene()
