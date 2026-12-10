@@ -26,6 +26,10 @@ namespace NX
 
     public:
         explicit GameViewportEWC(const StringAtom& name = ""_atom);
+        GameViewportEWC(const GameViewportEWC&) = delete;
+        GameViewportEWC(GameViewportEWC&&) = delete;
+        GameViewportEWC& operator=(const GameViewportEWC&) = delete;
+        GameViewportEWC& operator=(GameViewportEWC&&) = delete;
         ~GameViewportEWC() override;
 
         [[nodiscard]] const char* getIcon() override;

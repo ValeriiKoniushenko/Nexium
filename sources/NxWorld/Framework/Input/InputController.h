@@ -48,6 +48,12 @@ namespace NX
         ECS_DECL(InputController, NX::BaseComponent);
 
     public:
+        // ECS clone() copies the controller. A move would also carry the initialized state of a
+        // controller registered with the input system, so moving is not allowed.
+        InputController(const InputController&) = default;
+        InputController(InputController&&) = delete;
+        InputController& operator=(const InputController&) = default;
+        InputController& operator=(InputController&&) = delete;
         ~InputController() override;
 
         using ActionCallback = std::function<void()>;

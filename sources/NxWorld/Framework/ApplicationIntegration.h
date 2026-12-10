@@ -20,6 +20,11 @@ namespace NX
     class ApplicationIntegration
     {
     public:
+        ApplicationIntegration() = default;
+        ApplicationIntegration(const ApplicationIntegration&) = delete;
+        ApplicationIntegration(ApplicationIntegration&&) = delete;
+        ApplicationIntegration& operator=(const ApplicationIntegration&) = delete;
+        ApplicationIntegration& operator=(ApplicationIntegration&&) = delete;
         virtual ~ApplicationIntegration() = default;
 
         // Will be called before full ECS type registration

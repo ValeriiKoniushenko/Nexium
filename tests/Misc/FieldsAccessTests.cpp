@@ -21,6 +21,10 @@ public:
     };
 
 public:
+    IEditorFieldsFetcher(const IEditorFieldsFetcher&) = delete;
+    IEditorFieldsFetcher(IEditorFieldsFetcher&&) = delete;
+    IEditorFieldsFetcher& operator=(const IEditorFieldsFetcher&) = delete;
+    IEditorFieldsFetcher& operator=(IEditorFieldsFetcher&&) = delete;
     virtual ~IEditorFieldsFetcher() = default;
 
 protected:

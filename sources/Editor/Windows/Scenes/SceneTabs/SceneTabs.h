@@ -23,6 +23,10 @@ namespace NX
     {
     public:
         SceneTabs();
+        SceneTabs(const SceneTabs&) = delete;
+        SceneTabs(SceneTabs&&) = delete;
+        SceneTabs& operator=(const SceneTabs&) = delete;
+        SceneTabs& operator=(SceneTabs&&) = delete;
         ~SceneTabs();
 
         void initialize(SceneManager& scenes);
