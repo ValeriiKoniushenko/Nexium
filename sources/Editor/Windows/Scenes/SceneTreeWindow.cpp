@@ -65,7 +65,7 @@ namespace NX
         NX_LATENCY_POINT("Scene tree initialization - start");
         BaseFloatEWC::onInitialize();
         setScene(gGameInstance->scenes.getCurrentScene());
-        _subscriptionPool << GetSceneManager()->onCurrentSceneChanged->subscribeAndGetID(
+        _subscriptionPool << GetSceneManager()->onSceneChanged->subscribeAndGetID(
             [this](Scene* scene)
             {
                 selectedObject = nullptr;

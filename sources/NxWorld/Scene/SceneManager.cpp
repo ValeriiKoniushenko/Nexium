@@ -76,7 +76,6 @@ namespace NX
         }
         _currentScene = current;
         _currentScene->activate(_world);
-        onCurrentSceneChanged->trigger(_currentScene);
         for (auto* scene : previouslyOpened)
         {
             if (!isSceneOpen(scene))
@@ -221,7 +220,6 @@ namespace NX
                 _currentScene->deactivate();
                 _currentScene = scene;
                 _currentScene->activate(_world);
-                onCurrentSceneChanged->trigger(_currentScene);
             }
             return true;
         }
@@ -337,7 +335,7 @@ namespace NX
         {
             return;
         }
-        // Changes requested while applying (e.g. from onCurrentSceneChanged) wait for the next
+        // Changes requested while applying (e.g. from onSceneChanged) wait for the next
         // call.
         const auto changes = std::exchange(_pendingChanges, {});
         for (const auto& change : changes)

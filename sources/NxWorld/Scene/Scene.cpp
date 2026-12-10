@@ -489,6 +489,11 @@ namespace NX
         {
             object->onSceneActivated();
         }
+
+        if (GetSceneManager())
+        {
+            GetSceneManager()->onSceneChanged->trigger(this);
+        }
     }
 
     void Scene::restoreWorldCamera()
@@ -527,6 +532,11 @@ namespace NX
         {
             object->onSceneDeactivated();
             object->deinitialize();
+        }
+
+        if (GetSceneManager())
+        {
+            GetSceneManager()->onSceneChanged->trigger(this);
         }
     }
 

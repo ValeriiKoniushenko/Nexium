@@ -612,6 +612,9 @@ namespace NX
         _inputController->addAction("Select object"_atom,
                                     { InputBinding::MouseButton(Mouse::Key::Left).onPressed() },
                                     [this] { handleMouseClick(); });
+
+        _subscriptionPool << GetSceneManager()->onSceneChanged->subscribeAndGetID(
+            [this](Scene*) { GetObjectSelectorManager()->deselectAllAndClear(); });
     }
 
     void GameEditor::drawGizmo()

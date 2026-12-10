@@ -93,7 +93,7 @@ namespace NX
         [[nodiscard]] Scene* getScene(const Core::StringAtom& sceneName) const;
 
         // Fired after the current scene changes, before the previous scene is destroyed.
-        Delegate<void(Scene*)>::Ptr onCurrentSceneChanged = Delegate<void(Scene*)>::Create();
+        Delegate<void(Scene*)>::Ptr onSceneChanged = Delegate<void(Scene*)>::Create();
 
         [[nodiscard]] spdlog::logger* getLogger() const override;
 
@@ -119,15 +119,17 @@ namespace NX
         bool writeSceneFile(const Scene& scene, CacheWriteMode mode = CacheWriteMode::Automatic);
         void clearSceneFile(const Scene& scene);
 
+    private:
         std::vector<Core::IntrusivePtr<Scene>> _scenes;
         // Scenes whose file was loaded or written by this manager. Only they may replace or
         // delete their file, so a scene file that failed to import is never touched implicitly.
         std::unordered_set<const Scene*> _scenesOwningFile;
         std::vector<std::filesystem::path> _skippedSceneFiles;
         std::vector<Scene*> _openScenes;
+        std::vector<PendingChange> _pendingChanges;
+
         World* _world = nullptr;
         Scene* _currentScene = nullptr;
-        std::vector<PendingChange> _pendingChanges;
         bool _importFailed = false;
         bool _isTickingScene = false;
     };
