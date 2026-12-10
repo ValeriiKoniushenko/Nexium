@@ -51,7 +51,8 @@ Foundation's separate private logging target is disabled.
 |`Nexium::Runtime::Base` |Runtime |World through WHOLE_ARCHIVE.
 |`Nexium::Runtime::GameUtils` |FPSCounter |None.
 |`Nexium::Editor::GuiComponents` |Widgets and layouts |Foundation, Fundamental ECS and ResourceManagement, Platform Input, Subsystem AssetsManager, Core::ImGui, Utils::Core, Utils::Utils.
-|`Nexium::Editor::Base` |EditorIntegration, GameEditor, windows, gizmos, picking, toasts, tools |Runtime, Editor GuiComponents, World, World Animation, Foundation, Fundamental Assets/ECS/ResourceManagement, Subsystem AssetsManager/Graphics, RawBackend Graphics, Core::ImGui, imguizmo::imguizmo, Utils::Core, Utils::Utils, glm, JustReflectMe::Adapter.
+|`Nexium::Editor::Gizmo` |SceneGizmo (ImGuizmo transform manipulator) |Core::ImGui, imguizmo::imguizmo, glm; World is private.
+|`Nexium::Editor::Base` |EditorIntegration, GameEditor, windows, picking, toasts, tools |Runtime, Editor GuiComponents and Gizmo, World, World Animation, Foundation, Fundamental Assets/ECS/ResourceManagement, Subsystem AssetsManager/Graphics, RawBackend Graphics, Core::ImGui, Utils::Core, Utils::Utils, glm, JustReflectMe::Adapter.
 |===
 
 Every target links only the targets whose headers its own sources include; there are no

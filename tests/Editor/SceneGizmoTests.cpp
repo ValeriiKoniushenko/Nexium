@@ -7,8 +7,8 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
-#include "Editor/ImGuizmoIntegration.h"
-#include "Editor/SceneGizmo.h"
+#include "Editor/Gizmo/ImGuizmoIntegration.h"
+#include "Editor/Gizmo/SceneGizmo.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h"
 #include "glm/gtc/matrix_transform.hpp"
@@ -77,8 +77,10 @@ namespace
             ImGui::SetNextWindowSize(io.DisplaySize);
             ImGui::Begin("Viewport", nullptr, ImGuiWindowFlags_NoDecoration);
             ImGui::Dummy(io.DisplaySize);
-            gizmo.draw(rectangle, camera, glm::vec2(0.f), io.DisplaySize);
+            auto* drawList = ImGui::GetWindowDrawList();
             ImGui::End();
+            // The editor draws the gizmo after the viewport window has ended.
+            gizmo.draw(rectangle, camera, *drawList, glm::vec2(0.f), io.DisplaySize);
             ImGui::EndFrame();
         }
 

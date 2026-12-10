@@ -11,15 +11,16 @@
 
 #include "Core/IntrusivePtr.h"
 #include "Editor/EditorIntegration.h"
+#include "Editor/Gizmo/ImGuizmoIntegration.h"
 #include "Editor/IconsFontAwesome.h"
 #include "Editor/Windows/GameViewport.h"
 #include "Editor/Windows/RootDockWindow.h"
 #include "Foundation/Configs.h"
 #include "ImGui/backends/imgui_impl_glfw.h"
 #include "ImGui/backends/imgui_impl_opengl3.h"
-#include "ImGuizmoIntegration.h"
 #include "NxFundamental/ECS/BaseComponent.h"
 #include "NxFundamental/ITagHolder.h"
+#include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/Input/InputActionTypes.h"
 #include "NxWorld/Framework/Input/InputController.h"
 #include "NxWorld/Framework/InputSystem.h"
@@ -164,6 +165,7 @@ namespace NX
             {
                 wnd->tick(delta);
             }
+            drawGizmo();
             notifications.tick(delta);
 
             ImGui::Render();
@@ -612,10 +614,63 @@ namespace NX
                                     [this] { handleMouseClick(); });
     }
 
+    void GameEditor::drawGizmo()
+    {
+        _gizmoBlocksPicking = false;
+
+        const auto* viewport = getWindow<GameViewportEWC>();
+        if (!viewport)
+        {
+            return;
+        }
+        // The viewport window has already ended; ImGuizmo finds it by the draw list's owner.
+        auto* drawList = viewport->getCanvasDrawList();
+        if (!drawList)
+        {
+            return;
+        }
+
+        const glm::vec2 renderSize
+            = { static_cast<float>(sceneRenderTarget.getRenderSize().width),
+                static_cast<float>(sceneRenderTarget.getRenderSize().height) };
+        auto* camera = GetWorld()->currentCamera;
+        const auto& selected = GetObjectSelectorManager()->getSelectedObjects();
+        if (selected.size() != 1 || !camera || renderSize.x <= 0.f || renderSize.y <= 0.f)
+        {
+            return;
+        }
+
+        auto* object = dynamic_cast<SceneObject*>(selected.begin()->second.get());
+        if (!object || object == camera || !object->isEnabled())
+        {
+            return;
+        }
+
+        // TODO: Slow, optimize it
+        bool containCameraOwner = false;
+        object->forEach(
+            [&containCameraOwner, camera](const BaseComponent* c)
+            {
+                if (c == camera)
+                {
+                    containCameraOwner = true;
+                    return false;
+                }
+                return true;
+            });
+        if (containCameraOwner)
+        {
+            return;
+        }
+
+        _gizmo.draw(*object, *camera, *drawList, viewport->getCanvasPosition(), renderSize);
+        _gizmoBlocksPicking = _gizmo.blocksPicking();
+    }
+
     void GameEditor::handleMouseClick()
     {
         const auto* viewport = getWindow<GameViewportEWC>();
-        if (!viewport || !viewport->isHovered() || viewport->blocksPicking())
+        if (!viewport || !viewport->isHovered() || _gizmoBlocksPicking)
         {
             return;
         }

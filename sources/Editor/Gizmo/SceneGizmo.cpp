@@ -78,8 +78,8 @@ namespace NX
         return true;
     }
 
-    void SceneGizmo::draw(SceneObject& object, BaseCamera& camera, glm::vec2 position,
-                          glm::vec2 size)
+    void SceneGizmo::draw(SceneObject& object, BaseCamera& camera, ImDrawList& drawList,
+                          glm::vec2 position, glm::vec2 size)
     {
         const bool wasUsing = ImGuizmo::IsUsing();
         glm::mat4 parent(1.f);
@@ -112,7 +112,7 @@ namespace NX
             = rectangle ? ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y | ImGuizmo::ROTATE_Z
                         : ImGuizmo::TRANSLATE | ImGuizmo::ROTATE;
 
-        ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
+        ImGuizmo::SetDrawlist(&drawList);
         ImGuizmo::SetRect(position.x, position.y, size.x, size.y);
         ImGuizmo::SetOrthographic(camera.getType() == CameraType::Orthographic);
         ImGuizmo::SetGizmoSizeClipSpace(0.15f);

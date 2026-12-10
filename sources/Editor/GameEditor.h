@@ -13,6 +13,7 @@
 
 #include "Core/BaseAssert.h"
 #include "Core/IntrusivePtr.h"
+#include "Editor/Gizmo/SceneGizmo.h"
 #include "Foundation/BaseLog.h"
 #include "NxWorld/Framework/Input/InputController.h"
 #include "ObjectPicker.h"
@@ -153,6 +154,8 @@ namespace NX
 
     private:
         void handleMouseClick();
+        /// Draw the transform gizmo of the single selected object over the game viewport canvas.
+        void drawGizmo();
         void responseOnPick(NX::Transformable* object);
 
     protected:
@@ -160,6 +163,8 @@ namespace NX
         DelegateSubscriberPoolGuard _subscriptionPool;
         std::vector<BaseEWC::Ptr> _windows;
         std::set<StringAtom> _windowTypes;
+        SceneGizmo _gizmo;
+        bool _gizmoBlocksPicking = false;
         bool _isInitImGui = false;
         bool _isEnabled = true;
     };

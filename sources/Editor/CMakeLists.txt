@@ -18,14 +18,16 @@ nexium_configure_target(${MODULE_PRIVATE_TARGET})
 # ======================= Editor =======================
 
 add_subdirectory(GuiComponents) # Nexium::Editor::GuiComponents
+add_subdirectory(Gizmo) # Nexium::Editor::Gizmo
 
 file(GLOB_RECURSE EDITOR_SOURCES CONFIGURE_DEPENDS "*.cpp")
 file(GLOB_RECURSE EDITOR_HEADERS CONFIGURE_DEPENDS "*.h")
 list(FILTER EDITOR_SOURCES EXCLUDE REGEX "^${CMAKE_CURRENT_SOURCE_DIR}/GuiComponents/")
 list(FILTER EDITOR_HEADERS EXCLUDE REGEX "^${CMAKE_CURRENT_SOURCE_DIR}/GuiComponents/")
+list(FILTER EDITOR_SOURCES EXCLUDE REGEX "^${CMAKE_CURRENT_SOURCE_DIR}/Gizmo/")
+list(FILTER EDITOR_HEADERS EXCLUDE REGEX "^${CMAKE_CURRENT_SOURCE_DIR}/Gizmo/")
 list(REMOVE_ITEM EDITOR_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/PrivateModuleInfo.cpp")
 list(REMOVE_ITEM EDITOR_HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/PrivateModuleInfo.h")
-list(REMOVE_ITEM EDITOR_HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/ImGuizmoIntegration.h")
 list(REMOVE_ITEM EDITOR_HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/EditorPCH.h")
 foreach(EDITOR_HEADER IN LISTS EDITOR_HEADERS)
     if(EDITOR_HEADER MATCHES "\\.generated\\.h$")
@@ -56,6 +58,7 @@ target_link_libraries(Nexium_Editor_Base
     PUBLIC
     Core::ImGui
     Nexium::Editor::GuiComponents
+    Nexium::Editor::Gizmo
     Nexium::Foundation::Base
     Nexium::Foundation::Interfaces
     Nexium::Fundamental::Assets
@@ -71,7 +74,6 @@ target_link_libraries(Nexium_Editor_Base
     Nexium::World::Base
     Nexium::World::Animation
     glm
-    imguizmo::imguizmo
     PRIVATE
     Nexium::Fundamental::Base
     Nexium::Fundamental::Utils

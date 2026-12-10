@@ -12,10 +12,11 @@
 #pragma once
 
 #include "BaseWindow.h"
-#include "Editor/SceneGizmo.h"
 #include "Scenes/SceneTabs/SceneTabs.h"
 
 #include <memory>
+
+struct ImDrawList;
 
 namespace NX
 {
@@ -33,9 +34,12 @@ namespace NX
         ~GameViewportEWC() override;
 
         [[nodiscard]] const char* getIcon() override;
-        [[nodiscard]] bool blocksPicking() const noexcept { return _blocksPicking; }
         [[nodiscard]] glm::vec2 getCanvasPosition() const noexcept { return _canvasPosition; }
         [[nodiscard]] FSize2 getCanvasSize() const noexcept { return _canvasSize; }
+        /// The draw list the scene canvas was submitted to in the current ImGui frame.
+        /// @return nullptr when the canvas wasn't drawn this frame (closed, hidden, collapsed or
+        /// not in the editor mode).
+        [[nodiscard]] ImDrawList* getCanvasDrawList() const noexcept;
 
         Delegate<void(FSize2)>::Ptr onCanvasSizeChanged = Delegate<void(FSize2)>::Create();
 
@@ -51,8 +55,8 @@ namespace NX
     private:
         glm::vec2 _canvasPosition{};
         FSize2 _canvasSize;
-        SceneGizmo _gizmo;
-        bool _blocksPicking = false;
+        ImDrawList* _canvasDrawList = nullptr;
+        int _canvasFrame = -1;
         std::unique_ptr<SceneTabs> _sceneTabs;
     };
 } // namespace NX

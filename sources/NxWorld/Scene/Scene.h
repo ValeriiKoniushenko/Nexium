@@ -35,6 +35,7 @@ namespace NX
     class World;
 
     CLASS();
+
     class Scene :
         public Foundation::IDataIO,
         public Foundation::BaseLog,
@@ -63,7 +64,9 @@ namespace NX
 
         void initialize();
         void deinitialize();
+
         [[nodiscard]] bool isInitialized() const noexcept { return _isInitialized; }
+
         [[nodiscard]] bool isActive() const noexcept { return _isActive; }
 
         // Remembers the camera this scene renders with; it is restored whenever the scene

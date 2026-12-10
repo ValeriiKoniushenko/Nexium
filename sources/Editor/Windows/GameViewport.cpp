@@ -12,9 +12,9 @@
 #include "Editor/EditorIntegration.h"
 #include "Editor/IconsFontAwesome.h"
 #include "ImGui/imgui_internal.h"
-#include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
+#include "NxWorld/Scene/Scene.h"
 
 using namespace NX;
 
@@ -59,7 +59,7 @@ namespace NX
     void GameViewportEWC::onClose()
     {
         BaseFloatEWC::onClose();
-        _blocksPicking = false;
+        _canvasDrawList = nullptr;
     }
 
     void GameViewportEWC::onUpdate()
@@ -70,6 +70,11 @@ namespace NX
         {
             ImGui::FocusWindow(ImGui::GetCurrentWindow());
         }
+    }
+
+    ImDrawList* GameViewportEWC::getCanvasDrawList() const noexcept
+    {
+        return _canvasFrame == ImGui::GetFrameCount() ? _canvasDrawList : nullptr;
     }
 
     bool GameViewportEWC::updateCanvasArea()
@@ -92,7 +97,7 @@ namespace NX
 
     void GameViewportEWC::onDraw()
     {
-        _blocksPicking = false;
+        _canvasDrawList = nullptr;
         if (!IsEditorMode())
         {
             return;
@@ -114,42 +119,16 @@ namespace NX
         ImGui::Image(r.getTextureId(), glm::vec2(renderSize.x, renderSize.y), glm::vec2(0.0f, 1.0f),
                      glm::vec2(1.0f, 0.0f));
 
-        const auto& selected = GetObjectSelectorManager()->getSelectedObjects();
-        auto* camera = GetWorld()->currentCamera;
-        if (selected.size() == 1 && camera && renderSize.x > 0.f && renderSize.y > 0.f)
-        {
-            if (auto* object = dynamic_cast<SceneObject*>(selected.begin()->second.get());
-                object && object != camera && object->isEnabled())
-            {
-                // TODO: Slow, optimize it
-                bool containCameraOwner = false;
-                object->forEach(
-                    [&containCameraOwner, camera](const BaseComponent* c)
-                    {
-                        if (c == camera)
-                        {
-                            containCameraOwner = true;
-                            return false;
-                        }
-                        return true;
-                    });
+        _canvasDrawList = ImGui::GetWindowDrawList();
+        _canvasFrame = ImGui::GetFrameCount();
 
-                if (!containCameraOwner)
-                {
-                    _gizmo.draw(*object, *camera, p, renderSize);
-                    _blocksPicking = _gizmo.blocksPicking();
-                }
-            }
-        }
-
-        if (isFocused())
+        if (GetGameScene() && GetGameScene()->getCurrentPlayState() == Scene::PlayState::Play)
         {
-            ImDrawList* drawList = ImGui::GetWindowDrawList();
-            drawList->AddRect(p, glm::vec2(p.x + renderSize.x, p.y + renderSize.y),
-                              IM_COL32(255, 255, 0, 255), // Yellow
-                              0.0f,                       // Rounding
-                              0,                          // Flags
-                              2.0f                        // Border thickness
+            _canvasDrawList->AddRect(p, glm::vec2(p.x + renderSize.x, p.y + renderSize.y),
+                                     IM_COL32(255, 255, 0, 255), // Yellow
+                                     0.0f,                       // Rounding
+                                     0,                          // Flags
+                                     2.0f                        // Border thickness
             );
         }
     }
