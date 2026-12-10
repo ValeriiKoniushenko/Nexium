@@ -46,13 +46,6 @@ namespace NX
     public:
         using ObjectContainerT = std::vector<SceneObject::Ptr>;
 
-        struct StreamData
-        {
-            StreamData() = delete;
-
-            static constexpr const char* sceneObjects = "sceneObjects";
-        };
-
         ENUM_CLASS();
         enum class PlayState
         {
@@ -87,12 +80,19 @@ namespace NX
         [[nodiscard]] const Core::StringAtom& getSceneName() const noexcept;
 
         [[nodiscard]] const ObjectContainerT& getObjects() const noexcept { return _sceneObjects; }
+
+        /// @brief Get the objects mutable container.
+        /// @return The mutable container of objects.
+        /// @warning Don't use this method to add or remove objects from the scene. Use the
+        /// add*ObjectToScene or delete*FromScene methods instead.
         [[nodiscard]] ObjectContainerT& getObjects() noexcept { return _sceneObjects; }
+
+        void setObjectsFromOtherScene(const Scene& otherScene);
 
         template<IsComponent T>
         [[nodiscard]] T::Ptr gerFirstOf();
 
-        void addUniqueObjectToScene(SceneObject::Ptr object);
+        void tryAddUniqueObjectByName(SceneObject::Ptr object);
         void addObjectToScene(SceneObject::Ptr object);
         void addBlueprintObjectToScene(const Core::WeakData<ECSAsset>& asset,
                                        const Core::StringAtom& name);
@@ -115,11 +115,12 @@ namespace NX
         [[nodiscard]] std::filesystem::path getDataSourcePath() const;
         void setDataSourcePath(const std::filesystem::path& sourcePath);
 
-    private:
         // Makes this the scene rendered by `world` (may be null, e.g. in tests) and restores its
         // main camera there. Deactivation stores the camera in use and clears it from the world.
         void activate(World* world);
         void deactivate();
+
+    private:
         void restoreWorldCamera();
         void internal_addObjectToScene(SceneObject* object);
         void selectCameraFrom(SceneObject& object);

@@ -13,7 +13,7 @@ target_compile_definitions(${MODULE_PRIVATE_TARGET} PRIVATE PRIVATE_MODULE_NAME=
 
 # ============== Sub-libraries ===============
 
-add_subdirectory(Animations)  # Nexium::World::Animation
+add_subdirectory(Animations) # Nexium::World::Animation
 
 # ======================= World =======================
 
@@ -42,6 +42,7 @@ target_sources(Nexium_World_Base PRIVATE
     Scene/SceneObjects/Rectangle/Rectangle.cpp
     Scene/SceneObjects/Rectangle/RectangleAnimated.cpp
     Scene/Scene.cpp
+    Scene/SceneSerealizer.cpp
     Scene/SceneObjects/SceneObject.cpp
     Scene/SceneObjects/Spectator/Spectator.cpp
     Scene/SceneManager.cpp
@@ -82,6 +83,7 @@ nexium_add_public_headers(Nexium_World_Base
     NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h
     NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.generated.h
     NxWorld/Scene/Scene.h
+    NxWorld/Scene/SceneSerealizer.h
     NxWorld/Scene/Scene.generated.h
     NxWorld/Scene/SceneObjects/SceneObject.h
     NxWorld/Scene/SceneObjects/SceneObject.generated.h
@@ -129,7 +131,7 @@ if(NEXIUM_ENABLE_3D_MODULE)
         NxWorld/Entities/Mesh/StaticMeshBundle.h
         NxWorld/Entities/Mesh/StaticMeshBundle.generated.h
     )
-    add_subdirectory(Entities/Mesh/AssimpMisc)  # Nexium::World::AssimpMisc
+    add_subdirectory(Entities/Mesh/AssimpMisc) # Nexium::World::AssimpMisc
     target_link_libraries(Nexium_World_Base
         PUBLIC assimp::assimp
         PRIVATE

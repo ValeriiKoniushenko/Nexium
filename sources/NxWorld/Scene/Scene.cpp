@@ -14,6 +14,7 @@
 #include "NxWorld/Entities/Actor.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
+#include "NxWorld/Scene/SceneSerealizer.h"
 #include "RawBackend/Graphics/ModifiedValue.h"
 #include "RawBackend/Graphics/ScopedCapability.h"
 #ifdef NEXIUM_ENABLE_3D_MODULE
@@ -30,26 +31,6 @@ namespace
 {
     using ObjectContainerT = NX::Scene::ObjectContainerT;
     using SceneObject = NX::SceneObject;
-
-    void validateSceneComponent(const nlohmann::json& data)
-    {
-        const auto type = Core::StringAtom::Intern(data.at("_type").get<Core::StringAtom>());
-        if (!NX::GetGlobalComponentFactory().containsSuchType(type))
-        {
-            throw std::runtime_error("Unregistered scene component type: " + type.toStdString());
-        }
-        if (data.contains("_children") && !data["_children"].is_null())
-        {
-            if (!data["_children"].is_array())
-            {
-                throw std::runtime_error("Scene component children must be an array.");
-            }
-            for (const auto& child : data["_children"])
-            {
-                validateSceneComponent(child);
-            }
-        }
-    }
 
     // Returns true if `name` exists among objects' component names.
     bool nameExists(const ObjectContainerT& objects, const Core::StringAtom& name)
@@ -250,7 +231,13 @@ namespace NX
         }
     }
 
-    void Scene::addUniqueObjectToScene(SceneObject::Ptr object)
+    void Scene::setObjectsFromOtherScene(const Scene& otherScene)
+    {
+        _sceneObjects = otherScene.getObjects();
+        _uniqueCounterName = otherScene._uniqueCounterName;
+    }
+
+    void Scene::tryAddUniqueObjectByName(SceneObject::Ptr object)
     {
         for (auto&& obj : _sceneObjects)
         {
@@ -401,18 +388,9 @@ namespace NX
     nlohmann::json Scene::serialize() const
     {
         NX_LATENCY_POINT("Scene serialization started");
-        auto json = R<Scene>::Serialize(*this).getData();
-        json["formatVersion"] = 1;
-        json[StreamData::sceneObjects] = nlohmann::json::array();
-        for (const auto& obj : _sceneObjects)
-        {
-            nlohmann::json state = obj->getSceneState();
-            if (!obj->hasReferencedAsset())
-            {
-                state["componentData"] = obj->serialize();
-            }
-            json[StreamData::sceneObjects].push_back(std::move(state));
-        }
+
+        SceneSerealizer serealizer(const_cast<Scene&>(*this));
+        auto json = serealizer.serialize();
         NX_LATENCY_POINT("Scene serialization finished");
         return json;
     }
@@ -420,105 +398,8 @@ namespace NX
     void Scene::deserialize(RResourceStream<RJsonResourceStream>& data)
     {
         NX_LATENCY_POINT("Scene deserialization started");
-        const auto& json = data.getData();
-        const auto version = json.value("formatVersion", nlohmann::json(0));
-        if (!version.is_number_integer() || version < 0 || version > 1)
-        {
-            throw std::runtime_error("Unsupported scene format version: " + version.dump());
-        }
-        if (!json.contains(StreamData::sceneObjects) || !json[StreamData::sceneObjects].is_array())
-        {
-            throw std::runtime_error("Scene must contain a sceneObjects array.");
-        }
-
-        // Validate and reconstruct before replacing the authored scene.
-        Scene replacement;
-        R<Scene>::Deserialize(data, replacement);
-        if (replacement._sceneName.isEmpty())
-        {
-            throw std::runtime_error("Scene name must not be empty.");
-        }
-        for (const auto& value : json[StreamData::sceneObjects])
-        {
-            const SceneState state = value.get<SceneState>();
-            BaseComponent::Ptr component;
-            if (!state.referenceAsset.isEmpty())
-            {
-                auto* assets = GetAssetsManager();
-                if (assets)
-                {
-                    component = assets->getUniqueEcsAsset(state.referenceAsset);
-                }
-            }
-            else if (value.contains("componentData"))
-            {
-                const auto& componentJson = value["componentData"];
-                validateSceneComponent(componentJson);
-                const auto type = Core::StringAtom::Intern(state.assetType);
-                if (componentJson.at("_type").get<Core::StringAtom>() != type)
-                {
-                    throw std::runtime_error("Inline scene object type does not match its data.");
-                }
-                component = GetGlobalComponentFactory().create(type);
-                auto stream = RResourceStream<RJsonResourceStream>(componentJson);
-                component->deserialize(stream);
-            }
-
-            auto object = Core::DynamicCast<SceneObject>(component);
-            if (!object || object->getComponentType() != state.assetType)
-            {
-                throw std::runtime_error("Cannot restore scene object '" + state.name
-                                         + "' of type '" + state.assetType.toStdString()
-                                         + "' from asset '" + state.referenceAsset.toStdString()
-                                         + "'.");
-            }
-            const auto name = Core::StringAtom::MakeFrom(state.name);
-            if (name.isEmpty() || nameExists(replacement._sceneObjects, name))
-            {
-                throw std::runtime_error("Empty or duplicate scene object name: " + state.name);
-            }
-            object->setComponentName(name);
-            object->applyTypeSpecificSceneData(state.typeSpecificData);
-            object->setTransformations(state.trans);
-            if (!state.referenceAsset.isEmpty())
-            {
-                object->_setReferencedAsset(state.referenceAsset);
-            }
-            replacement._sceneObjects.push_back(std::move(object));
-        }
-
-        const bool wasActive = _isActive;
-        auto* world = _world;
-        deactivate();
-        for (auto&& object : _sceneObjects)
-        {
-            if (object->isInitialized())
-            {
-                object->deinitialize();
-            }
-        }
-        _sceneObjects.swap(replacement._sceneObjects);
-        _sceneName = std::move(replacement._sceneName);
-        _uniqueCounterName = 0;
-        _postDrawBuffer.clear();
-        replacement._sceneObjects.clear();
-        for (auto& object : _sceneObjects)
-        {
-            if (_isInitialized)
-            {
-                object->initialize();
-            }
-            else if (object->isInitialized())
-            {
-                object->deinitialize();
-            }
-            onObjectAdded->trigger(object.get());
-            object->onAddedToScene();
-        }
-        if (wasActive)
-        {
-            activate(world);
-        }
+        SceneSerealizer serealizer(*this);
+        serealizer.deserialize(data);
         NX_LATENCY_POINT("Scene deserialization finished");
     }
 
@@ -642,9 +523,10 @@ namespace NX
         }
         _isActive = false;
         _world = nullptr;
-        for (auto objects = _sceneObjects; auto& object : objects)
+        for (auto& object : _sceneObjects)
         {
             object->onSceneDeactivated();
+            object->deinitialize();
         }
     }
 
