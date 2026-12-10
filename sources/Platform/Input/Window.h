@@ -227,7 +227,7 @@ namespace Platform
         static void WindowSizeCallback(GLFWwindow*, int width, int height);
         static void FramebufferSizeCallback(GLFWwindow*, int width, int height);
         void registerEvents();
-        Core::ISize2 _framebufferSize{};
+        Core::ISize2 _framebufferSize;
         CursorDeltaTracker _cursorDelta;
         bool _isFocused = false;
         bool _isIconified = false;

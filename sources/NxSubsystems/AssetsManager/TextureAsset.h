@@ -66,7 +66,7 @@ namespace NX
         std::filesystem::path _path;
 
         RawBackend::Image::Channel _channels = RawBackend::Image::Channel::None;
-        Core::ISize2 _size = {};
+        Core::ISize2 _size;
 
         FIELD();
         bool _isFlipVertically = false;

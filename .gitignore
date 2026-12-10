@@ -29,6 +29,7 @@
 /.vscode/*.json
 string_metrics.csv
 iwyu.log
+out.txt
 
 __pycache__
 

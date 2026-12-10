@@ -46,7 +46,7 @@ namespace NX
 
     private:
         glm::vec2 _canvasPosition{};
-        FSize2 _canvasSize{};
+        FSize2 _canvasSize;
         SceneGizmo _gizmo;
         bool _blocksPicking = false;
         std::unique_ptr<SceneTabs> _sceneTabs;
