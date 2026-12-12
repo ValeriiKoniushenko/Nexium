@@ -26,6 +26,7 @@ namespace NX
     {
         auto json = R<Scene>::Serialize(*_scene).getData();
         json["formatVersion"] = 1;
+        json[StreamData::lightning] = R<LightningProps>::Serialize(_scene->lightning).getData();
         json[StreamData::sceneObjects] = nlohmann::json::array();
         for (const auto& obj : _scene->getObjects())
         {
@@ -53,9 +54,21 @@ namespace NX
             throw std::runtime_error("Scene must contain a sceneObjects array.");
         }
 
+        if (json.contains(StreamData::lightning) && !json[StreamData::lightning].is_object())
+        {
+            throw std::runtime_error("Scene lightning must be an object.");
+        }
+
         // Validate and reconstruct before replacing the authored scene.
         Scene replacement;
         R<Scene>::Deserialize(data, replacement);
+        if (json.contains(StreamData::lightning))
+        {
+            // Absent fields keep their defaults, so older scene files stay readable.
+            const auto lightning
+                = RResourceStream<RJsonResourceStream>(json[StreamData::lightning]);
+            R<LightningProps>::Deserialize(lightning, replacement.lightning);
+        }
         if (replacement.getSceneName().isEmpty())
         {
             throw std::runtime_error("Scene name must be set.");
@@ -114,10 +127,11 @@ namespace NX
         _scene->deactivate();
         _scene->setObjectsFromOtherScene(replacement);
         _scene->setSceneName(replacement.getSceneName());
+        _scene->lightning = replacement.lightning;
 
         if (wasActive)
         {
-            _scene->activate(GetWorld());
+            _scene->activate();
         }
     }
 

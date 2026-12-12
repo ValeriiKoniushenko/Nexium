@@ -14,16 +14,6 @@
 namespace NX
 {
 
-    std::filesystem::path LightningProps::getCacheDir() const
-    {
-        return "LightningProps";
-    }
-
-    Core::StringAtom LightningProps::getCacheHash() const
-    {
-        return "LightningProps";
-    }
-
     spdlog::logger* World::getLogger() const
     {
         return NxWorld::getLogger();

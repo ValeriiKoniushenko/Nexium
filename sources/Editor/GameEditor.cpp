@@ -636,7 +636,7 @@ namespace NX
         const glm::vec2 renderSize
             = { static_cast<float>(sceneRenderTarget.getRenderSize().width),
                 static_cast<float>(sceneRenderTarget.getRenderSize().height) };
-        auto* camera = GetWorld()->currentCamera;
+        auto* camera = GetCurrentCamera();
         const auto& selected = GetObjectSelectorManager()->getSelectedObjects();
         if (selected.size() != 1 || !camera || renderSize.x <= 0.f || renderSize.y <= 0.f)
         {

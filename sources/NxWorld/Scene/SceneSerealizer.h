@@ -26,6 +26,7 @@ namespace NX
             StreamData() = delete;
 
             static constexpr const char* sceneObjects = "sceneObjects";
+            static constexpr const char* lightning = "lightning";
         };
 
     public:

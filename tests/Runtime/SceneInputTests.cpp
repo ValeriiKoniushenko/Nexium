@@ -136,6 +136,24 @@ TEST_F(SceneInputTests, WheelReachesOnlySpectatorOfCurrentScene)
     EXPECT_NE(secondSpectator->getPosition(), secondStart);
 }
 
+TEST_F(SceneInputTests, SpectatorListensAgainAfterItsSceneIsReactivated)
+{
+    // Leaving a scene deinitializes its objects (and unregisters their input controllers), so
+    // coming back to the scene has to bring them back; otherwise the camera stays dead.
+    NX::SceneManager manager(&gGameInstance->world);
+    auto& first = *manager.getCurrentScene();
+    auto& second = manager.createNewScene();
+    const auto spectator = addSpectator(first);
+
+    ASSERT_TRUE(manager.setCurrentScene(&second));
+    ASSERT_TRUE(manager.setCurrentScene(&first));
+    const auto start = spectator->getPosition();
+
+    scroll({ spectator.get() });
+
+    EXPECT_NE(spectator->getPosition(), start);
+}
+
 TEST_F(SceneInputTests, SpectatorAddedToCurrentSceneListensImmediately)
 {
     NX::SceneManager manager(&gGameInstance->world);

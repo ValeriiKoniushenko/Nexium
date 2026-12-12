@@ -14,6 +14,8 @@
 #include "NxSubsystems/Graphics/Import/AssimpMeshImporter.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
+#include "NxWorld/Scene/Scene.h"
 #include "RawBackend/Image.h"
 #include "StaticMeshBundle.h"
 #include "assimp/Importer.hpp"
@@ -131,7 +133,10 @@ namespace NX
         glBindTexture(GL_TEXTURE_2D, getTextureId());
         glBindBuffer(GL_UNIFORM_BUFFER, _uboLight);
 
-        const auto& lightning = GetWorld()->lightning;
+        // Meshes are drawn by the current scene, so its lighting applies.
+        static const LightningProps kDefaultLightning;
+        const auto* scene = GetGameScene();
+        const auto& lightning = scene ? scene->lightning : kDefaultLightning;
         shader->setUniformObject(
             ShaderReflector_default::uLight,
             ShaderReflector_default::Light{ .ambientStrength = lightning.ambientStrength,

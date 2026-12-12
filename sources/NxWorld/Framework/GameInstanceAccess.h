@@ -14,6 +14,7 @@
 namespace NX
 {
     class AssetsManager;
+    class BaseCamera;
     class Scene;
     class World;
 
@@ -22,6 +23,8 @@ namespace NX
     class SceneManager;
     [[nodiscard]] SceneManager* GetSceneManager();
     [[nodiscard]] Scene* GetGameScene();
+    // The main camera of the current scene; null when there is no scene or it has no camera.
+    [[nodiscard]] BaseCamera* GetCurrentCamera();
     [[nodiscard]] bool IsEditorMode();
 
     void ResetCamera();

@@ -31,6 +31,12 @@ using namespace NX;
 
 namespace
 {
+    // The lighting is stored per scene; the settings window edits the current scene's.
+    [[nodiscard]] LightningProps* CurrentLightning()
+    {
+        auto* scene = GetGameScene();
+        return scene ? &scene->lightning : nullptr;
+    }
 
     class GuiGenerator final
     {
@@ -103,14 +109,15 @@ namespace NX
             _subscriptionPool << _showCameraButton->onClick->subscribeAndGetID(
                 []()
                 {
-                    if (!GetWorld()->currentCamera)
+                    auto* camera = GetCurrentCamera();
+                    if (!camera)
                     {
                         return;
                     }
 
                     if (auto sceneTree = GetEditor()->getWindow<SceneTreeWindowEWC>())
                     {
-                        sceneTree->highlightSpecificObject(GetWorld()->currentCamera);
+                        sceneTree->highlightSpecificObject(camera);
                     }
                 });
 
@@ -157,34 +164,49 @@ namespace NX
             h->setHorizontalAlign(Gui::Align::SpaceBetween);
             h->addChildComponent<Gui::Label>("Light color");
             _color3Input = h->addChildComponent<Gui::Color3Input>();
-            _color3Input->setInputtedData(GetWorld()->lightning.color);
             _subscriptionPool << _color3Input->onInput->subscribeAndGetID(
-                [](Color3 color) { GetWorld()->lightning.color = color.toNorm(); });
+                [](Color3 color)
+                {
+                    if (auto* lightning = CurrentLightning())
+                    {
+                        lightning->color = color.toNorm();
+                    }
+                });
         }
         {
             auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
             h->setHorizontalAlign(Gui::Align::SpaceBetween);
             h->addChildComponent<Gui::Label>("Ambient strength");
             _ambientStrength = h->addChildComponent<Gui::FloatInput>();
-            _ambientStrength->setInputtedData(GetWorld()->lightning.ambientStrength);
             _ambientStrength->setMin(0.f);
             _ambientStrength->setMax(10.f);
             _ambientStrength->setStep(0.05f);
 
             _subscriptionPool << _ambientStrength->onInput->subscribeAndGetID(
-                [](float value) { GetWorld()->lightning.ambientStrength = value; });
+                [](float value)
+                {
+                    if (auto* lightning = CurrentLightning())
+                    {
+                        lightning->ambientStrength = value;
+                    }
+                });
         }
         {
             auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
             h->setHorizontalAlign(Gui::Align::SpaceBetween);
             h->addChildComponent<Gui::Label>("Min light strength");
             _minLightStrength = h->addChildComponent<Gui::FloatInput>();
-            _minLightStrength->setInputtedData(GetWorld()->lightning.minLightStrength);
             _minLightStrength->setMin(0.f);
             _minLightStrength->setMax(10.f);
             _minLightStrength->setStep(0.05f);
             _subscriptionPool << _minLightStrength->onInput->subscribeAndGetID(
-                [](float value) { GetWorld()->lightning.minLightStrength = value; });
+                [](float value)
+                {
+                    if (auto* lightning = CurrentLightning())
+                    {
+                        lightning->minLightStrength = value;
+                    }
+                });
         }
         {
             auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
@@ -195,9 +217,14 @@ namespace NX
             _specularStrength->setMax(10.f);
             _specularStrength->setStep(0.05f);
 
-            _specularStrength->setInputtedData(GetWorld()->lightning.specularStrength);
             _subscriptionPool << _specularStrength->onInput->subscribeAndGetID(
-                [](float value) { GetWorld()->lightning.specularStrength = value; });
+                [](float value)
+                {
+                    if (auto* lightning = CurrentLightning())
+                    {
+                        lightning->specularStrength = value;
+                    }
+                });
         }
         {
             auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
@@ -208,9 +235,14 @@ namespace NX
             _specularPow->setMax(4096.f);
             _specularPow->setStep(2.f);
 
-            _specularPow->setInputtedData(GetWorld()->lightning.specularPow);
             _subscriptionPool << _specularPow->onInput->subscribeAndGetID(
-                [](float value) { GetWorld()->lightning.specularPow = value; });
+                [](float value)
+                {
+                    if (auto* lightning = CurrentLightning())
+                    {
+                        lightning->specularPow = value;
+                    }
+                });
         }
         {
             auto* h = _lightningLayout.addChildComponent<Gui::HorizontalLayout>();
@@ -227,36 +259,49 @@ namespace NX
                 i->setStep(.01f);
             }
 
-            _sunDirection->setInputtedData(GetWorld()->lightning.sunDirection);
             _subscriptionPool << _sunDirection->onInput->subscribeAndGetID(
-                [](glm::vec3 value) { GetWorld()->lightning.sunDirection = value; });
+                [](glm::vec3 value)
+                {
+                    if (auto* lightning = CurrentLightning())
+                    {
+                        lightning->sunDirection = value;
+                    }
+                });
         }
 
         createExtraGui();
+        refreshLightningInputs();
+    }
 
-        if (Verify(_color3Input))
+    void WorldSettingsEWC::refreshLightningInputs()
+    {
+        _lightningScene = GetGameScene();
+        const LightningProps defaults;
+        const auto* current = CurrentLightning();
+        const auto& lightning = current ? *current : defaults;
+        if (_color3Input)
         {
-            _color3Input->setInputtedData(GetWorld()->lightning.color);
+            _color3Input->setInputtedData(lightning.color);
         }
-        if (Verify(_ambientStrength))
+        if (_ambientStrength)
         {
-            _ambientStrength->setInputtedData(GetWorld()->lightning.ambientStrength);
+            _ambientStrength->setInputtedData(lightning.ambientStrength);
         }
-        if (Verify(_minLightStrength))
+        if (_minLightStrength)
         {
-            _minLightStrength->setInputtedData(GetWorld()->lightning.minLightStrength);
+            _minLightStrength->setInputtedData(lightning.minLightStrength);
         }
-        if (Verify(_specularStrength))
+        if (_specularStrength)
         {
-            _specularStrength->setInputtedData(GetWorld()->lightning.specularStrength);
+            _specularStrength->setInputtedData(lightning.specularStrength);
         }
-        if (Verify(_specularPow))
+        if (_specularPow)
         {
-            _specularPow->setInputtedData(GetWorld()->lightning.specularPow);
+            _specularPow->setInputtedData(lightning.specularPow);
         }
-        if (Verify(_sunDirection))
+        if (_sunDirection)
         {
-            _sunDirection->setInputtedData(GetWorld()->lightning.sunDirection);
+            _sunDirection->setInputtedData(lightning.sunDirection);
         }
     }
 
@@ -280,29 +325,31 @@ namespace NX
         _specularStrength = nullptr;
         _specularPow = nullptr;
         _sunDirection = nullptr;
+        _lightningScene = nullptr;
     }
 
     void WorldSettingsEWC::onDraw()
     {
+        auto* currentCamera = GetCurrentCamera();
         if (_showCameraButton)
         {
-            _showCameraButton->disableWidget(!GetWorld()->currentCamera);
+            _showCameraButton->disableWidget(!currentCamera);
         }
         if (_changeCameraButton)
         {
-            _changeCameraButton->disableWidget(!GetWorld()->currentCamera);
+            _changeCameraButton->disableWidget(!currentCamera);
         }
         if (_resetCameraButton)
         {
-            _resetCameraButton->disableWidget(!GetWorld()->currentCamera);
+            _resetCameraButton->disableWidget(!currentCamera);
         }
 
         if (_cameraInputField)
         {
             std::string str = "";
-            if (GetWorld()->currentCamera)
+            if (currentCamera)
             {
-                str = GetWorld()->currentCamera->getComponentName().c_str();
+                str = currentCamera->getComponentName().c_str();
             }
             _cameraInputField->setInputtedData(std::move(str));
         }
@@ -335,6 +382,12 @@ namespace NX
 
         if (Gui::CollapsingHeader("Lightning", ImGuiTreeNodeFlags_DefaultOpen))
         {
+            // The lighting belongs to the current scene: show the new scene's values after a
+            // switch.
+            if (_lightningScene != GetGameScene())
+            {
+                refreshLightningInputs();
+            }
             _lightningLayout.tick(GetWorld()->getTimeDelta());
         }
     }

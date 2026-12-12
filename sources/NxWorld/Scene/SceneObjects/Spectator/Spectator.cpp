@@ -12,6 +12,7 @@
 #include "Core/Math.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
 #include "Platform/Input/InputDevices/Joystick.h"
 #include "Platform/Input/InputDevices/Keyboard.h"
 #include "Platform/Input/InputDevices/Mouse.h"
@@ -82,7 +83,7 @@ namespace NX
 
         if (input.wasTriggered(action))
         {
-            _isDragAllowed = gGameInstance->isApplicationViewportHovered();
+            _isDragAllowed = GetGameScene() && !GetGameScene()->isPlaying();
         }
         return _isDragAllowed;
     }
@@ -135,7 +136,7 @@ namespace NX
             moveUp(drag.y * mlt);
         }
 
-        if (!gGameInstance->isApplicationViewportHovered())
+        if (!GetGameScene() || GetGameScene()->isPlaying())
         {
             return;
         }
@@ -243,7 +244,7 @@ namespace NX
             yawAndPitch(input->getValue<glm::vec2>("PointerDelta"_atom) * mouseSensitivity);
         }
 
-        if (!gGameInstance->isApplicationViewportHovered())
+        if (!GetGameScene() || GetGameScene()->isPlaying())
         {
             return;
         }

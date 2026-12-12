@@ -9,9 +9,9 @@ one is current. `GetGameScene()` returns the current scene.
 [cols="2,5",options="header"]
 |===
 |Object |Role
-|`Scene` |Owns root `SceneObject` references, grid, and skybox state; ticks and draws its roots; reads/writes one scene file.
+|`Scene` |Owns root `SceneObject` references, its main camera, lighting, grid, and skybox state; ticks and draws its roots; reads/writes one scene file.
 |`SceneManager` |Owns every loaded scene, the list of open scenes, the current scene, and queued scene changes.
-|`World` |Time, lighting, framework state, `startScene`, and `currentCamera` — a borrowed pointer to the current scene's camera.
+|`World` |Time, framework state, and `startScene`. It holds no camera and no lighting: use `GetCurrentCamera()` or the scene's `getMainCamera()`, and the scene's `lightning`.
 |===
 
 World and SceneManager are sibling members of GameInstance; World does not own scenes.
@@ -37,16 +37,18 @@ open stay uninitialized, and an already initialized root is deinitialized on add
 
 Making a scene current deactivates the previous one and activates the new one:
 
-* *Deactivation* remembers World's current camera as that scene's main camera, then clears
-  `World::currentCamera`.
-* *Activation* restores the remembered main camera if it still belongs to one of the scene's
-  roots. Otherwise it picks the first `BaseCamera` found in a depth-first walk of the roots.
-* While a scene is active and World has no camera, adding a root also searches that root's
-  descendants for one.
+* *Deactivation* leaves the scene's main camera untouched; the choice belongs to the scene, so
+  switching scenes never copies a camera in or out of World.
+* *Activation* keeps the main camera if it still belongs to one of the scene's roots.
+  Otherwise it picks the first `BaseCamera` found in a depth-first walk of the roots.
+* While a scene has no main camera, adding a root also searches that root's descendants for
+  one, whether or not the scene is active. Deleting the root that holds the main camera, or
+  reloading the scene, picks a replacement the same way.
 
 `Scene::setMainCamera()` chooses the camera explicitly, and the Scene tree's
 *Set as a main camera* context action calls it. It rejects a camera that is not in the scene.
-A scene without any camera leaves `World::currentCamera` null; ticking still runs, but drawing
+`Scene::getMainCamera()` reads it, and `GetCurrentCamera()` is the shortcut for the current
+scene. A scene without any camera has a null main camera; ticking still runs, but drawing
 and `GameInstance::onTick()` are skipped (see xref:engine_architecture:lifecycle.adoc[Application Lifecycle]).
 
 `onCurrentSceneChanged` fires after the current scene changes, and before a removed previous
@@ -120,8 +122,13 @@ finishes, and its *Start scene* checkbox sets or clears `World::startScene`.
 == Saved data
 
 Each scene is one file, `data/scenes/<sanitized scene name>.json`. Format version 1 stores the
-scene name (`_sceneName`), `formatVersion`, and a `sceneObjects` array with each root's name,
-transform, type, asset reference, and type-specific data.
+scene name (`_sceneName`), `formatVersion`, a `lightning` object, and a `sceneObjects` array with
+each root's name, transform, type, asset reference, and type-specific data.
+
+`lightning` holds the scene's `LightningProps` (ambient, minimum, specular strength and power,
+sun direction, and color). A file without it loads with the defaults, and a `lightning` value that is
+not an object makes the load fail without changing the scene. Each scene has its own lighting;
+switching scenes switches it, and the World settings window edits the current scene's values.
 
 * Asset-backed roots are reconstructed from their `.nx` template, then receive the saved instance values.
 * Roots without an asset reference also save a reflected `componentData` tree.

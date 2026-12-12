@@ -113,8 +113,8 @@ namespace NX
 {
     void BaseObjectPicker::update(Scene& scene)
     {
-        const auto* world = GetWorld();
-        if (!_requested || !world || !world->currentCamera)
+        auto* camera = scene.getMainCamera();
+        if (!_requested || !camera)
         {
             _requested = false;
             return;
@@ -129,7 +129,7 @@ namespace NX
         }
         pickPos = getPickedObject(gameViewportWnd);
 
-        onRequest(scene, world->currentCamera, pickPos);
+        onRequest(scene, camera, pickPos);
     }
 
     glm::vec2 BaseObjectPicker::getPickedObject(const GameViewportEWC* wnd)

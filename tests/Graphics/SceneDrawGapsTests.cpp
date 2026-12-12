@@ -151,7 +151,7 @@ namespace
             cameraHolder->addChildComponent<DrawTestCamera>();
             _scene->addObjectToScene(std::move(cameraHolder));
             ASSERT_TRUE(_manager->setCurrentScene(_scene));
-            ASSERT_NE(gGameInstance->world.currentCamera, nullptr);
+            ASSERT_NE(_scene->getMainCamera(), nullptr);
             glViewport(0, 0, kFrame, kFrame);
         }
 

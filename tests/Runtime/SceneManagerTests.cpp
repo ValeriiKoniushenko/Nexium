@@ -322,7 +322,7 @@ TEST_F(SceneManagerTests, RequestsForScenesRemovedMeanwhileAreIgnored)
     EXPECT_EQ(manager.getCurrentScene(), initial);
 }
 
-TEST_F(SceneManagerTests, ActivationDrivesTheGivenWorldWithoutAGameInstance)
+TEST_F(SceneManagerTests, ScenesKeepTheirOwnMainCameraWithoutAGameInstance)
 {
     ASSERT_EQ(gGameInstance, nullptr);
     NX::World world;
@@ -332,20 +332,22 @@ TEST_F(SceneManagerTests, ActivationDrivesTheGivenWorldWithoutAGameInstance)
     auto* camera = object->addChildComponent<NX::OrthographicCamera>("Camera"_atom);
     first->addObjectToScene(object);
     EXPECT_TRUE(first->isActive());
-    EXPECT_EQ(world.currentCamera, camera);
+    EXPECT_EQ(first->getMainCamera(), camera);
 
     auto* second = &manager.createNewScene();
     auto other = NX::SceneObject::Create();
     auto* otherCamera = other->addChildComponent<NX::OrthographicCamera>("Other"_atom);
     second->addObjectToScene(other);
     EXPECT_FALSE(second->isActive());
-    EXPECT_EQ(world.currentCamera, camera);
+    EXPECT_EQ(first->getMainCamera(), camera);
+    EXPECT_EQ(second->getMainCamera(), otherCamera);
 
     ASSERT_TRUE(manager.setCurrentScene(second));
     EXPECT_FALSE(first->isActive());
-    EXPECT_EQ(world.currentCamera, otherCamera);
+    EXPECT_EQ(second->getMainCamera(), otherCamera);
+    EXPECT_EQ(first->getMainCamera(), camera);
     ASSERT_TRUE(manager.setCurrentScene(first));
-    EXPECT_EQ(world.currentCamera, camera);
+    EXPECT_EQ(first->getMainCamera(), camera);
 }
 
 TEST_F(SceneManagerTests, OpensOnlyTheWorldStartSceneAndFallsBackToTheFirstScene)

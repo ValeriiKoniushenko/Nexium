@@ -1,0 +1,48 @@
+// Nexium
+// Copyright 2018-2026 Valerii Koniushenko
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+// Module: Nexium::World
+
+#pragma once
+
+#include "Core/Color.h"
+#include "JustReflectMe/Adapter.h"
+
+#include <glm/vec3.hpp>
+
+namespace NX
+{
+    // The lighting of one scene. Every scene owns and saves its own copy.
+    CLASS();
+    struct LightningProps
+    {
+        R_FRIEND(LightningProps);
+
+        FIELD();
+        float ambientStrength = 1.f;
+
+        FIELD();
+        float minLightStrength = 0.2f;
+
+        FIELD();
+        float specularStrength = 0.5f;
+
+        FIELD();
+        float specularPow = 32.f;
+
+        FIELD();
+        glm::vec3 sunDirection = glm::vec3(0.5f);
+
+        FIELD();
+        Core::NormColor3 color = Core::NormColor3(1.f);
+    };
+
+} // namespace NX
+
+#include "LightningProps.generated.h" // added by the code generator. Better don't move it.

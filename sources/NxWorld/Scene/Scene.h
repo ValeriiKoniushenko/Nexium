@@ -17,6 +17,7 @@
 #include "NxSubsystems/AssetsManager/FontFaceAsset.h"
 #include "NxSubsystems/Graphics/Font.h"
 #include "NxWorld/Assets/SkyboxAsset.h"
+#include "NxWorld/Scene/LightningProps.h"
 #include "NxWorld/Scene/SceneObjects/Grid/Grid.h"
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
 #include "NxWorld/Scene/SceneObjects/Spectator/Spectator.h"
@@ -32,7 +33,6 @@ namespace NX
     class Actor;
     class BaseCamera;
     class SceneManager;
-    class World;
 
     CLASS();
 
@@ -69,8 +69,14 @@ namespace NX
 
         [[nodiscard]] bool isActive() const noexcept { return _isActive; }
 
-        // Remembers the camera this scene renders with; it is restored whenever the scene
-        // becomes current again. The camera must belong to one of the scene's objects.
+        // The camera this scene renders with. The scene owns this choice: it stays the same
+        // while the scene is not current and does not depend on any world. Null when the scene
+        // has no camera.
+        [[nodiscard]] BaseCamera* getMainCamera() const noexcept;
+        // Compares pointers only, so it is safe to call while `camera` is being destroyed.
+        [[nodiscard]] bool isMainCamera(const BaseCamera* camera) const noexcept;
+        // The camera must belong to one of the scene's objects; null clears the choice until
+        // the scene picks a camera again (an object with a camera is added or the scene reloads).
         void setMainCamera(BaseCamera* camera);
 
         void tick(float timeDelta);
@@ -113,18 +119,19 @@ namespace NX
         [[nodiscard]] spdlog::logger* getLogger() const override;
 
         [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
+        [[nodiscard]] bool isPlaying() const noexcept;
         void requestPlayState(PlayState newState);
 
         [[nodiscard]] std::filesystem::path getDataSourcePath() const;
         void setDataSourcePath(const std::filesystem::path& sourcePath);
 
-        // Makes this the scene rendered by `world` (may be null, e.g. in tests) and restores its
-        // main camera there. Deactivation stores the camera in use and clears it from the world.
-        void activate(World* world);
+        void activate();
         void deactivate();
 
     private:
-        void restoreWorldCamera();
+        // Drops a main camera that is gone or no longer in the scene, then picks the first
+        // camera found in the objects if there is none.
+        void refreshMainCamera();
         void internal_addObjectToScene(SceneObject* object);
         void selectCameraFrom(SceneObject& object);
         [[nodiscard]] bool containsComponent(const BaseComponent* component) const;
@@ -132,6 +139,8 @@ namespace NX
     public:
         Grid grid;
         NXSkybox skybox;
+        // Saved with the scene; a scene file without it keeps the defaults.
+        LightningProps lightning;
 
         NXFFace nxFace;
         bool _isFaceRequested = false;
@@ -162,8 +171,6 @@ namespace NX
         uint32_t _uniqueCounterName = 0;
         bool _isInitialized = false;
         bool _isActive = false;
-        // The world this scene renders into while it is active.
-        World* _world = nullptr;
 
         PlayState _playState = PlayState::Stop;
 

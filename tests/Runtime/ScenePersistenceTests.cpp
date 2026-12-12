@@ -12,6 +12,7 @@
 #include "NxFundamental/ResourceManagement/AtomicFile.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
 #include "NxWorld/Scene/Scene.h"
 #include "Runtime/SceneFilesGuard.h"
@@ -487,17 +488,18 @@ TEST_F(ScenePersistenceTest, SceneOwnsCameraSelectionWithoutGameInstanceInitiali
     auto first = NX::SceneObject::Create();
     auto* firstCamera = first->addChildComponent<NX::OrthographicCamera>("FirstCamera"_atom);
     initial->addObjectToScene(first);
-    EXPECT_EQ(gGameInstance->world.currentCamera, firstCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 
     auto& next = manager.createNewScene();
     auto second = NX::SceneObject::Create();
     auto* secondCamera = second->addChildComponent<NX::OrthographicCamera>("SecondCamera"_atom);
     next.addObjectToScene(second);
-    EXPECT_EQ(gGameInstance->world.currentCamera, firstCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
+    EXPECT_EQ(next.getMainCamera(), secondCamera);
     ASSERT_TRUE(manager.setCurrentScene(&next));
-    EXPECT_EQ(gGameInstance->world.currentCamera, secondCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
     ASSERT_TRUE(manager.removeScene(&next));
-    EXPECT_EQ(gGameInstance->world.currentCamera, firstCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 }
 
 TEST_F(ScenePersistenceTest, ReloadingCurrentSceneSelectsReplacementCamera)
@@ -506,18 +508,18 @@ TEST_F(ScenePersistenceTest, ReloadingCurrentSceneSelectsReplacementCamera)
     auto original = NX::SceneObject::Create();
     auto* oldCamera = original->addChildComponent<NX::OrthographicCamera>("OriginalCamera"_atom);
     scene->addObjectToScene(original);
-    ASSERT_EQ(gGameInstance->world.currentCamera, oldCamera);
+    ASSERT_EQ(scene->getMainCamera(), oldCamera);
     const auto saved = scene->serialize();
     auto stream = RResourceStream<RJsonResourceStream>(saved);
     scene->deserialize(stream);
-    ASSERT_NE(gGameInstance->world.currentCamera, nullptr);
-    EXPECT_NE(gGameInstance->world.currentCamera, oldCamera);
-    EXPECT_EQ(gGameInstance->world.currentCamera,
+    ASSERT_NE(scene->getMainCamera(), nullptr);
+    EXPECT_NE(scene->getMainCamera(), oldCamera);
+    EXPECT_EQ(scene->getMainCamera(),
               scene->getObjects().front()->findFirstChildOf<NX::OrthographicCamera>());
 
     auto empty = RResourceStream<RJsonResourceStream>(NX::Scene{}.serialize());
     scene->deserialize(empty);
-    EXPECT_EQ(gGameInstance->world.currentCamera, nullptr);
+    EXPECT_EQ(scene->getMainCamera(), nullptr);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesPreferTheFileNamedAfterTheScene)
@@ -538,10 +540,90 @@ TEST_F(ScenePersistenceTest, DuplicateImportNamesPreferTheFileNamedAfterTheScene
     EXPECT_TRUE(manager.getScene("Duplicated"_atom)->getObjects().empty());
 }
 
+namespace
+{
+    void expectSameLightning(const NX::LightningProps& actual, const NX::LightningProps& expected)
+    {
+        EXPECT_EQ(actual.ambientStrength, expected.ambientStrength);
+        EXPECT_EQ(actual.minLightStrength, expected.minLightStrength);
+        EXPECT_EQ(actual.specularStrength, expected.specularStrength);
+        EXPECT_EQ(actual.specularPow, expected.specularPow);
+        EXPECT_EQ(actual.sunDirection, expected.sunDirection);
+        EXPECT_EQ(glm::vec3(actual.color), glm::vec3(expected.color));
+    }
+
+    NX::LightningProps customLightning()
+    {
+        NX::LightningProps lightning;
+        lightning.ambientStrength = 2.5f;
+        lightning.minLightStrength = 0.75f;
+        lightning.specularStrength = 1.25f;
+        lightning.specularPow = 64.f;
+        lightning.sunDirection = glm::vec3(-0.25f, 0.5f, 1.f);
+        lightning.color = Core::NormColor3(0.25f, 0.5f, 0.75f);
+        return lightning;
+    }
+} // namespace
+
+TEST_F(ScenePersistenceTest, SceneSavesAndRestoresItsLightning)
+{
+    NX::Scene scene;
+    scene.lightning = customLightning();
+    const auto saved = scene.serialize();
+    ASSERT_TRUE(saved.contains("lightning"));
+
+    NX::Scene restored;
+    auto stream = RResourceStream<RJsonResourceStream>(saved);
+    restored.deserialize(stream);
+
+    expectSameLightning(restored.lightning, customLightning());
+}
+
+TEST_F(ScenePersistenceTest, SceneFileWithoutLightningRestoresTheDefaults)
+{
+    NX::Scene scene;
+    scene.lightning = customLightning();
+    auto saved = scene.serialize();
+    saved.erase("lightning");
+
+    auto stream = RResourceStream<RJsonResourceStream>(saved);
+    scene.deserialize(stream);
+
+    expectSameLightning(scene.lightning, NX::LightningProps{});
+}
+
+TEST_F(ScenePersistenceTest, InvalidLightningPreservesTheAuthoredScene)
+{
+    NX::Scene scene;
+    scene.lightning = customLightning();
+    const auto saved = scene.serialize();
+    auto invalid = saved;
+    invalid["lightning"] = 42;
+
+    auto stream = RResourceStream<RJsonResourceStream>(invalid);
+    EXPECT_THROW(scene.deserialize(stream), std::runtime_error);
+    EXPECT_EQ(scene.serialize(), saved);
+}
+
+TEST_F(ScenePersistenceTest, ScenesKeepIndependentLightningAcrossSwitches)
+{
+    auto& manager = gGameInstance->scenes;
+    auto* initial = manager.getCurrentScene();
+    auto& next = manager.createNewScene();
+    initial->lightning = customLightning();
+
+    ASSERT_TRUE(manager.setCurrentScene(&next));
+    expectSameLightning(next.lightning, NX::LightningProps{});
+    next.lightning.ambientStrength = 0.1f;
+    ASSERT_TRUE(manager.setCurrentScene(initial));
+
+    expectSameLightning(initial->lightning, customLightning());
+    EXPECT_EQ(next.lightning.ambientStrength, 0.1f);
+}
+
 TEST_F(ScenePersistenceTest, SceneRestoresItsMainCameraAfterSwitchingScenes)
 {
     auto& manager = gGameInstance->scenes;
-    auto& world = gGameInstance->world;
     auto* initial = manager.getCurrentScene();
     auto first = NX::SceneObject::Create();
     auto* firstCamera = first->addChildComponent<NX::OrthographicCamera>("FirstCamera"_atom);
@@ -549,27 +631,29 @@ TEST_F(ScenePersistenceTest, SceneRestoresItsMainCameraAfterSwitchingScenes)
     auto* secondCamera = second->addChildComponent<NX::OrthographicCamera>("SecondCamera"_atom);
     initial->addObjectToScene(first);
     initial->addObjectToScene(second);
-    ASSERT_EQ(world.currentCamera, firstCamera);
+    ASSERT_EQ(NX::GetCurrentCamera(), firstCamera);
 
     initial->setMainCamera(secondCamera);
-    EXPECT_EQ(world.currentCamera, secondCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
     auto& next = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&next));
-    EXPECT_EQ(world.currentCamera, nullptr);
+    EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
+    EXPECT_EQ(initial->getMainCamera(), secondCamera);
     ASSERT_TRUE(manager.setCurrentScene(initial));
-    EXPECT_EQ(world.currentCamera, secondCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
 
-    // A camera chosen directly through the world is remembered too.
-    world.currentCamera = firstCamera;
+    // Clearing the choice stays cleared while the scene is not current.
+    initial->setMainCamera(nullptr);
+    EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
+    initial->setMainCamera(firstCamera);
     ASSERT_TRUE(manager.setCurrentScene(&next));
     ASSERT_TRUE(manager.setCurrentScene(initial));
-    EXPECT_EQ(world.currentCamera, firstCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 }
 
 TEST_F(ScenePersistenceTest, MainCameraFallsBackWhenRemovedAndRejectsForeignCameras)
 {
     auto& manager = gGameInstance->scenes;
-    auto& world = gGameInstance->world;
     auto* initial = manager.getCurrentScene();
     auto first = NX::SceneObject::Create();
     auto* firstCamera = first->addChildComponent<NX::OrthographicCamera>("FirstCamera"_atom);
@@ -581,14 +665,16 @@ TEST_F(ScenePersistenceTest, MainCameraFallsBackWhenRemovedAndRejectsForeignCame
     auto* foreignCamera = foreign->addChildComponent<NX::OrthographicCamera>("Foreign"_atom);
 
     initial->setMainCamera(foreignCamera);
-    EXPECT_EQ(world.currentCamera, firstCamera);
+    EXPECT_EQ(initial->getMainCamera(), firstCamera);
 
     initial->setMainCamera(secondCamera);
     ASSERT_TRUE(initial->deleteFromScene(second.get()));
+    // Falls back right away, not only when the scene is activated again.
+    EXPECT_EQ(initial->getMainCamera(), firstCamera);
     auto& next = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&next));
     ASSERT_TRUE(manager.setCurrentScene(initial));
-    EXPECT_EQ(world.currentCamera, firstCamera);
+    EXPECT_EQ(initial->getMainCamera(), firstCamera);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesSkipTheLaterFileAndCanRecover)

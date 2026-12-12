@@ -22,10 +22,12 @@
 
 namespace NX
 {
+    class World;
+
     class SceneManager final : public Foundation::BaseLog
     {
     public:
-        // `world` receives the current scene's camera; it may be null when nothing renders.
+        // `world` supplies the start scene; it may be null when there is none.
         explicit SceneManager(World* world = nullptr);
         SceneManager(const SceneManager&) = delete;
         SceneManager(SceneManager&&) = delete;

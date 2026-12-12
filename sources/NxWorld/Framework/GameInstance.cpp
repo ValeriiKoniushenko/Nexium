@@ -57,6 +57,12 @@ namespace NX
         return nullptr;
     }
 
+    BaseCamera* GetCurrentCamera()
+    {
+        const auto* scene = GetGameScene();
+        return scene ? scene->getMainCamera() : nullptr;
+    }
+
     SceneManager* GetSceneManager()
     {
         if (gGameInstance) [[likely]]
@@ -233,7 +239,10 @@ namespace NX
 
     void GameInstance::resetCamera()
     {
-        world.currentCamera = nullptr;
+        if (auto* scene = scenes.getCurrentScene())
+        {
+            scene->setMainCamera(nullptr);
+        }
         if (_applicationIntegration)
         {
             _applicationIntegration->clearSceneRenderTarget();
@@ -252,12 +261,9 @@ namespace NX
             glViewport(0, 0, size.width, size.height);
         }
 
-        if (auto* world = GetWorld())
+        if (auto* camera = GetCurrentCamera())
         {
-            if (world->currentCamera)
-            {
-                world->currentCamera->invalidateCameraMatrices();
-            }
+            camera->invalidateCameraMatrices();
         }
     }
 

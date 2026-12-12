@@ -40,7 +40,7 @@ Updates use the previous frame's measured delta; the first delta is zero.
 |===
 
 Scene ticking does not require a camera; `GameInstance::onTick` and scene drawing do.
-The camera is the current scene's: switching scenes swaps `World::currentCamera`.
+The camera is the current scene's (`GetCurrentCamera()`): switching scenes switches the camera with it.
 Scene switches requested during the frame apply only after ticking and drawing, when nothing
 iterates the scenes; immediate switches are refused during the tick.
 After updates, the loop sleeps 50 ms for unfocused/iconified windows, compares world time with

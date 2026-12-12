@@ -102,9 +102,13 @@ namespace NX
 
     BaseCamera::~BaseCamera()
     {
-        if (gGameInstance && this == GetWorld()->currentCamera)
+        if (gGameInstance)
         {
-            gGameInstance->resetCamera();
+            const auto* scene = GetGameScene();
+            if (scene && scene->isMainCamera(this))
+            {
+                gGameInstance->resetCamera();
+            }
         }
     }
 

@@ -112,13 +112,13 @@ namespace NX
                 "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
         }
 
-        auto* world = _world;
-        if (!world || !world->currentCamera)
+        auto* mainCamera = getMainCamera();
+        if (!mainCamera)
         {
             return;
         }
 
-        auto& camera = *world->currentCamera;
+        auto& camera = *mainCamera;
 
         // At equal depth the later object wins, so 2D objects that share a z are layered in draw
         // order and children cover their parent.
@@ -170,7 +170,7 @@ namespace NX
             mesh->draw(camera);
         }
 
-        if (skybox && world->currentCamera->getType() == CameraType::Perspective && skyboxShader)
+        if (skybox && camera.getType() == CameraType::Perspective && skyboxShader)
         {
             skybox->draw(camera, *skyboxShader);
         }
@@ -235,6 +235,8 @@ namespace NX
     {
         _sceneObjects = otherScene.getObjects();
         _uniqueCounterName = otherScene._uniqueCounterName;
+        _mainCamera.reset();
+        refreshMainCamera();
     }
 
     void Scene::tryAddUniqueObjectByName(SceneObject::Ptr object)
@@ -300,6 +302,7 @@ namespace NX
                         (*it)->onSceneDeactivated();
                     }
                     _sceneObjects.erase(it);
+                    refreshMainCamera();
                     return true;
                 }
             }
@@ -326,6 +329,7 @@ namespace NX
                     (*it)->onSceneDeactivated();
                 }
                 _sceneObjects.erase(it);
+                refreshMainCamera();
                 return true;
             }
         }
@@ -451,6 +455,11 @@ namespace NX
         return _playState;
     }
 
+    bool Scene::isPlaying() const noexcept
+    {
+        return getCurrentPlayState() == PlayState::Play;
+    }
+
     void Scene::requestPlayState(PlayState newState)
     {
         _playState = newState;
@@ -476,17 +485,17 @@ namespace NX
         deinitialize();
     }
 
-    void Scene::activate(World* world)
+    void Scene::activate()
     {
         _isActive = true;
-        _world = world;
-        if (_world)
+        refreshMainCamera();
+
+        for (auto& object : _sceneObjects)
         {
-            restoreWorldCamera();
-        }
-        // Copied: a hook may add or remove objects.
-        for (auto objects = _sceneObjects; auto& object : objects)
-        {
+            if (_isInitialized)
+            {
+                object->initialize();
+            }
             object->onSceneActivated();
         }
 
@@ -496,15 +505,22 @@ namespace NX
         }
     }
 
-    void Scene::restoreWorldCamera()
+    BaseCamera* Scene::getMainCamera() const noexcept
     {
-        _world->currentCamera = nullptr;
-        if (auto camera = _mainCamera.tryLoad(); camera && containsComponent(camera.get()))
+        return dynamic_cast<BaseCamera*>(_mainCamera.get());
+    }
+
+    bool Scene::isMainCamera(const BaseCamera* camera) const noexcept
+    {
+        return camera && _mainCamera == static_cast<const BaseComponent*>(camera);
+    }
+
+    void Scene::refreshMainCamera()
+    {
+        if (const auto* camera = _mainCamera.get(); camera && !containsComponent(camera))
         {
-            _world->currentCamera = dynamic_cast<BaseCamera*>(camera.get());
-            return;
+            _mainCamera.reset();
         }
-        _mainCamera.reset();
         for (auto& object : _sceneObjects)
         {
             selectCameraFrom(*object);
@@ -517,17 +533,8 @@ namespace NX
         {
             return;
         }
-        if (_world)
-        {
-            // Keeps the camera chosen while this scene was current, however it was chosen.
-            if (_world->currentCamera)
-            {
-                _mainCamera = static_cast<BaseComponent*>(_world->currentCamera);
-            }
-            _world->currentCamera = nullptr;
-        }
+        traceLog("deactivate for: '{}'"_f << _sceneName);
         _isActive = false;
-        _world = nullptr;
         for (auto& object : _sceneObjects)
         {
             object->onSceneDeactivated();
@@ -549,10 +556,6 @@ namespace NX
             return;
         }
         _mainCamera = static_cast<BaseComponent*>(camera);
-        if (_world)
-        {
-            _world->currentCamera = camera;
-        }
     }
 
     bool Scene::containsComponent(const BaseComponent* component) const
@@ -563,17 +566,16 @@ namespace NX
 
     void Scene::selectCameraFrom(SceneObject& object)
     {
-        auto* world = _world;
-        if (!world || world->currentCamera)
+        if (_mainCamera)
         {
             return;
         }
         object.forEach(
-            [world](BaseComponent* component)
+            [this](BaseComponent* component)
             {
                 if (auto* camera = dynamic_cast<BaseCamera*>(component))
                 {
-                    world->currentCamera = camera;
+                    _mainCamera = static_cast<BaseComponent*>(camera);
                     return false;
                 }
                 return true;
@@ -586,6 +588,8 @@ namespace NX
         {
             return;
         }
+        traceLog("Scene '{}' initialize started"_f << _sceneName);
+
         NX_LATENCY_POINT("Scene initialization started");
         _isInitialized = true;
         for (auto&& object : _sceneObjects)
@@ -597,6 +601,8 @@ namespace NX
         // NXSkybox{ dynamic_cast<SkyboxAsset*>(asset.get()) };
         grid.setPlane(glm::vec3(0.0f, 0.0f, -1.f), glm::vec3(0.0f, 0.0f, 1.0f));
 
+        // TODO(NEX-77): Draw modifiers are hardcoded. Load them from the scene .json file
+        // (or other settings) instead of enabling DepthTest for every scene.
         _drawModifiers.emplace(RawBackend::GL::ModifiedValue::DepthTest);
 
         for (auto&& object : _sceneObjects)
@@ -616,17 +622,25 @@ namespace NX
 
     void Scene::deinitialize()
     {
+        traceLog("Scene '{}' deinitialization started"_f << _sceneName);
+
+        NX_LATENCY_POINT("Scene deinitialization started");
+
         deactivate();
         if (!_isInitialized)
         {
             return;
         }
+
         _isInitialized = false;
         for (auto&& object : _sceneObjects)
         {
             object->deinitialize();
         }
+
         _postDrawBuffer.clear();
+
+        NX_LATENCY_POINT("Scene deinitialization finished");
     }
 
     void Scene::tick(float timeDelta)

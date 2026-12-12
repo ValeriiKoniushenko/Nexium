@@ -11,7 +11,6 @@
 
 #pragma once
 
-#include "Core/Color.h"
 #include "Foundation/BaseLog.h"
 #include "Foundation/Interfaces/DataStream.h"
 #include "GameState.h"
@@ -21,35 +20,6 @@
 
 namespace NX
 {
-    class BaseCamera;
-
-    CLASS();
-    struct LightningProps : public Foundation::IDataIO
-    {
-        R_FRIEND(LightningProps);
-
-        FIELD();
-        float ambientStrength = 1.f;
-
-        FIELD();
-        float minLightStrength = 0.2f;
-
-        FIELD();
-        float specularStrength = 0.5f;
-
-        FIELD();
-        float specularPow = 32.f;
-
-        FIELD();
-        glm::vec3 sunDirection = glm::vec3(0.5f);
-
-        FIELD();
-        Core::NormColor3 color = Core::NormColor3(1.f);
-
-        [[nodiscard]] std::filesystem::path getCacheDir() const override;
-        [[nodiscard]] Core::StringAtom getCacheHash() const override;
-    };
-
     CLASS();
     class World : public Foundation::BaseLog, public Foundation::IDataIO
     {
@@ -63,12 +33,9 @@ namespace NX
         FIELD();
         Core::StringAtom startScene;
 
-        LightningProps lightning;
         PlayerState playerState;
         GameState gameState;
         LevelData levelData;
-        // It a reference to the real camera. It doesn't own it.
-        BaseCamera* currentCamera = nullptr;
 
     public:
         [[nodiscard]] std::filesystem::path getCacheDir() const override;

@@ -86,7 +86,7 @@ namespace NX
 
                 glClear(clearBits);
 
-                if (_gameInstance.world.currentCamera)
+                if (GetCurrentCamera())
                 {
                     _gameInstance.scenes.getCurrentScene()->directDraw(
                         GetShaderManager().getShaderProgram("skybox"_atom),
@@ -102,7 +102,7 @@ namespace NX
                 glClear(clearBits);
                 integration->tick(_gameInstance.world.getTimeDelta());
 
-                if (_gameInstance.world.currentCamera)
+                if (GetCurrentCamera())
                 {
                     integration->updateSceneInteraction(*_gameInstance.scenes.getCurrentScene());
                     integration->beforeSceneDraw();

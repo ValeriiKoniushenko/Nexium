@@ -75,7 +75,7 @@ namespace NX
             _currentScene->deactivate();
         }
         _currentScene = current;
-        _currentScene->activate(_world);
+        _currentScene->activate();
         for (auto* scene : previouslyOpened)
         {
             if (!isSceneOpen(scene))
@@ -219,7 +219,7 @@ namespace NX
             {
                 _currentScene->deactivate();
                 _currentScene = scene;
-                _currentScene->activate(_world);
+                _currentScene->activate();
             }
             return true;
         }

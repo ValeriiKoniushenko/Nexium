@@ -17,6 +17,8 @@
 
 namespace NX
 {
+    class Scene;
+
     CLASS();
     class WorldSettingsEWC : public BaseFloatEWC
     {
@@ -35,6 +37,7 @@ namespace NX
 
     private:
         void createExtraGui();
+        void refreshLightningInputs();
 
     protected:
         // Global
@@ -55,6 +58,8 @@ namespace NX
         Gui::FloatInput* _specularStrength = nullptr;
         Gui::FloatInput* _specularPow = nullptr;
         Gui::Float3Input* _sunDirection = nullptr;
+        // The scene whose lighting the inputs currently show.
+        const Scene* _lightningScene = nullptr;
     };
 } // namespace NX
 
