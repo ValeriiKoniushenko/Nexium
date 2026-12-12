@@ -79,6 +79,14 @@ namespace NX
         // the scene picks a camera again (an object with a camera is added or the scene reloads).
         void setMainCamera(BaseCamera* camera);
 
+        // The spectator that drives this scene's view and input; null when the scene has none.
+        // Like the camera it is chosen by the scene, not by any world: the first spectator root
+        // that is added, replaced when it is deleted or the scene reloads.
+        [[nodiscard]] BaseSpectator* getSpectator() const noexcept;
+        // The spectator must belong to one of the scene's objects; null clears the choice until
+        // the scene picks a spectator again.
+        void setSpectator(BaseSpectator* spectator);
+
         void tick(float timeDelta);
 
         void directDraw(NX::ShaderProgram* skyboxShader = nullptr,
@@ -132,8 +140,12 @@ namespace NX
         // Drops a main camera that is gone or no longer in the scene, then picks the first
         // camera found in the objects if there is none.
         void refreshMainCamera();
+        // Same for the spectator.
+        void refreshSpectator();
+        void refreshSelections();
         void internal_addObjectToScene(SceneObject* object);
         void selectCameraFrom(SceneObject& object);
+        void selectSpectatorFrom(SceneObject& object);
         [[nodiscard]] bool containsComponent(const BaseComponent* component) const;
 
     public:
@@ -144,8 +156,6 @@ namespace NX
 
         NXFFace nxFace;
         bool _isFaceRequested = false;
-
-        Core::WeakPtr<BaseSpectator> spectator;
 
         Core::Delegate<void(SceneObject*)>::Ptr onObjectAdded
             = Core::Delegate<void(SceneObject*)>::Create();
@@ -164,6 +174,8 @@ namespace NX
 
         // Holds a BaseCamera; the base type keeps Camera.h out of this header.
         Core::WeakPtr<BaseComponent> _mainCamera;
+
+        Core::WeakPtr<BaseSpectator> _spectator;
 
         // TODO: get rid of it, deprecated
         std::vector<Actor*> _postDrawBuffer;

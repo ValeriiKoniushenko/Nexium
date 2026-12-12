@@ -87,7 +87,7 @@ WHOLE_ARCHIVE retains otherwise unreferenced component registrations in these st
 |World |Owns time, game/player/level state, and the start-scene name; it has no camera. SceneManager is its sibling, not its child.
 |SceneManager |Owns every Scene through intrusive pointers; borrows World for the start scene and activates the current scene.
 |`InputSystem` |Singleton; owns the per-frame queue of input events by value and holds non-owning `InputController` pointers. Controllers unregister themselves on deinitialize and destruction.
-|Scene |Owns root SceneObjects through intrusive pointers, plus lighting and grid/skybox state; weakly holds its main camera; it does not reference World.
+|Scene |Owns root SceneObjects through intrusive pointers, plus lighting and grid/skybox state; weakly holds its main camera and spectator; it does not reference World.
 |BaseComponent |Owns children through intrusive pointers; observes its parent.
 |ObjectSelectorManager |Holds strong pointers to selected components, keyed by addresses.
 |===

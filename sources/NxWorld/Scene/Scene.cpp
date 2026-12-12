@@ -222,6 +222,7 @@ namespace NX
         }
 
         selectCameraFrom(*object);
+        selectSpectatorFrom(*object);
         onObjectAdded->trigger(object);
 
         object->onAddedToScene();
@@ -236,7 +237,8 @@ namespace NX
         _sceneObjects = otherScene.getObjects();
         _uniqueCounterName = otherScene._uniqueCounterName;
         _mainCamera.reset();
-        refreshMainCamera();
+        _spectator.reset();
+        refreshSelections();
     }
 
     void Scene::tryAddUniqueObjectByName(SceneObject::Ptr object)
@@ -302,7 +304,7 @@ namespace NX
                         (*it)->onSceneDeactivated();
                     }
                     _sceneObjects.erase(it);
-                    refreshMainCamera();
+                    refreshSelections();
                     return true;
                 }
             }
@@ -329,7 +331,7 @@ namespace NX
                     (*it)->onSceneDeactivated();
                 }
                 _sceneObjects.erase(it);
-                refreshMainCamera();
+                refreshSelections();
                 return true;
             }
         }
@@ -488,7 +490,7 @@ namespace NX
     void Scene::activate()
     {
         _isActive = true;
-        refreshMainCamera();
+        refreshSelections();
 
         for (auto& object : _sceneObjects)
         {
@@ -513,6 +515,55 @@ namespace NX
     bool Scene::isMainCamera(const BaseCamera* camera) const noexcept
     {
         return camera && _mainCamera == static_cast<const BaseComponent*>(camera);
+    }
+
+    void Scene::refreshSelections()
+    {
+        refreshMainCamera();
+        refreshSpectator();
+    }
+
+    BaseSpectator* Scene::getSpectator() const noexcept
+    {
+        return _spectator.get();
+    }
+
+    void Scene::setSpectator(BaseSpectator* spectator)
+    {
+        if (spectator && !containsComponent(spectator))
+        {
+            errorLog("Spectator '{}' does not belong to the scene '{}'."_f
+                     << spectator->getComponentName() << _sceneName);
+            return;
+        }
+        _spectator = spectator;
+    }
+
+    void Scene::refreshSpectator()
+    {
+        if (const auto* spectator = _spectator.get(); spectator && !containsComponent(spectator))
+        {
+            _spectator.reset();
+        }
+        for (auto& object : _sceneObjects)
+        {
+            selectSpectatorFrom(*object);
+        }
+    }
+
+    void Scene::selectSpectatorFrom(SceneObject& object)
+    {
+        if (_spectator)
+        {
+            return;
+        }
+        if (auto* spectator = object.tryCastTo<BaseSpectator>())
+        {
+            _spectator = spectator;
+            traceLog(
+                "Spectator '{}' was found and set in the scene: '{}'. All other spectators are ignored."_f
+                << spectator->getComponentName() << _sceneName);
+        }
     }
 
     void Scene::refreshMainCamera()
@@ -605,18 +656,6 @@ namespace NX
         // (or other settings) instead of enabling DepthTest for every scene.
         _drawModifiers.emplace(RawBackend::GL::ModifiedValue::DepthTest);
 
-        for (auto&& object : _sceneObjects)
-        {
-            if (auto* s = object->tryCastTo<BaseSpectator>())
-            {
-                spectator = s;
-                traceLog(
-                    "Spectator '{}' was found and set in the scene: '{}'. All other spectators are ignored."_f
-                    << s->getComponentName() << _sceneName);
-                break;
-            }
-        }
-
         NX_LATENCY_POINT("Scene initialization finished");
     }
 
@@ -645,12 +684,9 @@ namespace NX
 
     void Scene::tick(float timeDelta)
     {
-        if (spectator)
+        if (auto s = _spectator.tryLoad())
         {
-            if (auto s = spectator.tryLoad())
-            {
-                s->tick(timeDelta);
-            }
+            s->tick(timeDelta);
         }
 
         if (getCurrentPlayState() != PlayState::Play)

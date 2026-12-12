@@ -154,6 +154,70 @@ TEST_F(SceneInputTests, SpectatorListensAgainAfterItsSceneIsReactivated)
     EXPECT_NE(spectator->getPosition(), start);
 }
 
+TEST_F(SceneInputTests, SceneOwnsItsSpectatorWithoutBeingOpened)
+{
+    NX::Scene scene;
+    EXPECT_EQ(scene.getSpectator(), nullptr);
+
+    const auto first = addSpectator(scene);
+    const auto second = addSpectator(scene);
+
+    EXPECT_FALSE(scene.isInitialized());
+    EXPECT_EQ(scene.getSpectator(), first.get());
+    EXPECT_NE(scene.getSpectator(), second.get());
+}
+
+TEST_F(SceneInputTests, SceneFallsBackToAnotherSpectatorWhenTheCurrentOneIsDeleted)
+{
+    NX::Scene scene;
+    const auto first = addSpectator(scene);
+    const auto second = addSpectator(scene);
+    ASSERT_EQ(scene.getSpectator(), first.get());
+
+    ASSERT_TRUE(scene.deleteFromScene(first.get()));
+    // The deleted spectator is still alive here, so only the scene can have dropped it.
+    EXPECT_EQ(scene.getSpectator(), second.get());
+
+    ASSERT_TRUE(scene.deleteFromScene(second.get()));
+    EXPECT_EQ(scene.getSpectator(), nullptr);
+}
+
+TEST_F(SceneInputTests, SetSpectatorChoosesFromTheScenesObjectsAndCanClear)
+{
+    NX::Scene scene;
+    const auto first = addSpectator(scene);
+    const auto second = addSpectator(scene);
+    const auto foreign = NX::Spectator2D::Create();
+
+    scene.setSpectator(second.get());
+    EXPECT_EQ(scene.getSpectator(), second.get());
+
+    scene.setSpectator(foreign.get());
+    EXPECT_EQ(scene.getSpectator(), second.get());
+
+    scene.setSpectator(nullptr);
+    EXPECT_EQ(scene.getSpectator(), nullptr);
+    // A cleared choice falls to the next spectator the scene gets.
+    const auto third = addSpectator(scene);
+    EXPECT_EQ(scene.getSpectator(), third.get());
+}
+
+TEST_F(SceneInputTests, ScenesKeepTheirOwnSpectatorAcrossSwitches)
+{
+    NX::SceneManager manager(&gGameInstance->world);
+    auto& first = *manager.getCurrentScene();
+    auto& second = manager.createNewScene();
+    const auto firstSpectator = addSpectator(first);
+    const auto secondSpectator = addSpectator(second);
+
+    ASSERT_TRUE(manager.setCurrentScene(&second));
+    EXPECT_EQ(second.getSpectator(), secondSpectator.get());
+    ASSERT_TRUE(manager.setCurrentScene(&first));
+
+    EXPECT_EQ(first.getSpectator(), firstSpectator.get());
+    EXPECT_EQ(second.getSpectator(), secondSpectator.get());
+}
+
 TEST_F(SceneInputTests, SpectatorAddedToCurrentSceneListensImmediately)
 {
     NX::SceneManager manager(&gGameInstance->world);

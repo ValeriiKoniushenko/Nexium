@@ -9,7 +9,7 @@ one is current. `GetGameScene()` returns the current scene.
 [cols="2,5",options="header"]
 |===
 |Object |Role
-|`Scene` |Owns root `SceneObject` references, its main camera, lighting, grid, and skybox state; ticks and draws its roots; reads/writes one scene file.
+|`Scene` |Owns root `SceneObject` references, its main camera, its spectator, lighting, grid, and skybox state; ticks and draws its roots; reads/writes one scene file.
 |`SceneManager` |Owns every loaded scene, the list of open scenes, the current scene, and queued scene changes.
 |`World` |Time, framework state, and `startScene`. It holds no camera and no lighting: use `GetCurrentCamera()` or the scene's `getMainCamera()`, and the scene's `lightning`.
 |===
@@ -50,6 +50,12 @@ Making a scene current deactivates the previous one and activates the new one:
 `Scene::getMainCamera()` reads it, and `GetCurrentCamera()` is the shortcut for the current
 scene. A scene without any camera has a null main camera; ticking still runs, but drawing
 and `GameInstance::onTick()` are skipped (see xref:engine_architecture:lifecycle.adoc[Application Lifecycle]).
+
+The scene owns its spectator the same way. `Scene::getSpectator()` returns the first
+`BaseSpectator` root that was added, `Scene::setSpectator()` chooses one explicitly (it rejects an
+object that is not in the scene, and `nullptr` clears the choice), and deleting the spectator or
+reloading the scene picks a replacement. Only the current scene's spectator is ticked, and the
+spectator is chosen when the object is added, so it works before the scene is opened.
 
 `onCurrentSceneChanged` fires after the current scene changes, and before a removed previous
 scene is destroyed. The editor uses it to clear selection and reset the Scene tree.

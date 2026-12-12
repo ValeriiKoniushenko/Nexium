@@ -147,12 +147,9 @@ namespace NX
                     }
                     if (auto* sceneTree = GetEditor()->getWindow<SceneTreeWindowEWC>())
                     {
-                        if (scene->spectator)
+                        if (auto* spectator = scene->getSpectator())
                         {
-                            if (auto spectator = scene->spectator.tryLoad())
-                            {
-                                sceneTree->highlightSpecificObject(spectator.get());
-                            }
+                            sceneTree->highlightSpecificObject(spectator);
                         }
                     }
                 });
@@ -354,23 +351,19 @@ namespace NX
             _cameraInputField->setInputtedData(std::move(str));
         }
 
+        const auto* currentScene = GetGameScene();
+        auto* currentSpectator = currentScene ? currentScene->getSpectator() : nullptr;
         if (_showSpectatorButton)
         {
-            _showSpectatorButton->disableWidget(!GetSceneManager()->getCurrentScene()->spectator);
+            _showSpectatorButton->disableWidget(!currentSpectator);
         }
 
         if (_spectatorInputField)
         {
             std::string str = "";
-            if (GetSceneManager()->getCurrentScene())
+            if (currentSpectator)
             {
-                if (GetSceneManager()->getCurrentScene()->spectator)
-                {
-                    if (auto spectator = GetSceneManager()->getCurrentScene()->spectator.tryLoad())
-                    {
-                        str = spectator->getComponentName().c_str();
-                    }
-                }
+                str = currentSpectator->getComponentName().c_str();
             }
             _spectatorInputField->setInputtedData(std::move(str));
         }

@@ -286,7 +286,8 @@ namespace NX
                 R<Keyboard::Key>::ToString(Widget::Input::editorImGuiShowRect).data());
         }
 
-        if (auto spectator = GetGameScene()->gerFirstOf<BaseSpectator>())
+        const auto* gameScene = GetGameScene();
+        if (auto* spectator = gameScene ? gameScene->getSpectator() : nullptr)
         {
             layout.addChildComponent<Spacer>();
             layout.addChildComponent<Label>()->setText("Spectator");
