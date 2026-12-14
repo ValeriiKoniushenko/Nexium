@@ -221,7 +221,7 @@ namespace NX
             object->deinitialize();
         }
 
-        selectCameraFrom(*object);
+        // selectCameraFrom(*object);
         selectSpectatorFrom(*object);
         onObjectAdded->trigger(object);
 
@@ -519,7 +519,6 @@ namespace NX
 
     void Scene::refreshSelections()
     {
-        refreshMainCamera();
         refreshSpectator();
     }
 
@@ -566,18 +565,6 @@ namespace NX
         }
     }
 
-    void Scene::refreshMainCamera()
-    {
-        if (const auto* camera = _mainCamera.get(); camera && !containsComponent(camera))
-        {
-            _mainCamera.reset();
-        }
-        for (auto& object : _sceneObjects)
-        {
-            selectCameraFrom(*object);
-        }
-    }
-
     void Scene::deactivate()
     {
         if (!_isActive)
@@ -606,31 +593,13 @@ namespace NX
                      << camera->getComponentName() << _sceneName);
             return;
         }
-        _mainCamera = static_cast<BaseComponent*>(camera);
+        // _mainCamera = static_cast<BaseComponent*>(camera);
     }
 
     bool Scene::containsComponent(const BaseComponent* component) const
     {
         return std::ranges::any_of(_sceneObjects, [component](const auto& object)
                                    { return component->IsSelfOrDescendantOf(object.get()); });
-    }
-
-    void Scene::selectCameraFrom(SceneObject& object)
-    {
-        if (_mainCamera)
-        {
-            return;
-        }
-        object.forEach(
-            [this](BaseComponent* component)
-            {
-                if (auto* camera = dynamic_cast<BaseCamera*>(component))
-                {
-                    _mainCamera = static_cast<BaseComponent*>(camera);
-                    return false;
-                }
-                return true;
-            });
     }
 
     void Scene::initialize()

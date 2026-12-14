@@ -137,14 +137,10 @@ namespace NX
         void deactivate();
 
     private:
-        // Drops a main camera that is gone or no longer in the scene, then picks the first
-        // camera found in the objects if there is none.
-        void refreshMainCamera();
         // Same for the spectator.
         void refreshSpectator();
         void refreshSelections();
         void internal_addObjectToScene(SceneObject* object);
-        void selectCameraFrom(SceneObject& object);
         void selectSpectatorFrom(SceneObject& object);
         [[nodiscard]] bool containsComponent(const BaseComponent* component) const;
 

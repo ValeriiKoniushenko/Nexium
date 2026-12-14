@@ -4,6 +4,22 @@
     ],
     "_sceneName": "GameScene",
     "formatVersion": 1,
+    "lightning": {
+        "ambientStrength": 1.0,
+        "color": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "minLightStrength": 0.20000000298023224,
+        "specularPow": 32.0,
+        "specularStrength": 0.5,
+        "sunDirection": [
+            0.5,
+            0.5,
+            0.5
+        ]
+    },
     "sceneObjects": [
         {
             "assetType": "NX::Spectator2D",
@@ -102,6 +118,38 @@
                 "_blendingEnabled": true,
                 "_isEnabled": true,
                 "_textureName": "grass.jpeg"
+            }
+        },
+        {
+            "assetType": "NX::PerspectiveCamera",
+            "name": "MainCamera",
+            "referenceAsset": "data/assets/BaseCamera.nx",
+            "trans": {
+                "_origin": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "_position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "_rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "_scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "typeSpecificData": {
+                "_far": 10000.0,
+                "_isEnabled": true,
+                "_near": 0.10000000149011612
             }
         }
     ]
