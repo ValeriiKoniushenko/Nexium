@@ -6,15 +6,118 @@ Nexium - a personal C++ game engine. Currently focused on 2D scene rendering, an
 editor. Before, it had implementation and ready to use components for 3D world and env. But now, the focus on the 2D
 to simplify development based on the size of a team.
 
+### Development process
+
+This project is being developed by one, sometimes two people after usual working day. The final game is to get custom game engine to write some games.
+Don't be too picky to some moments, because a lot of things, of course, can be optimized/improved - but lack of time and people here is the main issue.
+
+Also, this project is trying to be totally non-AI. To develop own skills by manual coding. So, usually the developer uses AI only for some review process, refactoring, and some menial/routine job.
+
 ## Architecture
 
-- **Rendering**: OpenGL. GLSL infinite grid shaders (LOD, AA, axis highlighting) for both orthographic and perspective
-  cameras.
-- **ECS**: components self-register via linker sections (no manual registry list — new components just need the
-  macro/section attribute).
-- **Editor**: ImGui, docking layout, tree views, property panels. Object picking via ray casting, works for both camera
-  projections.
-- **Assets**: texture atlases, image loading via stb.
+Nexium is a single-threaded engine split into eight layers of static libraries. Its ECS is a tree of reflected
+components, not archetype storage: scene objects, cameras, input controllers, animators, and editor windows all derive
+from `NX::BaseComponent`.
+
+`docs/nexium/modules/` covers each topic in more depth; start at `engine_architecture/pages/index.adoc`. Those pages can
+lag behind, so when they disagree with the code, trust the code.
+
+### Layers
+
+| # | Directory in `sources/` | Contents                                                                               |
+|---|-------------------------|----------------------------------------------------------------------------------------|
+| 8 | `Editor`                | ImGui windows and widgets, property panels, object picking, transform gizmo            |
+| 7 | `NxRuntime`             | Startup, main loop, saving on exit                                                     |
+| 6 | `NxWorld`               | `GameInstance`, `World`, scenes and their objects, cameras, animation, input routing   |
+| 5 | `NxSubsystems`          | `AssetsManager`, `ShaderManager`, vertex data, text rendering                          |
+| 4 | `NxFundamental`         | Component base and factory, transforms, JSON persistence, asset types, texture atlases |
+| 3 | `RawBackend`            | OpenGL textures and framebuffers, image loading (stb), fonts (FreeType)                |
+| 2 | `Platform`              | Window and input devices (GLFW), OpenGL loader (glad)                                  |
+| 1 | `Foundation`            | Paths and configuration, logging, latency profiler                                     |
+
+- A layer may include only the layers below it. `NxRuntime` and `NxWorld` call the editor through the
+  `ApplicationIntegration` interface, never directly. The one known violation is `NxSubsystems/Graphics/Font.cpp`,
+  which includes `Camera.h` from `NxWorld`; don't add more.
+- Each layer is split into small CMake targets with names like `Nexium::World::Base`. Add new sources and public headers
+  to the module's `CMakeLists.txt`, unless it uses a glob, as `Editor` and `game-example` do.
+- `Core::` types such as `StringAtom`, `IntrusivePtr`, and `Delegate` come from `dependencies/Utils`.
+
+### Components (ECS)
+
+- To add a component, put `CLASS();` above the class, `ECS_DECL(Foo, NX::Parent);` inside it, and `ECS_IMPL(Foo);` in
+  the `.cpp`. JRM generates a `.generated.h` file next to the header and adds the `#include` for it.
+- `ECS_IMPL` registers the type in `GlobalComponentFactory` through a static initializer, so there is no type list to
+  edit. A linker normally drops static-library files that nothing references, and their registrations with them.
+  `World::Base` and `Editor::Base` are linked with `WHOLE_ARCHIVE` to prevent this. In any other library, a component
+  registers only if other code references something in its `.cpp`.
+- `BaseComponent::onTick()` ticks the children, so an override must call its parent's version to keep them ticking.
+- Scene and `.nx` files store type names (`NX::SceneObj::Rectangle`) and `FIELD()` member names (`_atlasName`). Renaming
+  a type makes files that use it fail to load, and renaming a field silently resets its saved value to the default.
+  Update the files in `data/` along with the code.
+
+### Runtime and scenes
+
+- `game-example/main.cpp` creates the global `gGameInstance`, then `Runtime` and `EditorIntegration`. The editor is
+  always linked in; F1 switches between it and the plain game view.
+- `GameInstance` owns `World` (time and start scene), `SceneManager`, and `AssetsManager`. Reach them through the
+  functions in `NxWorld/Framework/GameInstanceAccess.h`, such as `GetWorld()` and `GetCurrentCamera()`. `ShaderManager`,
+  `InputSystem`, and `CacheSystem` are singletons with similar `Get...()` functions.
+- Each frame, `NxRuntime/Runtime.cpp` polls and routes input, ticks the current scene, draws the editor UI, draws the
+  scene, applies queued scene changes, and swaps buffers.
+- `SceneManager` loads every scene in `data/scenes/`, but only the current one ticks and draws. Code that runs inside a
+  tick must change scenes with `requestCurrentScene()`, `requestCloseScene()`, or `requestRemoveScene()`; the immediate
+  versions are refused there.
+- In the editor, a stopped scene ticks only its spectator and is drawn through its spectator camera. While it plays
+  (F5), and in the game view, every object ticks and the main camera is used. Both cameras are chosen explicitly. If the
+  one that applies isn't set, the scene isn't drawn and `GameInstance::onTick()` isn't called.
+- Play saves the scene to its file and Stop loads it back; no copy is kept in memory. Saving or quitting while a scene
+  plays therefore overwrites the authored scene with the played state.
+- An object placed from a `.nx` asset saves only its name, transform, and what `getTypeSpecificSceneDataAsJson()`
+  returns. Any other change to that object is lost when the scene reloads.
+
+### Rendering
+
+- The context is OpenGL 4.6 core, but CI runs on 4.5, so keep shaders at `#version 450` or lower.
+- A shader is a pair of files, `data/assets/shaders/<name>.vert` and `<name>.frag`, fetched with
+  `GetShaderManager().getShaderProgram("<name>"_atom)`. Set its vertex layout in `GameInstance::initializeShaders()`, or
+  in an `onLoadShaders()` override for a game's own shaders.
+- `Scene::directDraw()` draws the grid (only in the editor, while the scene is stopped), then the root objects in scene
+  order, each followed by its children. `SceneObject::draw()` is final, so objects override `onDraw()`. Nothing is
+  sorted by depth; at equal z, the object drawn later is on top.
+- Sprites are `SceneObj::Rectangle` quads that sample a named texture atlas. Atlases are packed at startup from image
+  folders in `GameInstance::loadCoreResources()`.
+- The infinite grid is a shader (`grid.vert`, `grid.frag`) with LOD, anti-aliasing, and axis highlighting. It works with
+  both orthographic and perspective cameras.
+
+### Editor
+
+- An editor window is a component derived from `BaseEWC`. `GameEditor` finds these types by `Tag_EditorWindow` and
+  creates one window of each, so there is no window list to edit.
+- Property panels are written by hand, not generated from `FIELD()`. To show a new property, edit
+  `ObjectPropertiesWindow` for scene objects, or an adapter in `Windows/ECSAdapters/` for `.nx` assets. New adapters
+  must be added in `NxECSBasedEditorEWC::onOpen()`.
+- Clicking in the viewport casts a ray through the active camera, orthographic or perspective, and can hit only
+  `SceneObj::Rectangle` and its subclasses. 3D meshes are picked with a separate color-ID pass.
+
+### Assets, input, and saving
+
+- `AssetsManager` scans `data/` at startup for `.nx` (component templates, called Blueprints in the editor), `.nxtex`
+  (textures), and `.nxfface` (fonts). An asset's ID is its path from the repository root, such as
+  `"data/assets/Player.nx"_atom`, so moving or renaming a file breaks references to it.
+- `InputSystem` queues window and gamepad events and offers them to `InputController` components in priority order. By
+  default, a controller that has a binding for an event consumes it. Gameplay code adds actions to a controller and
+  reads their values; see `game-example/Player.cpp`.
+- `GetCacheSystem()` saves JSON under `data/`, and that path is compiled in. Running `TemplateGame` from any directory
+  rewrites tracked files there on exit: scenes, the world, and editor windows. Compare `git status` before and after a
+  run, and don't commit changes you didn't intend.
+
+### Placeholders and disabled code
+
+- `ActorManager`, `CameraManager`, `ControllerManager`, `WorldObjectManager`, `GameInstanceSubsystem`, `GameState`,
+  `PlayerState`, and `UserInterface` only provide logging so far.
+- `AssetsManager::getSkybox()` asserts, so skybox assets can't be loaded.
+- 3D code (`StaticMesh`, `StaticMeshBundle`, the Assimp importer) compiles only with `-DNEXIUM_ENABLE_3D_MODULE=ON`. CI
+  never builds it.
 
 ## Build
 
@@ -82,7 +185,7 @@ Both commands must exit successfully:
 
 ```sh
 build/bin/Nexium_Tests
-build/bin/TemplateGame --timeout 5
+build/bin/TemplateGame --timeout 2
 ```
 
 `TemplateGame` needs a working graphical/OpenGL environment.

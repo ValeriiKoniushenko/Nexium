@@ -209,19 +209,15 @@ namespace NX::Gui
     {
         const auto originalXCursor = ImGui::GetCursorPosX();
 
-        float space = _spacing.value_or(0.f);
-        if (_secondAlign == Align::SpaceBetween && hasChildren())
+        // Without a value the children keep ImGui's own item spacing.
+        std::optional<float> space;
+        if (_secondAlign == Align::SpaceBetween)
         {
-            space = getHeight();
-            for (auto&& child : _children)
-            {
-                if (!child->isEnabled())
-                {
-                    continue;
-                }
-                space -= child->unsafeCastTo<Widget>()->getHeight();
-            }
-            space /= static_cast<float>(_children.size() - 1ll);
+            space = calcSpaceBetweenGap();
+        }
+        else if (_spacing.value_or(0.f) != 0.f)
+        {
+            space = _spacing;
         }
 
         if (_paddings.z != 0.f)
@@ -241,9 +237,9 @@ namespace NX::Gui
             ImGui::SetCursorPosX(originalXCursor + _xOffsets.at(i));
 
             child->unsafeCastTo<Widget>()->unhandledDraw();
-            if (space != 0.f)
+            if (space)
             {
-                ImGui::SetCursorPosY(ImGui::GetCursorPosY() + space - defaultSpacing);
+                ImGui::SetCursorPosY(ImGui::GetCursorPosY() + *space - defaultSpacing);
             }
 
             ++i;
@@ -253,6 +249,27 @@ namespace NX::Gui
         {
             ImGui::SetCursorPosY(ImGui::GetCursorPosY() + _paddings.w);
         }
+    }
+
+    std::optional<float> VerticalLayout::calcSpaceBetweenGap() const
+    {
+        float freeHeight = getHeight() - (_paddings.z + _paddings.w);
+        std::size_t visibleCount = 0;
+        for (const auto& child : _children)
+        {
+            if (!child->isEnabled())
+            {
+                continue;
+            }
+            freeHeight -= child->unsafeCastTo<Widget>()->getHeight();
+            ++visibleCount;
+        }
+
+        if (visibleCount < 2)
+        {
+            return std::nullopt;
+        }
+        return freeHeight / static_cast<float>(visibleCount - 1);
     }
 
     void VerticalLayout::calcXOffsets()
@@ -311,7 +328,7 @@ namespace NX::Gui
         }
 
         const float defaultSpacing = style().ItemSpacing.y;
-        float height = getHeight() - (_paddings.y + _paddings.y);
+        float height = getHeight() - (_paddings.z + _paddings.w);
 
         int fixedCount = 0;
         int flexCount = 0;

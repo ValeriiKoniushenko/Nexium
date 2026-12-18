@@ -61,6 +61,10 @@ namespace NX::Gui
         void recalcFlexWidthChildren();
         void recalcFlexHeightChildren();
 
+        /// The gap that spreads the visible children over the height inside the paddings, or
+        /// nothing when there are fewer than two of them.
+        [[nodiscard]] std::optional<float> calcSpaceBetweenGap() const;
+
     protected:
         std::vector<float> _xOffsets;
 
