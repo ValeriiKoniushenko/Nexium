@@ -490,16 +490,16 @@ TEST_F(ScenePersistenceTest, SceneOwnsCameraSelectionWithoutGameInstanceInitiali
     initial->addObjectToScene(first);
     // The scene never picks a camera on its own.
     EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
-    initial->setMainCamera(firstCamera);
+    initial->setSpectatorCamera(firstCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 
     auto& next = manager.createNewScene();
     auto second = NX::SceneObject::Create();
     auto* secondCamera = second->addChildComponent<NX::OrthographicCamera>("SecondCamera"_atom);
     next.addObjectToScene(second);
-    next.setMainCamera(secondCamera);
+    next.setSpectatorCamera(secondCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
-    EXPECT_EQ(next.getMainCamera(), secondCamera);
+    EXPECT_EQ(next.getSpectatorCamera(), secondCamera);
     ASSERT_TRUE(manager.setCurrentScene(&next));
     EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
     ASSERT_TRUE(manager.removeScene(&next));
@@ -512,19 +512,19 @@ TEST_F(ScenePersistenceTest, ReloadingCurrentSceneRestoresTheSavedCameraFromTheN
     auto original = NX::SceneObject::Create();
     auto* oldCamera = original->addChildComponent<NX::OrthographicCamera>("OriginalCamera"_atom);
     scene->addObjectToScene(original);
-    scene->setMainCamera(oldCamera);
-    ASSERT_EQ(scene->getMainCamera(), oldCamera);
+    scene->setSpectatorCamera(oldCamera);
+    ASSERT_EQ(scene->getSpectatorCamera(), oldCamera);
     const auto saved = scene->serialize();
     auto stream = RResourceStream<RJsonResourceStream>(saved);
     scene->deserialize(stream);
-    ASSERT_NE(scene->getMainCamera(), nullptr);
-    EXPECT_NE(scene->getMainCamera(), oldCamera);
-    EXPECT_EQ(scene->getMainCamera(),
+    ASSERT_NE(scene->getSpectatorCamera(), nullptr);
+    EXPECT_NE(scene->getSpectatorCamera(), oldCamera);
+    EXPECT_EQ(scene->getSpectatorCamera(),
               scene->getObjects().front()->findFirstChildOf<NX::OrthographicCamera>());
 
     auto empty = RResourceStream<RJsonResourceStream>(NX::Scene{}.serialize());
     scene->deserialize(empty);
-    EXPECT_EQ(scene->getMainCamera(), nullptr);
+    EXPECT_EQ(scene->getSpectatorCamera(), nullptr);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesPreferTheFileNamedAfterTheScene)
@@ -638,21 +638,21 @@ TEST_F(ScenePersistenceTest, SceneRestoresItsMainCameraAfterSwitchingScenes)
     initial->addObjectToScene(second);
     ASSERT_EQ(NX::GetCurrentCamera(), nullptr);
 
-    initial->setMainCamera(firstCamera);
+    initial->setSpectatorCamera(firstCamera);
     ASSERT_EQ(NX::GetCurrentCamera(), firstCamera);
-    initial->setMainCamera(secondCamera);
+    initial->setSpectatorCamera(secondCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
     auto& next = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&next));
     EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
-    EXPECT_EQ(initial->getMainCamera(), secondCamera);
+    EXPECT_EQ(initial->getSpectatorCamera(), secondCamera);
     ASSERT_TRUE(manager.setCurrentScene(initial));
     EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
 
     // Clearing the choice stays cleared while the scene is not current.
-    initial->setMainCamera(nullptr);
+    initial->setSpectatorCamera(nullptr);
     EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
-    initial->setMainCamera(firstCamera);
+    initial->setSpectatorCamera(firstCamera);
     ASSERT_TRUE(manager.setCurrentScene(&next));
     ASSERT_TRUE(manager.setCurrentScene(initial));
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
@@ -671,19 +671,19 @@ TEST_F(ScenePersistenceTest, MainCameraClearsWhenRemovedAndRejectsForeignCameras
     auto foreign = NX::SceneObject::Create();
     auto* foreignCamera = foreign->addChildComponent<NX::OrthographicCamera>("Foreign"_atom);
 
-    initial->setMainCamera(firstCamera);
-    initial->setMainCamera(foreignCamera);
-    EXPECT_EQ(initial->getMainCamera(), firstCamera);
+    initial->setSpectatorCamera(firstCamera);
+    initial->setSpectatorCamera(foreignCamera);
+    EXPECT_EQ(initial->getSpectatorCamera(), firstCamera);
 
-    initial->setMainCamera(secondCamera);
+    initial->setSpectatorCamera(secondCamera);
     ASSERT_TRUE(initial->deleteFromScene(second.get()));
     // Cleared right away, even though `second` still keeps the removed camera alive, and no
     // other camera takes its place.
-    EXPECT_EQ(initial->getMainCamera(), nullptr);
+    EXPECT_EQ(initial->getSpectatorCamera(), nullptr);
     auto& next = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&next));
     ASSERT_TRUE(manager.setCurrentScene(initial));
-    EXPECT_EQ(initial->getMainCamera(), nullptr);
+    EXPECT_EQ(initial->getSpectatorCamera(), nullptr);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesSkipTheLaterFileAndCanRecover)

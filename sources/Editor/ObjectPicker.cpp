@@ -113,7 +113,7 @@ namespace NX
 {
     void BaseObjectPicker::update(Scene& scene)
     {
-        auto* camera = scene.getMainCamera();
+        auto* camera = scene.getSpectatorCamera();
         if (!_requested || !camera)
         {
             _requested = false;

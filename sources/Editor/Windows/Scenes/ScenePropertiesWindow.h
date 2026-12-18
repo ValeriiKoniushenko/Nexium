@@ -51,7 +51,7 @@ namespace NX
     private:
         void drawSceneName(Scene& scene);
         void drawStartScene(const Scene& scene);
-        void drawMainCamera(Scene& scene);
+        void drawSpectatorCamera(Scene& scene);
         void drawSpectator(Scene& scene);
         void drawObjectsCount(const Scene& scene);
 

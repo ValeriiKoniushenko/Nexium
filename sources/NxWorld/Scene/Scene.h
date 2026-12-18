@@ -72,12 +72,12 @@ namespace NX
         /// The camera this scene renders with. The scene owns this choice: it stays the same
         /// while the scene is not current and does not depend on any world. Null when none was
         /// chosen; the scene never picks one on its own.
-        [[nodiscard]] BaseCamera* getMainCamera() const noexcept;
+        [[nodiscard]] BaseCamera* getSpectatorCamera() const noexcept;
         /// The camera must belong to one of the scene's objects; null clears the choice. The
         /// choice is also cleared when its object is removed from the scene.
-        void setMainCamera(BaseCamera* camera);
+        void setSpectatorCamera(BaseCamera* camera);
 
-        [[nodiscard]] bool isMainCamera(const BaseCamera* camera) const noexcept;
+        [[nodiscard]] bool isSpectatorCamera(const BaseCamera* camera) const noexcept;
 
         // Spectator
 
@@ -176,7 +176,7 @@ namespace NX
         std::filesystem::path _dataSourcePath;
 
         // Holds a BaseCamera; the base type keeps Camera.h out of this header.
-        Core::WeakPtr<BaseCamera> _mainCamera;
+        Core::WeakPtr<BaseCamera> _spectatorCamera;
 
         Core::WeakPtr<BaseSpectator> _spectator;
 

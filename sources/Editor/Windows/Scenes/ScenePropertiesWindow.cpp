@@ -183,7 +183,7 @@ namespace NX
 
         drawSceneName(*scene);
         drawStartScene(*scene);
-        drawMainCamera(*scene);
+        drawSpectatorCamera(*scene);
         drawSpectator(*scene);
         drawObjectsCount(*scene);
 
@@ -240,12 +240,12 @@ namespace NX
             "starting one. Unset: the first scene by file name.");
     }
 
-    void ScenePropertiesWindowEWC::drawMainCamera(Scene& scene)
+    void ScenePropertiesWindowEWC::drawSpectatorCamera(Scene& scene)
     {
-        BeginRow("Main camera");
-        DrawObjectChooser<BaseCamera>("##mainCamera", scene.getMainCamera(), FindCameras(scene),
-                                      [&scene](BaseCamera* camera)
-                                      { scene.setMainCamera(camera); });
+        BeginRow("Spectator camera");
+        DrawObjectChooser<BaseCamera>("##spectatorCamera", scene.getSpectatorCamera(),
+                                      FindCameras(scene), [&scene](BaseCamera* camera)
+                                      { scene.setSpectatorCamera(camera); });
     }
 
     void ScenePropertiesWindowEWC::drawSpectator(Scene& scene)

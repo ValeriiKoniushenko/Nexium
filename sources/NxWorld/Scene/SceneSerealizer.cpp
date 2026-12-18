@@ -33,9 +33,9 @@ namespace NX
         json[StreamData::lightning] = R<LightningProps>::Serialize(_scene->lightning).getData();
         json[StreamData::sceneObjects] = nlohmann::json::array();
 
-        if (_scene->getMainCamera())
+        if (_scene->getSpectatorCamera())
         {
-            const auto* ptr = _scene->getMainCamera();
+            const auto* ptr = _scene->getSpectatorCamera();
             const SceneObject* ownerPtr = ptr->getOwner() != ptr
                                               ? dynamic_cast<const SceneObject*>(ptr->getOwner())
                                               : nullptr;
@@ -44,7 +44,7 @@ namespace NX
             mainCamera["ownerObject"] = ownerPtr ? ownerPtr->getComponentName() : "";
             mainCamera["referenceAsset"]
                 = ownerPtr ? ownerPtr->getReferencedAsset() : ptr->getReferencedAsset();
-            mainCamera["name"] = _scene->getMainCamera()->getComponentName();
+            mainCamera["name"] = _scene->getSpectatorCamera()->getComponentName();
             json[StreamData::mainCamera] = mainCamera;
         }
 
@@ -193,7 +193,7 @@ namespace NX
                         auto camera = Core::DynamicCast<BaseCamera>(obj);
                         if (camera)
                         {
-                            _scene->setMainCamera(camera.get());
+                            _scene->setSpectatorCamera(camera.get());
                             break;
                         }
                     }
@@ -208,7 +208,7 @@ namespace NX
                             {
                                 if (auto* camera = dynamic_cast<BaseCamera*>(component))
                                 {
-                                    _scene->setMainCamera(camera);
+                                    _scene->setSpectatorCamera(camera);
                                     return false;
                                 }
                             }

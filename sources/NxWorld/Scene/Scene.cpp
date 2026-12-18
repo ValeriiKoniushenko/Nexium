@@ -111,7 +111,7 @@ namespace NX
                 "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
         }
 
-        auto* mainCamera = getMainCamera();
+        auto* mainCamera = getSpectatorCamera();
         if (!mainCamera)
         {
             return;
@@ -234,7 +234,7 @@ namespace NX
     {
         _sceneObjects = otherScene.getObjects();
         _uniqueCounterName = otherScene._uniqueCounterName;
-        _mainCamera.reset();
+        _spectatorCamera.reset();
         _spectator.reset();
         refreshSelections();
     }
@@ -504,22 +504,22 @@ namespace NX
         }
     }
 
-    BaseCamera* Scene::getMainCamera() const noexcept
+    BaseCamera* Scene::getSpectatorCamera() const noexcept
     {
-        return _mainCamera.get();
+        return _spectatorCamera.get();
     }
 
-    bool Scene::isMainCamera(const BaseCamera* camera) const noexcept
+    bool Scene::isSpectatorCamera(const BaseCamera* camera) const noexcept
     {
-        return camera && _mainCamera == camera;
+        return camera && _spectatorCamera == camera;
     }
 
     void Scene::refreshSelections()
     {
         // A choice never outlives its object, even while something else still holds it.
-        if (const auto* camera = _mainCamera.get(); camera && !containsComponent(camera))
+        if (const auto* camera = _spectatorCamera.get(); camera && !containsComponent(camera))
         {
-            _mainCamera.reset();
+            _spectatorCamera.reset();
         }
         refreshSpectator();
     }
@@ -571,7 +571,7 @@ namespace NX
         }
     }
 
-    void Scene::setMainCamera(BaseCamera* camera)
+    void Scene::setSpectatorCamera(BaseCamera* camera)
     {
         if (camera && !containsComponent(camera))
         {
@@ -579,7 +579,7 @@ namespace NX
                      << camera->getComponentName() << _sceneName);
             return;
         }
-        _mainCamera = camera;
+        _spectatorCamera = camera;
     }
 
     bool Scene::containsComponent(const BaseComponent* component) const

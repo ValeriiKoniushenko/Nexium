@@ -333,25 +333,25 @@ TEST_F(SceneManagerTests, ScenesKeepTheirOwnMainCameraWithoutAGameInstance)
     first->addObjectToScene(object);
     EXPECT_TRUE(first->isActive());
     // The scene never picks a camera on its own.
-    EXPECT_EQ(first->getMainCamera(), nullptr);
-    first->setMainCamera(camera);
-    EXPECT_EQ(first->getMainCamera(), camera);
+    EXPECT_EQ(first->getSpectatorCamera(), nullptr);
+    first->setSpectatorCamera(camera);
+    EXPECT_EQ(first->getSpectatorCamera(), camera);
 
     auto* second = &manager.createNewScene();
     auto other = NX::SceneObject::Create();
     auto* otherCamera = other->addChildComponent<NX::OrthographicCamera>("Other"_atom);
     second->addObjectToScene(other);
-    second->setMainCamera(otherCamera);
+    second->setSpectatorCamera(otherCamera);
     EXPECT_FALSE(second->isActive());
-    EXPECT_EQ(first->getMainCamera(), camera);
-    EXPECT_EQ(second->getMainCamera(), otherCamera);
+    EXPECT_EQ(first->getSpectatorCamera(), camera);
+    EXPECT_EQ(second->getSpectatorCamera(), otherCamera);
 
     ASSERT_TRUE(manager.setCurrentScene(second));
     EXPECT_FALSE(first->isActive());
-    EXPECT_EQ(second->getMainCamera(), otherCamera);
-    EXPECT_EQ(first->getMainCamera(), camera);
+    EXPECT_EQ(second->getSpectatorCamera(), otherCamera);
+    EXPECT_EQ(first->getSpectatorCamera(), camera);
     ASSERT_TRUE(manager.setCurrentScene(first));
-    EXPECT_EQ(first->getMainCamera(), camera);
+    EXPECT_EQ(first->getSpectatorCamera(), camera);
 }
 
 TEST_F(SceneManagerTests, OpensOnlyTheWorldStartSceneAndFallsBackToTheFirstScene)

@@ -60,7 +60,7 @@ namespace NX
     BaseCamera* GetCurrentCamera()
     {
         const auto* scene = GetGameScene();
-        return scene ? scene->getMainCamera() : nullptr;
+        return scene ? scene->getSpectatorCamera() : nullptr;
     }
 
     SceneManager* GetSceneManager()
@@ -241,7 +241,7 @@ namespace NX
     {
         if (auto* scene = scenes.getCurrentScene())
         {
-            scene->setMainCamera(nullptr);
+            scene->setSpectatorCamera(nullptr);
         }
         if (_applicationIntegration)
         {

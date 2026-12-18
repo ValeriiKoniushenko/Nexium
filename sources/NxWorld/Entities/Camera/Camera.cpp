@@ -105,7 +105,7 @@ namespace NX
         if (gGameInstance)
         {
             const auto* scene = GetGameScene();
-            if (scene && scene->isMainCamera(this))
+            if (scene && scene->isSpectatorCamera(this))
             {
                 gGameInstance->resetCamera();
             }
