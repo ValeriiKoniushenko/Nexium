@@ -1,4 +1,4 @@
 {
-    "startScene": "GeneralScene",
+    "startScene": "GameScene",
     "worldName": "Default"
 }

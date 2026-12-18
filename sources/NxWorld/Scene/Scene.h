@@ -17,6 +17,7 @@
 #include "NxSubsystems/AssetsManager/FontFaceAsset.h"
 #include "NxSubsystems/Graphics/Font.h"
 #include "NxWorld/Assets/SkyboxAsset.h"
+#include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Scene/LightningProps.h"
 #include "NxWorld/Scene/SceneObjects/Grid/Grid.h"
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
@@ -31,7 +32,6 @@
 namespace NX
 {
     class Actor;
-    class BaseCamera;
     class SceneManager;
 
     CLASS();
@@ -67,24 +67,26 @@ namespace NX
 
         [[nodiscard]] bool isInitialized() const noexcept { return _isInitialized; }
 
-        [[nodiscard]] bool isActive() const noexcept { return _isActive; }
+        // Camera
 
-        // The camera this scene renders with. The scene owns this choice: it stays the same
-        // while the scene is not current and does not depend on any world. Null when the scene
-        // has no camera.
+        /// The camera this scene renders with. The scene owns this choice: it stays the same
+        /// while the scene is not current and does not depend on any world. Null when the scene
+        /// has no camera.
         [[nodiscard]] BaseCamera* getMainCamera() const noexcept;
-        // Compares pointers only, so it is safe to call while `camera` is being destroyed.
-        [[nodiscard]] bool isMainCamera(const BaseCamera* camera) const noexcept;
-        // The camera must belong to one of the scene's objects; null clears the choice until
-        // the scene picks a camera again (an object with a camera is added or the scene reloads).
+        /// The camera must belong to one of the scene's objects; null clears the choice until
+        /// the scene picks a camera again (an object with a camera is added or the scene reloads).
         void setMainCamera(BaseCamera* camera);
 
-        // The spectator that drives this scene's view and input; null when the scene has none.
-        // Like the camera it is chosen by the scene, not by any world: the first spectator root
-        // that is added, replaced when it is deleted or the scene reloads.
+        [[nodiscard]] bool isMainCamera(const BaseCamera* camera) const noexcept;
+
+        // Spectator
+
+        /// The spectator that drives this scene's view and input; null when the scene has none.
+        /// Like the camera it is chosen by the scene, not by any world: the first spectator root
+        /// that is added, replaced when it is deleted or the scene reloads.
         [[nodiscard]] BaseSpectator* getSpectator() const noexcept;
-        // The spectator must belong to one of the scene's objects; null clears the choice until
-        // the scene picks a spectator again.
+        /// The spectator must belong to one of the scene's objects; null clears the choice until
+        /// the scene picks a spectator again.
         void setSpectator(BaseSpectator* spectator);
 
         void tick(float timeDelta);
@@ -106,8 +108,9 @@ namespace NX
 
         void setObjectsFromOtherScene(const Scene& otherScene);
 
+        // Working with objects
         template<IsComponent T>
-        [[nodiscard]] T::Ptr gerFirstOf();
+        [[nodiscard]] T::Ptr getFirstOf();
 
         void tryAddUniqueObjectByName(SceneObject::Ptr object);
         void addObjectToScene(SceneObject::Ptr object);
@@ -117,24 +120,30 @@ namespace NX
         bool deleteFromScene(const BaseComponent* obj);
         bool deleteFromSceneOrFromObject(BaseComponent* obj);
         void duplicateSceneObject(const BaseComponent* obj);
-        [[nodiscard]] Core::IntrusivePtr<SceneObject> find(const BaseComponent* obj);
+        [[nodiscard]] SceneObject::Ptr findFirstOf(const BaseComponent* obj);
+        [[nodiscard]] std::vector<SceneObject::Ptr> findAllOf(const BaseComponent* obj);
 
-        [[nodiscard]] nlohmann::json serialize() const;
-        void deserialize(RResourceStream<RJsonResourceStream>& data);
-        void deserialize();
-        [[nodiscard]] std::filesystem::path getCacheDir() const override;
-        [[nodiscard]] Core::StringAtom getCacheHash() const override;
-        [[nodiscard]] spdlog::logger* getLogger() const override;
-
+        // Statuses
         [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
         [[nodiscard]] bool isPlaying() const noexcept;
         void requestPlayState(PlayState newState);
 
+        // Data source for de/serialization
         [[nodiscard]] std::filesystem::path getDataSourcePath() const;
         void setDataSourcePath(const std::filesystem::path& sourcePath);
+        [[nodiscard]] nlohmann::json serialize() const;
+        void deserialize(RResourceStream<RJsonResourceStream>& data);
+        void deserialize();
 
+        // Scene controls
         void activate();
+        [[nodiscard]] bool isActive() const noexcept { return _isActive; }
         void deactivate();
+
+        // Overrides/misc
+        [[nodiscard]] std::filesystem::path getCacheDir() const override;
+        [[nodiscard]] Core::StringAtom getCacheHash() const override;
+        [[nodiscard]] spdlog::logger* getLogger() const override;
 
     private:
         // Same for the spectator.
@@ -169,7 +178,7 @@ namespace NX
         std::filesystem::path _dataSourcePath;
 
         // Holds a BaseCamera; the base type keeps Camera.h out of this header.
-        Core::WeakPtr<BaseComponent> _mainCamera;
+        Core::WeakPtr<BaseCamera> _mainCamera;
 
         Core::WeakPtr<BaseSpectator> _spectator;
 
@@ -187,7 +196,7 @@ namespace NX
     };
 
     template<IsComponent T>
-    T::Ptr Scene::gerFirstOf()
+    T::Ptr Scene::getFirstOf()
     {
         for (auto&& obj : _sceneObjects)
         {

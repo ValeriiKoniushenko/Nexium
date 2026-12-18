@@ -28,6 +28,23 @@ namespace NX
         json["formatVersion"] = 1;
         json[StreamData::lightning] = R<LightningProps>::Serialize(_scene->lightning).getData();
         json[StreamData::sceneObjects] = nlohmann::json::array();
+
+        if (_scene->getMainCamera())
+        {
+            auto mainCamera = nlohmann::json::object();
+            mainCamera["referenceAsset"] = _scene->getMainCamera()->getReferencedAsset();
+            mainCamera["name"] = _scene->getMainCamera()->getComponentName();
+            json[StreamData::mainCamera] = mainCamera;
+        }
+
+        if (_scene->getSpectator())
+        {
+            auto spectator = nlohmann::json::object();
+            spectator["referenceAsset"] = _scene->getSpectator()->getReferencedAsset();
+            spectator["name"] = _scene->getSpectator()->getComponentName();
+            json[StreamData::spectator] = spectator;
+        }
+
         for (const auto& obj : _scene->getObjects())
         {
             nlohmann::json state = obj->getSceneState();
@@ -128,6 +145,46 @@ namespace NX
         _scene->setObjectsFromOtherScene(replacement);
         _scene->setSceneName(replacement.getSceneName());
         _scene->lightning = replacement.lightning;
+
+        if (json.contains(StreamData::mainCamera))
+        {
+            const auto mainCamera = json[StreamData::mainCamera];
+            const auto mainCameraName = mainCamera["name"].get<Core::StringAtom>();
+            const auto mainCameraAsset = mainCamera["referenceAsset"].get<Core::StringAtom>();
+            for (const auto& obj : _scene->getObjects())
+            {
+                if (obj->getComponentName() == mainCameraName
+                    && obj->getReferencedAsset() == mainCameraAsset)
+                {
+                    auto camera = Core::DynamicCast<BaseCamera>(obj);
+                    if (camera)
+                    {
+                        _scene->setMainCamera(camera.get());
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (json.contains(StreamData::spectator))
+        {
+            const auto spectator = json[StreamData::spectator];
+            const auto spectatorName = spectator["name"].get<Core::StringAtom>();
+            const auto spectatorAsset = spectator["referenceAsset"].get<Core::StringAtom>();
+            for (const auto& obj : _scene->getObjects())
+            {
+                if (obj->getComponentName() == spectatorName
+                    && obj->getReferencedAsset() == spectatorAsset)
+                {
+                    auto spectator = Core::DynamicCast<BaseSpectator>(obj);
+                    if (spectator)
+                    {
+                        _scene->setSpectator(spectator.get());
+                        break;
+                    }
+                }
+            }
+        }
 
         if (wasActive)
         {

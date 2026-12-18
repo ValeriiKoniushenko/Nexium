@@ -12,7 +12,6 @@
 #include "Foundation/Configs.h"
 #include "Foundation/Debug/Latency.h"
 #include "NxWorld/Entities/Actor.h"
-#include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Scene/SceneSerealizer.h"
 #include "RawBackend/Graphics/ModifiedValue.h"
@@ -368,27 +367,26 @@ namespace NX
 
     void Scene::duplicateSceneObject(const BaseComponent* obj)
     {
-        if (auto found = find(obj))
+        if (auto found = findFirstOf(obj))
         {
             auto newObj = Core::DynamicCast<SceneObject>(found->clone());
             addObjectToScene(std::move(newObj));
         }
     }
 
-    Core::IntrusivePtr<SceneObject> Scene::find(const BaseComponent* obj)
+    SceneObject::Ptr Scene::findFirstOf(const BaseComponent* obj)
     {
-        for (auto&& o : _sceneObjects)
-        {
-            if (Verify(o))
-            {
-                if (o.get() == obj)
-                {
-                    return o;
-                }
-            }
-        }
+        auto it
+            = std::ranges::find_if(_sceneObjects, [obj](const auto& o) { return o.get() == obj; });
+        return it != _sceneObjects.end() ? it->get() : nullptr;
+    }
 
-        return nullptr;
+    std::vector<SceneObject::Ptr> Scene::findAllOf(const BaseComponent* obj)
+    {
+        std::vector<SceneObject::Ptr> result;
+        std::ranges::copy_if(_sceneObjects, std::back_inserter(result),
+                             [obj](const auto& o) { return o.get() == obj; });
+        return result;
     }
 
     nlohmann::json Scene::serialize() const
@@ -509,12 +507,12 @@ namespace NX
 
     BaseCamera* Scene::getMainCamera() const noexcept
     {
-        return dynamic_cast<BaseCamera*>(_mainCamera.get());
+        return _mainCamera.get();
     }
 
     bool Scene::isMainCamera(const BaseCamera* camera) const noexcept
     {
-        return camera && _mainCamera == static_cast<const BaseComponent*>(camera);
+        return camera && _mainCamera == camera;
     }
 
     void Scene::refreshSelections()
@@ -593,7 +591,7 @@ namespace NX
                      << camera->getComponentName() << _sceneName);
             return;
         }
-        // _mainCamera = static_cast<BaseComponent*>(camera);
+        _mainCamera = camera;
     }
 
     bool Scene::containsComponent(const BaseComponent* component) const

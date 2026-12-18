@@ -20,6 +20,10 @@
             0.5
         ]
     },
+    "mainCameraRef": {
+        "name": "2DCamera",
+        "referenceAsset": "data/assets/2DCamera.nx"
+    },
     "sceneObjects": [
         {
             "assetType": "NX::Spectator2D",
@@ -32,8 +36,8 @@
                     0.0
                 ],
                 "_position": [
-                    -350.45098876953125,
-                    -170.9113006591797,
+                    -75.80138397216797,
+                    316.8233947753906,
                     -7.470768650819082e-06
                 ],
                 "_rotation": [
@@ -98,7 +102,7 @@
                     0.0
                 ],
                 "_position": [
-                    202.94140625,
+                    102.0921859741211,
                     84.28973388671875,
                     0.0
                 ],
@@ -121,9 +125,9 @@
             }
         },
         {
-            "assetType": "NX::PerspectiveCamera",
-            "name": "MainCamera",
-            "referenceAsset": "data/assets/BaseCamera.nx",
+            "assetType": "NX::OrthographicCamera",
+            "name": "2DCamera",
+            "referenceAsset": "data/assets/2DCamera.nx",
             "trans": {
                 "_origin": [
                     0.0,
@@ -131,9 +135,9 @@
                     0.0
                 ],
                 "_position": [
-                    0.0,
-                    0.0,
-                    0.0
+                    -449.70001220703125,
+                    -269.0,
+                    100.0
                 ],
                 "_rotation": [
                     0.0,
@@ -149,8 +153,13 @@
             "typeSpecificData": {
                 "_far": 10000.0,
                 "_isEnabled": true,
-                "_near": 0.10000000149011612
+                "_near": 0.10000000149011612,
+                "_zoom": 1.0
             }
         }
-    ]
+    ],
+    "spectatorRef": {
+        "name": "2D_Spectator",
+        "referenceAsset": "data/assets/2D_Spectator.nx"
+    }
 }
