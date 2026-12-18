@@ -1,0 +1,364 @@
+// Nexium
+// Copyright 2018-2026 Valerii Koniushenko
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+#include "Editor/GuiComponents/Button.h"
+#include "Editor/GuiComponents/Input.h"
+#include "Editor/GuiComponents/LabelRow.h"
+#include "Editor/GuiComponents/List.h"
+#include "Editor/Windows/ModalAssetsSearchPopUp.h"
+#include "Editor/Windows/ModalCreateBlueprint.h"
+#include "Editor/Windows/ModalECSSearchPopUp.h"
+#include "Editor/Windows/ModalPopUp.h"
+#include "Editor/Windows/Scenes/SceneTabs/SceneDeleteConfirmation.h"
+#include "EditorWindowFixture.h"
+#include "Foundation/BaseLog.h"
+
+#include "gtest/gtest.h"
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+namespace
+{
+    /// A pop-up that reports where its buttons and its first input are.
+    template<class PopUpT>
+    class Located : public PopUpT
+    {
+    public:
+        using Bounds = NX::Gui::Widget::Bounds;
+
+        Bounds ok;
+        Bounds cancel;
+        std::optional<Bounds> input;
+
+    protected:
+        [[nodiscard]] virtual const NX::Gui::Widget* firstInput() const { return nullptr; }
+
+        void onDraw() override
+        {
+            PopUpT::onDraw();
+            ok = this->_okButton->getGlobalBounds();
+            cancel = this->_cancelButton->getGlobalBounds();
+            if (const auto* widget = firstInput())
+            {
+                input = widget->getGlobalBounds();
+            }
+        }
+    };
+
+    // Each driver opens a pop-up that is ready to be confirmed, and counts the confirmations.
+
+    class DeleteDialog : public Located<NX::ModalPopUp>
+    {
+    public:
+        void start(const fs::path&)
+        {
+            open("Delete the file?", [this](bool isOk) { answers.push_back(isOk); });
+        }
+
+        [[nodiscard]] long confirmations() const { return std::ranges::count(answers, true); }
+
+        std::vector<bool> answers;
+    };
+
+    class AddComponent : public Located<NX::ModalECSSearchPopUpEWC>
+    {
+    public:
+        void start(const fs::path&)
+        {
+            NX::GetGlobalComponentFactory().initializeTypeToTagMap();
+            open("Add a component", [this](const NX::BaseComponent::Ptr&) { ++_added; });
+            _nameInput->input->setInputtedData("name");
+            _list->setCurrentIndex(0);
+        }
+
+        [[nodiscard]] long confirmations() const { return _added; }
+
+    protected:
+        [[nodiscard]] const NX::Gui::Widget* firstInput() const override
+        {
+            return _nameInput->input;
+        }
+
+    private:
+        long _added = 0;
+    };
+
+    class AddObject : public Located<NX::ModalAssetsSearchPopUpEWC>
+    {
+    public:
+        void start(const fs::path&)
+        {
+            open("Add an object");
+            _nameField->input->setInputtedData("name");
+            std::ignore = confirmations();
+        }
+
+        /// There are no assets in the test, so every confirmation logs that its asset is missing.
+        [[nodiscard]] long confirmations() const
+        {
+            auto& queue = Foundation::LogQueue::Instance();
+            long count = 0;
+            while (!queue.isEmpty())
+            {
+                count += queue.frontAndPop().level == spdlog::level::critical ? 1 : 0;
+            }
+            return count;
+        }
+
+    protected:
+        [[nodiscard]] const NX::Gui::Widget* firstInput() const override
+        {
+            return _nameField->input;
+        }
+    };
+
+    /// Would replace an existing blueprint.
+    class CreateBlueprint : public Located<NX::ModalCreateBlueprintEWC>
+    {
+    public:
+        void start(const fs::path& directory)
+        {
+            NX::GetGlobalComponentFactory().initializeTypeToTagMap();
+            _file = directory / "name.nx";
+            std::ofstream(_file) << original;
+            open("Create a blueprint");
+            _nameField->input->setInputtedData("name");
+            _list->setCurrentIndex(0);
+            _typeField->input->setInputtedData(_list->tryGetCurrentDataAsString().toStdString());
+            _pathField->input->setInputtedData(directory.string());
+        }
+
+        [[nodiscard]] long confirmations() const
+        {
+            std::ifstream file(_file);
+            const std::string content{ std::istreambuf_iterator<char>(file), {} };
+            return content == original ? 0 : 1;
+        }
+
+    protected:
+        void onOpen() override
+        {
+            BaseModalPopUp::onOpen(); // the real one asks the editor for the opened folder
+            createGui();
+        }
+
+        [[nodiscard]] const NX::Gui::Widget* firstInput() const override
+        {
+            return _nameField->input;
+        }
+
+    private:
+        static constexpr const char* original = "an existing blueprint";
+        fs::path _file;
+    };
+
+    class PopUpTest : public EditorTestUtils::EditorWindowTest
+    {
+    protected:
+        void SetUp() override
+        {
+            EditorWindowTest::SetUp();
+            ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // as in the editor
+        }
+
+        static void frames(NX::BaseEWC& popup, int count)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                nextFrame();
+                tick(popup);
+            }
+        }
+
+        static void press(NX::BaseEWC& popup, ImGuiKey key)
+        {
+            ImGui::GetIO().AddKeyEvent(key, true);
+            frames(popup, 1);
+            ImGui::GetIO().AddKeyEvent(key, false);
+            frames(popup, 1);
+        }
+    };
+
+    template<class PopUpT>
+    class PopUpKeyboardTests : public PopUpTest
+    {
+    protected:
+        using Bounds = NX::Gui::Widget::Bounds;
+
+        void SetUp() override
+        {
+            PopUpTest::SetUp();
+            _directory = fs::temp_directory_path() / "nexium-PopUpKeyboardTests";
+            fs::remove_all(_directory);
+            fs::create_directories(_directory);
+            _popup.emplace();
+            _popup->start(_directory);
+            frames(*_popup, 4);
+            if (_popup->input)
+            {
+                click(*_popup->input);
+            }
+        }
+
+        void TearDown() override
+        {
+            _popup.reset();
+            fs::remove_all(_directory);
+            PopUpTest::TearDown();
+        }
+
+        void press(ImGuiKey key) { PopUpTest::press(*_popup, key); }
+
+        void click(const Bounds& bounds)
+        {
+            const auto center = (bounds.topLeft + bounds.bottomRight) / 2.f;
+            auto& io = ImGui::GetIO();
+            io.AddMousePosEvent(center.x, center.y);
+            frames(*_popup, 1);
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+            frames(*_popup, 1);
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            frames(*_popup, 1);
+        }
+
+        /// Moves the keyboard focus with Tab until it is on the button.
+        void focus(const Bounds& button)
+        {
+            for (int i = 0; i < 12; ++i)
+            {
+                press(ImGuiKey_Tab);
+                auto* window = ImGui::GetCurrentContext()->NavWindow;
+                ASSERT_NE(window, nullptr);
+                const auto rect
+                    = ImGui::WindowRectRelToAbs(window, window->NavRectRel[ImGuiNavLayer_Main]);
+                if (Bounds(button).isIntersects(rect.GetCenter()))
+                {
+                    return;
+                }
+            }
+            FAIL() << "Tab does not reach the button";
+        }
+
+        void expect(long confirmations)
+        {
+            EXPECT_EQ(_popup->confirmations(), confirmations);
+            EXPECT_FALSE(_popup->isEnabled());
+        }
+
+        std::optional<PopUpT> _popup;
+        fs::path _directory;
+    };
+
+    using PopUps = ::testing::Types<DeleteDialog, AddComponent, AddObject, CreateBlueprint>;
+    TYPED_TEST_SUITE(PopUpKeyboardTests, PopUps);
+
+    TYPED_TEST(PopUpKeyboardTests, EnterConfirmsOnce)
+    {
+        this->press(ImGuiKey_Enter);
+        this->expect(1);
+    }
+
+    TYPED_TEST(PopUpKeyboardTests, KeypadEnterConfirmsOnce)
+    {
+        this->press(ImGuiKey_KeypadEnter);
+        this->expect(1);
+    }
+
+    TYPED_TEST(PopUpKeyboardTests, EscapeCancels)
+    {
+        this->press(ImGuiKey_Escape);
+        this->expect(0);
+    }
+
+    // Enter presses the focused button too, so the pop-up must not answer a second time.
+    TYPED_TEST(PopUpKeyboardTests, EnterOnTheOkButtonConfirmsOnce)
+    {
+        ASSERT_NO_FATAL_FAILURE(this->focus(this->_popup->ok));
+        this->press(ImGuiKey_Enter);
+        this->expect(1);
+    }
+
+    TYPED_TEST(PopUpKeyboardTests, EnterOnTheCancelButtonCancels)
+    {
+        ASSERT_NO_FATAL_FAILURE(this->focus(this->_popup->cancel));
+        this->press(ImGuiKey_Enter);
+        this->expect(0);
+    }
+
+    TYPED_TEST(PopUpKeyboardTests, SpaceOnTheCancelButtonCancels)
+    {
+        ASSERT_NO_FATAL_FAILURE(this->focus(this->_popup->cancel));
+        this->press(ImGuiKey_Space);
+        this->expect(0);
+    }
+
+    // ===================== The delete dialogs =====================
+
+    using DeleteDialogTests = PopUpKeyboardTests<DeleteDialog>;
+
+    TEST_F(DeleteDialogTests, EnterOnTheCancelButtonAnswersNoOnce)
+    {
+        ASSERT_NO_FATAL_FAILURE(focus(_popup->cancel));
+        press(ImGuiKey_Enter);
+        EXPECT_EQ(_popup->answers, std::vector<bool>{ false });
+    }
+
+    TEST_F(DeleteDialogTests, EnterOnTheOkButtonAnswersYesOnce)
+    {
+        ASSERT_NO_FATAL_FAILURE(focus(_popup->ok));
+        press(ImGuiKey_Enter);
+        EXPECT_EQ(_popup->answers, std::vector<bool>{ true });
+    }
+
+    TEST_F(DeleteDialogTests, EscapeOnTheOkButtonAnswersNoOnce)
+    {
+        ASSERT_NO_FATAL_FAILURE(focus(_popup->ok));
+        press(ImGuiKey_Escape);
+        EXPECT_EQ(_popup->answers, std::vector<bool>{ false });
+    }
+
+    class SceneDeleteDialogTests : public PopUpTest
+    {
+    protected:
+        /// Presses Enter on the button that `tabs` presses of Tab lead to.
+        /// @return whether the scene is still there.
+        bool isSceneKeptAfterEnter(int tabs)
+        {
+            auto& scenes = gGameInstance->scenes;
+            scenes.createNewScene(); // the last scene can't be deleted
+            const Core::IntrusivePtr<NX::Scene> scene = &scenes.createNewScene();
+            NX::SceneDeleteConfirmation dialog;
+            dialog.open(scene.get());
+            frames(dialog, 4);
+            for (int i = 0; i < tabs; ++i)
+            {
+                press(dialog, ImGuiKey_Tab);
+            }
+            press(dialog, ImGuiKey_Enter);
+            EXPECT_FALSE(dialog.isEnabled());
+            return scenes.hasScene(scene.get());
+        }
+    };
+
+    TEST_F(SceneDeleteDialogTests, EnterOnTheDeleteButtonDeletes)
+    {
+        EXPECT_FALSE(isSceneKeptAfterEnter(1));
+    }
+
+    TEST_F(SceneDeleteDialogTests, EnterOnTheCancelButtonKeepsTheScene)
+    {
+        EXPECT_TRUE(isSceneKeptAfterEnter(2));
+    }
+} // namespace

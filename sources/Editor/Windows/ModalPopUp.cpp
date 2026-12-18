@@ -113,21 +113,21 @@ namespace NX
         ImGui::Separator();
         ImGui::Dummy({});
 
+        _layout.tick(GetWorld()->getTimeDelta());
+
+        ImGui::Dummy({});
+
         if (ImGui::IsWindowFocused())
         {
-            if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            if (isCancelledByKey())
             {
                 cancelButton();
             }
-            if (ImGui::IsKeyPressed(ImGuiKey_Enter, false))
+            else if (isConfirmedByKey())
             {
                 okButton();
             }
         }
-
-        _layout.tick(GetWorld()->getTimeDelta());
-
-        ImGui::Dummy({});
     }
 
 } // namespace NX

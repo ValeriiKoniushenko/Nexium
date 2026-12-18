@@ -43,7 +43,7 @@ namespace NX
     ECS_IMPL(RenamePopUpWindow);
 
     RenamePopUpWindow::RenamePopUpWindow(const StringAtom& name)
-        : BaseEWC(componentType, name)
+        : BaseModalPopUp(componentType, name)
     {
         if (name.isEmpty())
         {
@@ -63,20 +63,14 @@ namespace NX
                 "request.");
             return;
         }
-        _caption = text;
-        _hasOpenRequest = true;
+        BaseModalPopUp::open(text);
+
         _onRenameCallback = std::move(onRenameCallback);
         _renameToPath = path;
-        _renameError.clear();
-        _renameBuffer = path.filename().generic_string();
-        openWindow();
-
-        if (_fileNameInput)
-        {
-            _fileNameInput->setInputtedData(_renameBuffer);
-            _fileNameInput->requestFocus();
-            _fileNameInput->requestSelectAll();
-        }
+        _errorLabel->setText("");
+        _fileNameInput->setInputtedData(path.filename().generic_string());
+        _fileNameInput->requestFocus();
+        _fileNameInput->requestSelectAll();
     }
 
     void RenamePopUpWindow::Open(const StringAtom& text, const std::filesystem::path& path,
@@ -90,56 +84,26 @@ namespace NX
 
     void RenamePopUpWindow::onDraw()
     {
+        BaseModalPopUp::onDraw();
         _layout.tick(GetWorld()->getTimeDelta());
 
-        if (!_renameError.empty())
-        {
-            ImGui::Dummy({});
-            ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), "%s",
-                               _renameError.c_str());
-        }
-
-        ImGui::Dummy({});
-
-        if (ImGui::IsKeyPressed(ImGuiKey_Enter, false)
-            || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false))
-        {
-            _renameBuffer = TrimWhitespace(_fileNameInput->getInputtedData());
-            if (renamePath(_renameBuffer))
-            {
-                _renameToPath.clear();
-                _renameBuffer.clear();
-                _renameError.clear();
-                closeWindow();
-                ImGui::CloseCurrentPopup();
-            }
-        }
-
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        if (isCancelledByKey())
         {
             cancelChangesAndCloseWindow();
         }
-
-        if (ImGui::IsKeyPressed(ImGuiKey_Enter, false))
+        else if (isConfirmedByKey())
         {
             applyChangesAndCloseWindow();
         }
     }
 
-    void RenamePopUpWindow::onInitialize()
-    {
-        BaseEWC::onInitialize();
-    }
-
     void RenamePopUpWindow::onOpen()
     {
-        BaseEWC::onOpen();
+        BaseModalPopUp::onOpen();
 
         _label = _layout.addChildComponent<Gui::Label>("New name");
         _fileNameInput = _layout.addChildComponent<Gui::TextInput>();
         _fileNameInput->setFlex(Gui::Flex::FlexWidth);
-        _fileNameInput->setInputtedData(_renameBuffer);
-        _fileNameInput->requestFocus();
 
         auto* hLayout = _layout.addChildComponent<Gui::HorizontalLayout>();
 
@@ -148,57 +112,43 @@ namespace NX
         _cancelButton = hLayout->addChildComponent<Gui::Button>("Cancel");
         _cancelButton->setFlex(Gui::Flex::FlexWidth);
 
+        // Always in the layout: the pop-up gets its height when it opens, before any error.
+        _errorLabel = _layout.addChildComponent<Gui::Label>();
+        _errorLabel->setFlex(Gui::Flex::FlexWidth);
+        _errorLabel->setTextColor(
+            Color4::From(NormColor4(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled))));
+
         _subscriptionPool << _applyButton->onClick->subscribeAndGetID(
             [this]() { applyChangesAndCloseWindow(); });
         _subscriptionPool << _cancelButton->onClick->subscribeAndGetID(
             [this]() { cancelChangesAndCloseWindow(); });
     }
 
-    void RenamePopUpWindow::preOpenedEndWindowDraw()
-    {
-        ImGui::EndPopup();
-    }
-
-    bool RenamePopUpWindow::beginWindowDraw()
-    {
-        if (_hasOpenRequest)
-        {
-            ImGui::OpenPopup(_caption.c_str());
-            ImGui::SetNextWindowSize(glm::vec2(400, 0), ImGuiCond_Appearing);
-            _hasOpenRequest = false;
-        }
-        return ImGui::BeginPopupModal(_caption.c_str(), nullptr, ImGuiWindowFlags_NoCollapse);
-    }
-
-    void RenamePopUpWindow::endWindowDraw()
-    {
-    }
-
     void RenamePopUpWindow::onClose()
     {
-        BaseEWC::onClose();
+        BaseModalPopUp::onClose();
         _renameToPath.clear();
-        _renameBuffer.clear();
-        _renameError.clear();
         _layout.removeAllChildren();
         _label = nullptr;
         _applyButton = nullptr;
         _cancelButton = nullptr;
         _fileNameInput = nullptr;
+        _errorLabel = nullptr;
         _onRenameCallback = {};
     }
 
     void RenamePopUpWindow::applyChangesAndCloseWindow()
     {
-        _renameBuffer = TrimWhitespace(_fileNameInput->getInputtedData());
-        if (renamePath(_renameBuffer))
+        if (renamePath(_fileNameInput->getInputtedData()))
         {
+            ImGui::CloseCurrentPopup();
             closeWindow();
         }
     }
 
     void RenamePopUpWindow::cancelChangesAndCloseWindow()
     {
+        ImGui::CloseCurrentPopup();
         closeWindow();
     }
 
@@ -207,25 +157,25 @@ namespace NX
         const auto normalizedName = TrimWhitespace(newName);
         if (normalizedName.empty())
         {
-            _renameError = "Name can't be empty.";
+            _errorLabel->setText("Name can't be empty.");
             return false;
         }
 
         if (normalizedName.size() > 255)
         {
-            _renameError = "Name is too long.";
+            _errorLabel->setText("Name is too long.");
             return false;
         }
 
         if (ContainsInvalidFilenameCharacter(normalizedName))
         {
-            _renameError = "Name contains invalid characters.";
+            _errorLabel->setText("Name contains invalid characters.");
             return false;
         }
 
         if (normalizedName.back() == '.')
         {
-            _renameError = "Name can't end with a dot.";
+            _errorLabel->setText("Name can't end with a dot.");
             return false;
         }
 
@@ -233,7 +183,7 @@ namespace NX
         if (normalizedName == "." || normalizedName == ".." || newNamePath.is_absolute()
             || newNamePath.has_parent_path())
         {
-            _renameError = "Name can't contain path separators.";
+            _errorLabel->setText("Name can't contain path separators.");
             return false;
         }
 
@@ -246,7 +196,7 @@ namespace NX
         const auto newPath = _renameToPath.parent_path() / normalizedName;
         if (std::filesystem::exists(newPath))
         {
-            _renameError = "A file or folder with this name already exists.";
+            _errorLabel->setText("A file or folder with this name already exists.");
             return false;
         }
 
@@ -254,7 +204,7 @@ namespace NX
         std::filesystem::rename(_renameToPath, newPath, ec);
         if (ec)
         {
-            _renameError = ec.message();
+            _errorLabel->setText(ec.message().c_str());
             errorLog("Can't rename file from: '{}' to '{}'. Reason: {}"_f
                      << oldName << normalizedName << ec.message());
             return false;

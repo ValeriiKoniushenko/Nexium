@@ -25,9 +25,9 @@
 namespace NX
 {
     CLASS();
-    class RenamePopUpWindow : public BaseEWC
+    class RenamePopUpWindow : public BaseModalPopUp
     {
-        ECS_DECL_NO_CNSTR(RenamePopUpWindow, NX::BaseEWC);
+        ECS_DECL_NO_CNSTR(RenamePopUpWindow, NX::BaseModalPopUp);
 
     public:
         explicit RenamePopUpWindow(const StringAtom& name = ""_atom);
@@ -51,13 +51,11 @@ namespace NX
 
     protected:
         void onDraw() override;
-        void onInitialize() override;
         void onOpen() override;
-        void preOpenedEndWindowDraw() override;
-        [[nodiscard]] bool beginWindowDraw() override;
-
-        void endWindowDraw() override;
         void onClose() override;
+
+        /// The height fits the content.
+        [[nodiscard]] glm::vec2 getInitialPopupSize() const override { return { 400.f, 0.f }; }
 
         void applyChangesAndCloseWindow();
         void cancelChangesAndCloseWindow();
@@ -73,14 +71,10 @@ namespace NX
         Gui::Button* _applyButton{ nullptr };
         Gui::Button* _cancelButton{ nullptr };
         Gui::TextInput* _fileNameInput{ nullptr };
+        Gui::Label* _errorLabel{ nullptr };
         RenameCallbackT _onRenameCallback;
 
-        StringAtom _caption = "ModalRenameFileName";
-
-        std::string _renameBuffer;
-        std::string _renameError;
         std::filesystem::path _renameToPath;
-        bool _hasOpenRequest = false;
     };
 } // namespace NX
 

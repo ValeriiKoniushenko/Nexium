@@ -139,12 +139,11 @@ namespace NX
 
         ImGui::Dummy({});
 
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        if (isCancelledByKey())
         {
             cancelButtonClicked();
         }
-
-        if (ImGui::IsKeyPressed(ImGuiKey_Enter, false))
+        else if (isConfirmedByKey())
         {
             okButtonClicked();
         }

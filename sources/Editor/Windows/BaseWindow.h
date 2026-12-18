@@ -186,6 +186,13 @@ namespace NX
             return glm::vec2(500.f, 600.f);
         }
 
+        /// Enter or keypad Enter. Ask after ticking the buttons: Enter also presses the focused
+        /// one, and once a button has closed the pop-up there is nothing left to confirm.
+        [[nodiscard]] bool isConfirmedByKey() const;
+
+        /// Escape. Ask after ticking the buttons, like isConfirmedByKey().
+        [[nodiscard]] bool isCancelledByKey() const;
+
         StringAtom _caption;
 
         bool _hasOpenRequest = false;

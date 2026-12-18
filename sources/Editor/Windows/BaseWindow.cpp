@@ -268,6 +268,13 @@ namespace NX
 
     bool BaseModalPopUp::beginWindowDraw()
     {
+        if (_caption.isEmpty())
+        {
+            // Enabled without open(): the cache restores a pop-up that was open on exit.
+            closeWindow();
+            return false;
+        }
+
         if (_hasOpenRequest)
         {
             ImGui::OpenPopup(_caption.c_str());
@@ -284,6 +291,18 @@ namespace NX
             closeWindow();
         }
         return isDrawn;
+    }
+
+    bool BaseModalPopUp::isConfirmedByKey() const
+    {
+        return !_hasCloseRequest
+               && (ImGui::IsKeyPressed(ImGuiKey_Enter, false)
+                   || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
+    }
+
+    bool BaseModalPopUp::isCancelledByKey() const
+    {
+        return !_hasCloseRequest && ImGui::IsKeyPressed(ImGuiKey_Escape, false);
     }
 
     void BaseModalPopUp::onClose()

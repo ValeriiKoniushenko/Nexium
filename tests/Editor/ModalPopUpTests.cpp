@@ -9,15 +9,10 @@
 
 #include "Editor/Windows/BaseWindow.h"
 #include "Editor/Windows/Scenes/SceneTabs/SceneDeleteConfirmation.h"
-#include "ImGui/imgui_internal.h"
-#include "NxWorld/Framework/GameInstance.h"
-#include "Runtime/SceneFilesGuard.h"
+#include "EditorWindowFixture.h"
 
 #include "gtest/gtest.h"
-#include <array>
 #include <functional>
-#include <string>
-#include <vector>
 
 namespace
 {
@@ -52,63 +47,8 @@ namespace
         }
     };
 
-    class ModalPopUpTests : public ::testing::Test
+    class ModalPopUpTests : public EditorTestUtils::EditorWindowTest
     {
-    protected:
-        void SetUp() override
-        {
-            auto executable = std::to_array("Nexium_Tests");
-            std::array<char*, 1> arguments{ executable.data() };
-            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
-            ImGui::CreateContext();
-            auto& io = ImGui::GetIO();
-            io.IniFilename = nullptr;
-            io.DisplaySize = glm::vec2(800, 600);
-            // Collect ImGui's "wrong usage" errors instead of aborting on them.
-            io.ConfigErrorRecoveryEnableAssert = false;
-            auto& g = *ImGui::GetCurrentContext();
-            g.ErrorCallback = [](ImGuiContext*, void* errors, const char* message)
-            { static_cast<std::vector<std::string>*>(errors)->emplace_back(message); };
-            g.ErrorCallbackUserData = &_errors;
-            unsigned char* pixels = nullptr;
-            int width = 0;
-            int height = 0;
-            io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
-            ImGui::NewFrame();
-        }
-
-        void TearDown() override
-        {
-            ImGui::EndFrame();
-            ImGui::DestroyContext();
-            gGameInstance.reset();
-            EXPECT_TRUE(_errors.empty()) << _errors.front();
-        }
-
-        static void nextFrame()
-        {
-            ImGui::EndFrame();
-            ImGui::NewFrame();
-        }
-
-        /// Ticks the window and checks that it left ImGui's window and popup stacks as they were.
-        static void tick(NX::BaseEWC& window)
-        {
-            const auto& g = *ImGui::GetCurrentContext();
-            const auto* current = g.CurrentWindow;
-            const int windows = g.CurrentWindowStack.Size;
-            const int popups = g.BeginPopupStack.Size;
-            window.tick(0.f);
-            EXPECT_EQ(g.CurrentWindow, current);
-            EXPECT_EQ(g.CurrentWindowStack.Size, windows);
-            EXPECT_EQ(g.BeginPopupStack.Size, popups);
-        }
-
-        /// What ImGui does when another popup is opened at the same level.
-        static void closeEveryPopup() { ImGui::ClosePopupToLevel(0, false); }
-
-        std::vector<std::string> _errors;
-        SceneFilesGuard _sceneFiles;
     };
 
     TEST_F(ModalPopUpTests, DrawsWhileOpen)
@@ -217,6 +157,26 @@ namespace
         EXPECT_TRUE(second.isEnabled());
         EXPECT_EQ(second.draws, 3);
         EXPECT_TRUE(_errors.empty());
+    }
+
+    // The editor saves which windows are open, pop-ups included, and enables them on the next
+    // start.
+    TEST_F(ModalPopUpTests, APopupEnabledWithoutBeingOpenedClosesItself)
+    {
+        TestModal modal;
+        modal.openWindow();
+
+        tick(modal);
+
+        EXPECT_FALSE(modal.isEnabled());
+        EXPECT_EQ(modal.draws, 0);
+        EXPECT_EQ(modal.closes, 1);
+
+        nextFrame();
+        modal.open("Modal"_atom);
+        tick(modal);
+        EXPECT_TRUE(modal.isEnabled());
+        EXPECT_EQ(modal.draws, 1);
     }
 
     // It keeps the scene to delete until it closes, and refuses to open while it has one.

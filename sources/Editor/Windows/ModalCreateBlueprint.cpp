@@ -167,12 +167,11 @@ namespace NX
 
         ImGui::Dummy({});
 
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        if (isCancelledByKey())
         {
             closeWindow();
         }
-
-        if (ImGui::IsKeyPressed(ImGuiKey_Enter, false))
+        else if (isConfirmedByKey())
         {
             okButtonClicked();
         }
@@ -228,7 +227,7 @@ namespace NX
     {
         namespace fs = std::filesystem;
 
-        auto* tmp = GetGlobalComponentFactory().create(StringAtom::Intern(type));
+        BaseComponent::Ptr tmp = GetGlobalComponentFactory().create(StringAtom::Intern(type));
         if (!tmp) [[unlikely]]
         {
             criticalLog("ECS issue. Can't create component of type: {}"_f << type);
@@ -241,7 +240,7 @@ namespace NX
         tmp->setComponentName(name);
 
         ECSAsset asset(""_atom);
-        ECSAsset::PackObjectToAsset(asset, tmp);
+        ECSAsset::PackObjectToAsset(asset, tmp.get());
         auto&& j = asset.toJson().dump(4);
 
         auto namePath = fs::path(name.toStdString() + ".nx");
