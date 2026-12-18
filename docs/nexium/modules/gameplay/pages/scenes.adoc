@@ -122,8 +122,11 @@ In the editor, the Viewport window carries the scene toolbar and tabs:
 * *New* creates a scene and makes it current.
 * Clicking a tab makes it current; its close button closes it. The close button is hidden while only one tab is open.
 
-The Scene tree window shows the current scene. Its *Name* field renames the scene when editing
-finishes, and its *Start scene* checkbox sets or clears `World::startScene`.
+The Scene tree window shows the current scene's objects. The *Scene properties* window edits the
+current scene itself: its *Scene name* field renames the scene when editing finishes, its
+*Starting scene* checkbox sets or clears `World::startScene` (only one scene can be the starting
+one), and its *Main camera* and *Spectator* pickers choose from the scene's cameras and spectators.
+It also shows how many objects the scene holds, children included.
 
 == Saved data
 

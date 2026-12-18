@@ -59,7 +59,8 @@ property adapters, and `GuiComponents` holds the reusable ImGui widgets, includi
 |`SceneTabs` |Drawn at the top of the game viewport: a *Scenes* picker over every loaded scene, a per-row delete button, a *New* button, and a tab per open scene.
 |`SceneTabsCache` |Saves and restores the open tabs and selected tab. Editor-only: the game starts from `World::startScene` and never reads it.
 |`SceneDeleteConfirmation` |Modal that asks before `removeScene()`. It closes itself if the scene disappears meanwhile and disables *Delete* for the last scene.
-|`SceneTreeWindowEWC` |Shows the current scene's tree. It renames the scene on commit, toggles the start scene, and defers delete/duplicate until the tree traversal ends.
+|`SceneTreeWindowEWC` |Shows the current scene's tree. It defers delete/duplicate until the tree traversal ends.
+|`ScenePropertiesWindowEWC` |Edits the current scene's properties: name (renamed on commit), starting scene, main camera, spectator, and an object count.
 |===
 
 The game viewport separates its window from its *canvas*, the area below the scene tabs.

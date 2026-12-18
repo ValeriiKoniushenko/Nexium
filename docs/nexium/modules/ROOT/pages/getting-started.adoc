@@ -20,9 +20,10 @@ The toolbar at the top of the *Viewport* manages scenes; see xref:gameplay:scene
 . Press *New* to create `Scene_<N>`; it is saved as a file immediately.
 . Click a tab to switch scenes, or its close button to close it. The last tab cannot be closed.
 . Delete a scene with the trash button on its row in *Scenes*, then confirm. This removes its file.
-. Rename the current scene in the *Name* field of the *Scene* window.
-. Tick *Start scene* in the *Scene* window to choose the scene the game starts with. Without one,
-  the game starts with the first scene by file name.
+. Rename the current scene in the *Scene name* field of the *Scene properties* window
+  (*Windows > Scene properties*).
+. Tick *Starting scene* in the *Scene properties* window to choose the scene the game starts with.
+  Without one, the game starts with the first scene by file name.
 
 Each scene keeps its own camera. Right-click a camera in the Scene tree and choose
 *Set as a main camera* to choose a different one.

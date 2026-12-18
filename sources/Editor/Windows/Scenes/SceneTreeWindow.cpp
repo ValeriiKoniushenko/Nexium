@@ -15,7 +15,6 @@
 #include "Editor/Windows/ModalAssetsSearchPopUp.h"
 #include "Foundation/Debug/Latency.h"
 #include "ImGui/imgui.h"
-#include "ImGui/misc/cpp/imgui_stdlib.h"
 #include "NxWorld/Entities/Actor.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
@@ -93,15 +92,6 @@ namespace NX
     {
         processAddNewComponentButton();
 
-        ImGui::SameLine();
-        drawStartSceneToggle();
-        ImGui::SameLine();
-        ImGui::Dummy({});
-        ImGui::SameLine();
-        ImGui::TextUnformatted("Name: ");
-        ImGui::SameLine();
-        drawSceneNameInput();
-
         if (!_scene)
         {
             return;
@@ -145,53 +135,6 @@ namespace NX
         }
 
         _lastSelectedObject = selectedObject;
-    }
-
-    void SceneTreeWindowEWC::drawStartSceneToggle()
-    {
-        auto* world = GetWorld();
-        bool isStartScene = _scene && world && world->startScene == _scene->getSceneName();
-        ImGui::BeginDisabled(!_scene || !world);
-        if (ImGui::Checkbox("Start scene", &isStartScene) && _scene && world)
-        {
-            world->startScene = isStartScene ? _scene->getSceneName() : StringAtom{};
-        }
-        ImGui::EndDisabled();
-        ImGui::SetItemTooltip(
-            "The game starts with this scene. Unset: the first scene by file "
-            "name.");
-    }
-
-    void SceneTreeWindowEWC::drawSceneNameInput()
-    {
-        // The typed text lives across frames; it follows the scene only while not being edited.
-        if (!_isEditingSceneName)
-        {
-            _sceneNameBuffer = _scene ? _scene->getSceneName().toStdString() : std::string{};
-        }
-        ImGui::PushItemWidth(-FLT_MIN); // Makes the next widget take full width
-        ImGui::InputText("##sceneName", &_sceneNameBuffer,
-                         _scene ? ImGuiInputTextFlags_None : ImGuiInputTextFlags_ReadOnly);
-        ImGui::PopItemWidth();
-        if (ImGui::IsItemActivated() && _scene)
-        {
-            _sceneBeingRenamed = _scene->getSceneName();
-        }
-        _isEditingSceneName = ImGui::IsItemActive();
-
-        // Rename once editing finishes, so intermediate names never reach the disk.
-        if (ImGui::IsItemDeactivatedAfterEdit() && !_sceneNameBuffer.empty())
-        {
-            auto* scenes = GetSceneManager();
-            if (auto* scene = scenes->getScene(_sceneBeingRenamed))
-            {
-                scenes->renameScene(scene, StringAtom::Intern(_sceneNameBuffer));
-            }
-        }
-        if (!_isEditingSceneName)
-        {
-            _sceneBeingRenamed = StringAtom{};
-        }
     }
 
     void SceneTreeWindowEWC::onUpdate()
