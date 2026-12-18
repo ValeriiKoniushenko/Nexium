@@ -16,6 +16,7 @@
 #include "Editor/Windows/GameViewport.h"
 #include "Editor/Windows/LogsWindow.h"
 #include "Editor/Windows/ObjectPropertiesWindow.h"
+#include "Editor/Windows/Scenes/ScenePropertiesWindow.h"
 #include "Editor/Windows/Scenes/SceneTreeWindow.h"
 #include "Editors/TextEditor.h"
 #include "ImageViewer.h"
@@ -108,6 +109,7 @@ namespace NX
             WindowMenuItem<LogsWindowEWC>();
             WindowMenuItem<ObjectPropertiesWindowEWC>();
             WindowMenuItem<SceneTreeWindowEWC>();
+            WindowMenuItem<ScenePropertiesWindowEWC>();
             WindowMenuItem<AssetsManagerWindowEWC>();
             WindowMenuItem<ShaderManagerEWC>();
             ImGui::Separator();
