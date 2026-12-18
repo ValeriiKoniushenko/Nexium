@@ -141,6 +141,7 @@ namespace NX
         [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
         [[nodiscard]] bool isPlaying() const noexcept;
         void requestPlayState(PlayState newState);
+        void togglePlayStopState();
 
         // Data source for de/serialization
         [[nodiscard]] std::filesystem::path getDataSourcePath() const;

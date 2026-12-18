@@ -474,6 +474,18 @@ namespace NX
         }
     }
 
+    void Scene::togglePlayStopState()
+    {
+        if (_playState != PlayState::Play && _playState != PlayState::Stop)
+        {
+            debugLog(
+                "Scene '{}' can't be toggled togglePlayStopState. PlayState is not Play or Stop, it's: {}"_f
+                << _sceneName << R<PlayState>::ToString(_playState));
+            return;
+        }
+        requestPlayState(_playState == PlayState::Play ? PlayState::Stop : PlayState::Play);
+    }
+
     std::filesystem::path Scene::getDataSourcePath() const
     {
         return _dataSourcePath;

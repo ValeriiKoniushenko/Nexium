@@ -648,6 +648,15 @@ namespace NX
                                         }
                                     });
 
+        _inputController->addAction("Start playing"_atom, { InputBinding::Shortcut(Key::F5) },
+                                    [this]
+                                    {
+                                        if (auto* scene = GetSceneManager()->getCurrentScene())
+                                        {
+                                            scene->togglePlayStopState();
+                                        }
+                                    });
+
         _subscriptionPool << GetSceneManager()->onSceneChanged->subscribeAndGetID(
             [this](Scene*) { GetObjectSelectorManager()->deselectAllAndClear(); });
     }
