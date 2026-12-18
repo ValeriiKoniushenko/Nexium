@@ -150,7 +150,6 @@ namespace NX
         void refreshSpectator();
         void refreshSelections();
         void internal_addObjectToScene(SceneObject* object);
-        void selectSpectatorFrom(SceneObject& object);
         [[nodiscard]] bool containsComponent(const BaseComponent* component) const;
 
     public:

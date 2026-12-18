@@ -31,16 +31,30 @@ namespace NX
 
         if (_scene->getMainCamera())
         {
+            const auto* ptr = _scene->getMainCamera();
+            const SceneObject* ownerPtr = ptr->getOwner() != ptr
+                                              ? dynamic_cast<const SceneObject*>(ptr->getOwner())
+                                              : nullptr;
             auto mainCamera = nlohmann::json::object();
-            mainCamera["referenceAsset"] = _scene->getMainCamera()->getReferencedAsset();
+
+            mainCamera["ownerObject"] = ownerPtr ? ownerPtr->getComponentName() : "";
+            mainCamera["referenceAsset"]
+                = ownerPtr ? ownerPtr->getReferencedAsset() : ptr->getReferencedAsset();
             mainCamera["name"] = _scene->getMainCamera()->getComponentName();
             json[StreamData::mainCamera] = mainCamera;
         }
 
         if (_scene->getSpectator())
         {
+            const auto* ptr = _scene->getSpectator();
+            const SceneObject* ownerPtr = ptr->getOwner() != ptr
+                                              ? dynamic_cast<const SceneObject*>(ptr->getOwner())
+                                              : nullptr;
+
             auto spectator = nlohmann::json::object();
-            spectator["referenceAsset"] = _scene->getSpectator()->getReferencedAsset();
+            spectator["ownerObject"] = ownerPtr ? ownerPtr->getComponentName() : "";
+            spectator["referenceAsset"]
+                = ownerPtr ? ownerPtr->getReferencedAsset() : ptr->getReferencedAsset();
             spectator["name"] = _scene->getSpectator()->getComponentName();
             json[StreamData::spectator] = spectator;
         }
@@ -150,18 +164,40 @@ namespace NX
         {
             const auto mainCamera = json[StreamData::mainCamera];
             const auto mainCameraName = mainCamera["name"].get<Core::StringAtom>();
+            const auto mainCameraOwner = mainCamera["ownerObject"].get<Core::StringAtom>();
             const auto mainCameraAsset = mainCamera["referenceAsset"].get<Core::StringAtom>();
-            for (const auto& obj : _scene->getObjects())
+
+            for (auto& obj : _scene->getObjects())
             {
-                if (obj->getComponentName() == mainCameraName
-                    && obj->getReferencedAsset() == mainCameraAsset)
+                if (mainCameraOwner.isEmpty())
                 {
-                    auto camera = Core::DynamicCast<BaseCamera>(obj);
-                    if (camera)
+                    if (obj->getComponentName() == mainCameraName
+                        && obj->getReferencedAsset() == mainCameraAsset)
                     {
-                        _scene->setMainCamera(camera.get());
-                        break;
+                        auto camera = Core::DynamicCast<BaseCamera>(obj);
+                        if (camera)
+                        {
+                            _scene->setMainCamera(camera.get());
+                            break;
+                        }
                     }
+                }
+                else if (obj->getComponentName() == mainCameraOwner
+                         && obj->getReferencedAsset() == mainCameraAsset)
+                {
+                    obj->forEach(
+                        [this, &mainCameraName](BaseComponent* component)
+                        {
+                            if (component->getComponentName() == mainCameraName)
+                            {
+                                if (auto* camera = dynamic_cast<BaseCamera*>(component))
+                                {
+                                    _scene->setMainCamera(camera);
+                                    return false;
+                                }
+                            }
+                            return true;
+                        });
                 }
             }
         }
@@ -171,17 +207,39 @@ namespace NX
             const auto spectator = json[StreamData::spectator];
             const auto spectatorName = spectator["name"].get<Core::StringAtom>();
             const auto spectatorAsset = spectator["referenceAsset"].get<Core::StringAtom>();
-            for (const auto& obj : _scene->getObjects())
+            const auto spectatorOwner = spectator["ownerObject"].get<Core::StringAtom>();
+
+            for (auto& obj : _scene->getObjects())
             {
-                if (obj->getComponentName() == spectatorName
-                    && obj->getReferencedAsset() == spectatorAsset)
+                if (spectatorOwner.isEmpty())
                 {
-                    auto spectator = Core::DynamicCast<BaseSpectator>(obj);
-                    if (spectator)
+                    if (obj->getComponentName() == spectatorName
+                        && obj->getReferencedAsset() == spectatorAsset)
                     {
-                        _scene->setSpectator(spectator.get());
-                        break;
+                        auto spectator = Core::DynamicCast<BaseSpectator>(obj);
+                        if (spectator)
+                        {
+                            _scene->setSpectator(spectator.get());
+                            break;
+                        }
                     }
+                }
+                else if (obj->getComponentName() == spectatorOwner
+                         && obj->getReferencedAsset() == spectatorAsset)
+                {
+                    obj->forEach(
+                        [this, &spectatorName](BaseComponent* component)
+                        {
+                            if (component->getComponentName() == spectatorName)
+                            {
+                                if (auto* spectator = dynamic_cast<BaseSpectator*>(component))
+                                {
+                                    _scene->setSpectator(spectator);
+                                    return false;
+                                }
+                            }
+                            return true;
+                        });
                 }
             }
         }

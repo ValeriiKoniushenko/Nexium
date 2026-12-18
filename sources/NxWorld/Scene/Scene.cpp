@@ -221,7 +221,6 @@ namespace NX
         }
 
         // selectCameraFrom(*object);
-        selectSpectatorFrom(*object);
         onObjectAdded->trigger(object);
 
         object->onAddedToScene();
@@ -541,25 +540,6 @@ namespace NX
         if (const auto* spectator = _spectator.get(); spectator && !containsComponent(spectator))
         {
             _spectator.reset();
-        }
-        for (auto& object : _sceneObjects)
-        {
-            selectSpectatorFrom(*object);
-        }
-    }
-
-    void Scene::selectSpectatorFrom(SceneObject& object)
-    {
-        if (_spectator)
-        {
-            return;
-        }
-        if (auto* spectator = object.tryCastTo<BaseSpectator>())
-        {
-            _spectator = spectator;
-            traceLog(
-                "Spectator '{}' was found and set in the scene: '{}'. All other spectators are ignored."_f
-                << spectator->getComponentName() << _sceneName);
         }
     }
 
