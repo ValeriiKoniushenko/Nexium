@@ -63,6 +63,19 @@ namespace
 
         return "#version 430";
     }
+
+    bool SceneIsPlaying()
+    {
+        if (GetSceneManager())
+        {
+            if (GetSceneManager()->getCurrentScene())
+            {
+                return GetSceneManager()->getCurrentScene()->isPlaying();
+            }
+        }
+
+        return false;
+    }
 } // namespace
 
 namespace NX
@@ -609,9 +622,31 @@ namespace NX
                 }
             });
 
-        _inputController->addAction("Select object"_atom,
-                                    { InputBinding::MouseButton(Mouse::Key::Left).onPressed() },
-                                    [this] { handleMouseClick(); });
+        // Plain click replaces the selection; Shift+click extends it. The plain binding is exact,
+        // otherwise Shift+click would trigger both actions.
+        _inputController->addAction(
+            "Select object"_atom,
+            { InputBinding::MouseButton(Mouse::Key::Left).onPressed().withExactModifiers() },
+            [this]
+            {
+                if (!SceneIsPlaying())
+                {
+                    handleMouseClick(false);
+                }
+            });
+
+        _inputController->addAction("Add object to selection"_atom,
+                                    { InputBinding::MouseButton(Mouse::Key::Left)
+                                          .onPressed()
+                                          .withShift()
+                                          .withExactModifiers() },
+                                    [this]
+                                    {
+                                        if (SceneIsPlaying())
+                                        {
+                                            handleMouseClick(true);
+                                        }
+                                    });
 
         _subscriptionPool << GetSceneManager()->onSceneChanged->subscribeAndGetID(
             [this](Scene*) { GetObjectSelectorManager()->deselectAllAndClear(); });
@@ -619,6 +654,11 @@ namespace NX
 
     void GameEditor::drawGizmo()
     {
+        if (SceneIsPlaying())
+        {
+            return;
+        }
+
         _gizmoBlocksPicking = false;
 
         const auto* viewport = getWindow<GameViewportEWC>();
@@ -670,7 +710,7 @@ namespace NX
         _gizmoBlocksPicking = _gizmo.blocksPicking();
     }
 
-    void GameEditor::handleMouseClick()
+    void GameEditor::handleMouseClick(bool additive)
     {
         const auto* viewport = getWindow<GameViewportEWC>();
         if (!viewport || !viewport->isHovered() || _gizmoBlocksPicking)
@@ -685,11 +725,12 @@ namespace NX
 
         if (auto* objectPicker = GetObjectPicker())
         {
-            objectPicker->requestPick([this](Transformable* object) { responseOnPick(object); });
+            objectPicker->requestPick([this, additive](Transformable* object)
+                                      { responseOnPick(object, additive); });
         }
     }
 
-    void GameEditor::responseOnPick(Transformable* object)
+    void GameEditor::responseOnPick(Transformable* object, bool additive)
     {
         if (!object)
         {
@@ -708,20 +749,20 @@ namespace NX
             {
                 if (!bundle->isIgnoreSelect())
                 {
-                    GetObjectSelectorManager()->selectSingleObject(bundle);
+                    GetObjectSelectorManager()->pick(bundle, additive);
                 }
                 bundle->onMousePicked(mesh);
             }
             else
             {
-                GetObjectSelectorManager()->selectSingleObject(mesh);
+                GetObjectSelectorManager()->pick(mesh, additive);
             }
         }
         else
 #endif
             if (auto* comp = dynamic_cast<BaseComponent*>(object))
         {
-            GetObjectSelectorManager()->selectSingleObject(comp);
+            GetObjectSelectorManager()->pick(comp, additive);
         }
     }
 } // namespace NX

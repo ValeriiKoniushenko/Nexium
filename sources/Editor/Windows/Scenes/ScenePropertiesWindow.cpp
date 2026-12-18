@@ -183,6 +183,7 @@ namespace NX
 
         drawSceneName(*scene);
         drawStartScene(*scene);
+        drawMainCamera(*scene);
         drawSpectatorCamera(*scene);
         drawSpectator(*scene);
         drawObjectsCount(*scene);
@@ -238,6 +239,17 @@ namespace NX
         ImGui::SetItemTooltip(
             "The game starts with this scene. Only one scene can be the "
             "starting one. Unset: the first scene by file name.");
+    }
+
+    void ScenePropertiesWindowEWC::drawMainCamera(Scene& scene)
+    {
+        BeginRow("Main camera");
+        DrawObjectChooser<BaseCamera>("##mainCamera", scene.getMainCamera(), FindCameras(scene),
+                                      [&scene](BaseCamera* camera)
+                                      { scene.setMainCamera(camera); });
+        ImGui::SetItemTooltip(
+            "The game starts with this camera, and the scene is played through "
+            "it. The spectator camera is only the editor's view.");
     }
 
     void ScenePropertiesWindowEWC::drawSpectatorCamera(Scene& scene)

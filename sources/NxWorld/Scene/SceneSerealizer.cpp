@@ -18,6 +18,66 @@
 #include <string>
 #include <unordered_set>
 
+namespace
+{
+    // A camera is saved by name, with the root object that owns it and that object's asset.
+    nlohmann::json SerializeCameraRef(const NX::BaseCamera& camera)
+    {
+        const NX::SceneObject* owner = camera.getOwner() != &camera
+                                           ? dynamic_cast<const NX::SceneObject*>(camera.getOwner())
+                                           : nullptr;
+        auto json = nlohmann::json::object();
+        json["ownerObject"] = owner ? owner->getComponentName() : "";
+        json["referenceAsset"] = owner ? owner->getReferencedAsset() : camera.getReferencedAsset();
+        json["name"] = camera.getComponentName();
+        return json;
+    }
+
+    // Null when the scene has no such camera.
+    NX::BaseCamera* FindCamera(NX::Scene& scene, const nlohmann::json& json)
+    {
+        const auto name = json["name"].get<Core::StringAtom>();
+        const auto owner = json["ownerObject"].get<Core::StringAtom>();
+        const auto asset = json["referenceAsset"].get<Core::StringAtom>();
+
+        for (auto& obj : scene.getObjects())
+        {
+            if (obj->getReferencedAsset() != asset)
+            {
+                continue;
+            }
+            if (owner.isEmpty())
+            {
+                if (obj->getComponentName() == name)
+                {
+                    if (auto* camera = dynamic_cast<NX::BaseCamera*>(obj.get()))
+                    {
+                        return camera;
+                    }
+                }
+            }
+            else if (obj->getComponentName() == owner)
+            {
+                NX::BaseCamera* found = nullptr;
+                obj->forEach(
+                    [&](NX::BaseComponent* component)
+                    {
+                        if (component->getComponentName() == name)
+                        {
+                            found = dynamic_cast<NX::BaseCamera*>(component);
+                        }
+                        return !found;
+                    });
+                if (found)
+                {
+                    return found;
+                }
+            }
+        }
+        return nullptr;
+    }
+} // namespace
+
 namespace NX
 {
 
@@ -33,19 +93,13 @@ namespace NX
         json[StreamData::lightning] = R<LightningProps>::Serialize(_scene->lightning).getData();
         json[StreamData::sceneObjects] = nlohmann::json::array();
 
-        if (_scene->getSpectatorCamera())
+        if (const auto* camera = _scene->getMainCamera())
         {
-            const auto* ptr = _scene->getSpectatorCamera();
-            const SceneObject* ownerPtr = ptr->getOwner() != ptr
-                                              ? dynamic_cast<const SceneObject*>(ptr->getOwner())
-                                              : nullptr;
-            auto mainCamera = nlohmann::json::object();
-
-            mainCamera["ownerObject"] = ownerPtr ? ownerPtr->getComponentName() : "";
-            mainCamera["referenceAsset"]
-                = ownerPtr ? ownerPtr->getReferencedAsset() : ptr->getReferencedAsset();
-            mainCamera["name"] = _scene->getSpectatorCamera()->getComponentName();
-            json[StreamData::mainCamera] = mainCamera;
+            json[StreamData::mainCamera] = SerializeCameraRef(*camera);
+        }
+        if (const auto* camera = _scene->getSpectatorCamera())
+        {
+            json[StreamData::spectatorCamera] = SerializeCameraRef(*camera);
         }
 
         if (_scene->getSpectator())
@@ -178,44 +232,15 @@ namespace NX
 
         if (json.contains(StreamData::mainCamera))
         {
-            const auto mainCamera = json[StreamData::mainCamera];
-            const auto mainCameraName = mainCamera["name"].get<Core::StringAtom>();
-            const auto mainCameraOwner = mainCamera["ownerObject"].get<Core::StringAtom>();
-            const auto mainCameraAsset = mainCamera["referenceAsset"].get<Core::StringAtom>();
-
-            for (auto& obj : _scene->getObjects())
-            {
-                if (mainCameraOwner.isEmpty())
-                {
-                    if (obj->getComponentName() == mainCameraName
-                        && obj->getReferencedAsset() == mainCameraAsset)
-                    {
-                        auto camera = Core::DynamicCast<BaseCamera>(obj);
-                        if (camera)
-                        {
-                            _scene->setSpectatorCamera(camera.get());
-                            break;
-                        }
-                    }
-                }
-                else if (obj->getComponentName() == mainCameraOwner
-                         && obj->getReferencedAsset() == mainCameraAsset)
-                {
-                    obj->forEach(
-                        [this, &mainCameraName](BaseComponent* component)
-                        {
-                            if (component->getComponentName() == mainCameraName)
-                            {
-                                if (auto* camera = dynamic_cast<BaseCamera*>(component))
-                                {
-                                    _scene->setSpectatorCamera(camera);
-                                    return false;
-                                }
-                            }
-                            return true;
-                        });
-                }
-            }
+            _scene->setMainCamera(FindCamera(*_scene, json[StreamData::mainCamera]));
+        }
+        // A scene saved before the spectator had its own camera viewed through the main one.
+        if (const auto* spectatorCamera = json.contains(StreamData::spectatorCamera)
+                                              ? StreamData::spectatorCamera
+                                              : StreamData::mainCamera;
+            json.contains(spectatorCamera))
+        {
+            _scene->setSpectatorCamera(FindCamera(*_scene, json[spectatorCamera]));
         }
 
         if (json.contains(StreamData::spectator))

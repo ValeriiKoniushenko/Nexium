@@ -24,6 +24,10 @@ namespace NX
     class ObjectSelectorManager
     {
     public:
+        /// Handle a click on an object in the viewport.
+        /// @param additive false: the object becomes the only selected one.
+        ///                 true: the object's selection is toggled, the others are kept.
+        void pick(NX::BaseComponent* comp, bool additive);
         void toggleObject(NX::BaseComponent* comp);
         void selectSingleObject(NX::BaseComponent* comp);
         void addSelectedObject(NX::BaseComponent* comp);

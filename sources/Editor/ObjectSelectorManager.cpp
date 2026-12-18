@@ -15,6 +15,18 @@ using namespace NX;
 
 namespace NX
 {
+    void ObjectSelectorManager::pick(BaseComponent* comp, bool additive)
+    {
+        if (additive)
+        {
+            toggleObject(comp);
+        }
+        else
+        {
+            selectSingleObject(comp);
+        }
+    }
+
     void ObjectSelectorManager::toggleObject(BaseComponent* comp)
     {
         if (isSelected(comp))

@@ -264,6 +264,10 @@ namespace NX
             {
                 if (ImGui::MenuItem("Set as a main camera"))
                 {
+                    _scene->setMainCamera(camera);
+                }
+                if (ImGui::MenuItem("Set as a spectator camera"))
+                {
                     _scene->setSpectatorCamera(camera);
                 }
             }

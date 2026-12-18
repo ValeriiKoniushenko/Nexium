@@ -153,10 +153,11 @@ namespace NX
         void setupShortcuts();
 
     private:
-        void handleMouseClick();
+        /// @param additive true for Shift+click: extend the selection instead of replacing it
+        void handleMouseClick(bool additive);
         /// Draw the transform gizmo of the single selected object over the game viewport canvas.
         void drawGizmo();
-        void responseOnPick(NX::Transformable* object);
+        void responseOnPick(NX::Transformable* object, bool additive);
 
     protected:
         InputController::Ptr _inputController;

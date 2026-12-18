@@ -11,6 +11,7 @@
 #include "NxWorld/Framework/InputSystem.h"
 #include "NxWorld/Scene/SceneObjects/SceneObject.h"
 #include "Platform/Input/InputDevices/Keyboard.h"
+#include "Platform/Input/InputDevices/Mouse.h"
 
 #include "gtest/gtest.h"
 
@@ -153,6 +154,16 @@ namespace
             NX::KeyboardEvent event;
             event.setKey(NX::InputButton(static_cast<std::uint16_t>(key)));
             event.setState(state);
+            event.setMods(mods);
+            NX::GetInputSystem().queueEvent(event);
+        }
+
+        static void mouseClick(Platform::Mouse::Key button,
+                               NX::InputModifier mods = NX::InputModifier::None)
+        {
+            NX::MouseButtonEvent event;
+            event.setButton(NX::InputButton(static_cast<std::uint16_t>(button)));
+            event.setState(NX::InputState::Pressed);
             event.setMods(mods);
             NX::GetInputSystem().queueEvent(event);
         }
@@ -368,6 +379,43 @@ TEST_F(InputControllerRuntimeTests, BindingWithoutModifiersIgnoresHeldModifiers)
     key(Key::Space, NX::InputState::Pressed, NX::InputModifier::Shift);
     frame();
     EXPECT_TRUE(controller->isActive("Fire"_atom));
+}
+
+// The editor selects with a plain click and extends the selection with Shift+click.
+TEST_F(InputControllerRuntimeTests, ShiftClickTriggersOnlyTheShiftBinding)
+{
+    using Mouse = Platform::Mouse::Key;
+    addAction("Select",
+              { NX::InputBinding::MouseButton(Mouse::Left).onPressed().withExactModifiers() });
+    addAction("Add", { NX::InputBinding::MouseButton(Mouse::Left)
+                           .onPressed()
+                           .withShift()
+                           .withExactModifiers() });
+    controller->initialize();
+
+    mouseClick(Mouse::Left);
+    frame();
+    EXPECT_TRUE(controller->wasTriggered("Select"_atom));
+    EXPECT_FALSE(controller->wasTriggered("Add"_atom));
+
+    mouseClick(Mouse::Left, NX::InputModifier::Shift);
+    frame();
+    EXPECT_FALSE(controller->wasTriggered("Select"_atom));
+    EXPECT_TRUE(controller->wasTriggered("Add"_atom));
+}
+
+TEST_F(InputControllerRuntimeTests, ShiftClickBindingIgnoresOtherModifiers)
+{
+    using Mouse = Platform::Mouse::Key;
+    addAction("Add", { NX::InputBinding::MouseButton(Mouse::Left)
+                           .onPressed()
+                           .withShift()
+                           .withExactModifiers() });
+    controller->initialize();
+
+    mouseClick(Mouse::Left, NX::InputModifier::Shift | NX::InputModifier::Control);
+    frame();
+    EXPECT_FALSE(controller->wasTriggered("Add"_atom));
 }
 
 TEST_F(InputControllerRuntimeTests, DeinitializeClearsActionStates)

@@ -60,7 +60,7 @@ namespace NX
     BaseCamera* GetCurrentCamera()
     {
         const auto* scene = GetGameScene();
-        return scene ? scene->getSpectatorCamera() : nullptr;
+        return scene ? scene->getActiveCamera() : nullptr;
     }
 
     SceneManager* GetSceneManager()
@@ -261,9 +261,16 @@ namespace NX
             glViewport(0, 0, size.width, size.height);
         }
 
-        if (auto* camera = GetCurrentCamera())
+        // Both choices can become the active one without a viewport update in between.
+        if (const auto* scene = scenes.getCurrentScene())
         {
-            camera->invalidateCameraMatrices();
+            for (auto* camera : { scene->getMainCamera(), scene->getSpectatorCamera() })
+            {
+                if (camera)
+                {
+                    camera->invalidateCameraMatrices();
+                }
+            }
         }
     }
 

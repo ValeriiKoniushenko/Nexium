@@ -11,6 +11,7 @@
 #include "Foundation/Configs.h"
 #include "NxFundamental/ResourceManagement/AtomicFile.h"
 #include "NxWorld/Entities/Camera/Camera.h"
+#include "NxWorld/Framework/ApplicationIntegration.h"
 #include "NxWorld/Framework/GameInstance.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
@@ -24,6 +25,26 @@
 
 namespace
 {
+    class EditorViewport : public NX::ApplicationIntegration
+    {
+    public:
+        void preInitialize() override {}
+        void initialize() override {}
+        void readFromCache() override {}
+        void writeToCache() override {}
+        void tick(float) override {}
+        void updateSceneInteraction(NX::Scene&) override {}
+        [[nodiscard]] bool isViewportFocused() const override { return true; }
+        [[nodiscard]] bool isViewportHovered() const override { return true; }
+        void beforeSceneDraw() override {}
+        void afterSceneDraw() override {}
+        void clearSceneRenderTarget() override {}
+        [[nodiscard]] Core::ISize2 getRenderSize() const override
+        {
+            return Core::ISize2{ 800, 600 };
+        }
+    };
+
     class ScenePersistenceTest : public ::testing::Test
     {
     protected:
@@ -490,16 +511,16 @@ TEST_F(ScenePersistenceTest, SceneOwnsCameraSelectionWithoutGameInstanceInitiali
     initial->addObjectToScene(first);
     // The scene never picks a camera on its own.
     EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
-    initial->setSpectatorCamera(firstCamera);
+    initial->setMainCamera(firstCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 
     auto& next = manager.createNewScene();
     auto second = NX::SceneObject::Create();
     auto* secondCamera = second->addChildComponent<NX::OrthographicCamera>("SecondCamera"_atom);
     next.addObjectToScene(second);
-    next.setSpectatorCamera(secondCamera);
+    next.setMainCamera(secondCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
-    EXPECT_EQ(next.getSpectatorCamera(), secondCamera);
+    EXPECT_EQ(next.getMainCamera(), secondCamera);
     ASSERT_TRUE(manager.setCurrentScene(&next));
     EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
     ASSERT_TRUE(manager.removeScene(&next));
@@ -512,19 +533,104 @@ TEST_F(ScenePersistenceTest, ReloadingCurrentSceneRestoresTheSavedCameraFromTheN
     auto original = NX::SceneObject::Create();
     auto* oldCamera = original->addChildComponent<NX::OrthographicCamera>("OriginalCamera"_atom);
     scene->addObjectToScene(original);
-    scene->setSpectatorCamera(oldCamera);
-    ASSERT_EQ(scene->getSpectatorCamera(), oldCamera);
+    scene->setMainCamera(oldCamera);
+    ASSERT_EQ(scene->getMainCamera(), oldCamera);
     const auto saved = scene->serialize();
     auto stream = RResourceStream<RJsonResourceStream>(saved);
     scene->deserialize(stream);
-    ASSERT_NE(scene->getSpectatorCamera(), nullptr);
-    EXPECT_NE(scene->getSpectatorCamera(), oldCamera);
-    EXPECT_EQ(scene->getSpectatorCamera(),
+    ASSERT_NE(scene->getMainCamera(), nullptr);
+    EXPECT_NE(scene->getMainCamera(), oldCamera);
+    EXPECT_EQ(scene->getMainCamera(),
               scene->getObjects().front()->findFirstChildOf<NX::OrthographicCamera>());
 
     auto empty = RResourceStream<RJsonResourceStream>(NX::Scene{}.serialize());
     scene->deserialize(empty);
+    EXPECT_EQ(scene->getMainCamera(), nullptr);
+}
+
+TEST_F(ScenePersistenceTest, MainAndSpectatorCamerasAreSeparateChoicesAndBothPersist)
+{
+    auto* scene = gGameInstance->scenes.getCurrentScene();
+    auto first = NX::SceneObject::Create();
+    auto* mainCamera = first->addChildComponent<NX::OrthographicCamera>("MainCamera"_atom);
+    auto second = NX::SceneObject::Create();
+    auto* spectatorCamera
+        = second->addChildComponent<NX::OrthographicCamera>("SpectatorCamera"_atom);
+    scene->addObjectToScene(first);
+    scene->addObjectToScene(second);
+
+    scene->setMainCamera(mainCamera);
     EXPECT_EQ(scene->getSpectatorCamera(), nullptr);
+    scene->setSpectatorCamera(spectatorCamera);
+    EXPECT_EQ(scene->getMainCamera(), mainCamera);
+    EXPECT_TRUE(scene->isMainCamera(mainCamera));
+    EXPECT_FALSE(scene->isMainCamera(spectatorCamera));
+
+    const auto saved = scene->serialize();
+    auto stream = RResourceStream<RJsonResourceStream>(saved);
+    scene->deserialize(stream);
+    EXPECT_EQ(scene->getMainCamera()->getComponentName(), "MainCamera"_atom);
+    EXPECT_EQ(scene->getSpectatorCamera()->getComponentName(), "SpectatorCamera"_atom);
+
+    // Removing one choice's object leaves the other.
+    ASSERT_TRUE(scene->deleteFromScene(scene->getObjects().front().get()));
+    EXPECT_EQ(scene->getMainCamera(), nullptr);
+    EXPECT_NE(scene->getSpectatorCamera(), nullptr);
+}
+
+TEST_F(ScenePersistenceTest, SceneSavedBeforeTheSpectatorCameraViewsThroughTheMainOne)
+{
+    auto* scene = gGameInstance->scenes.getCurrentScene();
+    auto object = NX::SceneObject::Create();
+    auto* camera = object->addChildComponent<NX::OrthographicCamera>("OnlyCamera"_atom);
+    scene->addObjectToScene(object);
+    scene->setMainCamera(camera);
+    scene->setSpectatorCamera(camera);
+
+    auto legacy = scene->serialize();
+    ASSERT_TRUE(legacy.contains("spectatorCameraRef"));
+    legacy.erase("spectatorCameraRef");
+    auto stream = RResourceStream<RJsonResourceStream>(legacy);
+    scene->deserialize(stream);
+
+    ASSERT_NE(scene->getMainCamera(), nullptr);
+    EXPECT_EQ(scene->getSpectatorCamera(), scene->getMainCamera());
+}
+
+TEST_F(ScenePersistenceTest, ActiveCameraIsTheMainOneUnlessAnEditorIsEditingTheScene)
+{
+    EditorViewport viewport;
+    auto* scene = gGameInstance->scenes.getCurrentScene();
+    auto first = NX::SceneObject::Create();
+    auto* mainCamera = first->addChildComponent<NX::OrthographicCamera>("MainCamera"_atom);
+    auto second = NX::SceneObject::Create();
+    auto* spectatorCamera
+        = second->addChildComponent<NX::OrthographicCamera>("SpectatorCamera"_atom);
+    scene->addObjectToScene(first);
+    scene->addObjectToScene(second);
+    EXPECT_EQ(scene->getActiveCamera(), nullptr);
+    scene->setMainCamera(mainCamera);
+    scene->setSpectatorCamera(spectatorCamera);
+
+    // A game without an editor.
+    EXPECT_EQ(scene->getActiveCamera(), mainCamera);
+    EXPECT_EQ(NX::GetCurrentCamera(), mainCamera);
+
+    gGameInstance->setApplicationIntegration(&viewport);
+    gGameInstance->renderMode = NX::GameInstance::RenderMode::Editor;
+    ASSERT_TRUE(gGameInstance->isEditorMode());
+    EXPECT_EQ(scene->getActiveCamera(), spectatorCamera);
+    // The spectator camera is not a fallback for the main one, nor the other way around.
+    scene->setSpectatorCamera(nullptr);
+    EXPECT_EQ(scene->getActiveCamera(), nullptr);
+    scene->setSpectatorCamera(spectatorCamera);
+
+    scene->requestPlayState(NX::Scene::PlayState::Play);
+    EXPECT_EQ(scene->getActiveCamera(), mainCamera);
+    scene->setMainCamera(nullptr);
+    EXPECT_EQ(scene->getActiveCamera(), nullptr);
+    // Stopping reloads the scene from its file, which this scene does not have.
+    gGameInstance->setApplicationIntegration(nullptr);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesPreferTheFileNamedAfterTheScene)
@@ -638,21 +744,21 @@ TEST_F(ScenePersistenceTest, SceneRestoresItsMainCameraAfterSwitchingScenes)
     initial->addObjectToScene(second);
     ASSERT_EQ(NX::GetCurrentCamera(), nullptr);
 
-    initial->setSpectatorCamera(firstCamera);
+    initial->setMainCamera(firstCamera);
     ASSERT_EQ(NX::GetCurrentCamera(), firstCamera);
-    initial->setSpectatorCamera(secondCamera);
+    initial->setMainCamera(secondCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
     auto& next = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&next));
     EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
-    EXPECT_EQ(initial->getSpectatorCamera(), secondCamera);
+    EXPECT_EQ(initial->getMainCamera(), secondCamera);
     ASSERT_TRUE(manager.setCurrentScene(initial));
     EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
 
     // Clearing the choice stays cleared while the scene is not current.
-    initial->setSpectatorCamera(nullptr);
+    initial->setMainCamera(nullptr);
     EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
-    initial->setSpectatorCamera(firstCamera);
+    initial->setMainCamera(firstCamera);
     ASSERT_TRUE(manager.setCurrentScene(&next));
     ASSERT_TRUE(manager.setCurrentScene(initial));
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
@@ -671,19 +777,19 @@ TEST_F(ScenePersistenceTest, MainCameraClearsWhenRemovedAndRejectsForeignCameras
     auto foreign = NX::SceneObject::Create();
     auto* foreignCamera = foreign->addChildComponent<NX::OrthographicCamera>("Foreign"_atom);
 
-    initial->setSpectatorCamera(firstCamera);
-    initial->setSpectatorCamera(foreignCamera);
-    EXPECT_EQ(initial->getSpectatorCamera(), firstCamera);
+    initial->setMainCamera(firstCamera);
+    initial->setMainCamera(foreignCamera);
+    EXPECT_EQ(initial->getMainCamera(), firstCamera);
 
-    initial->setSpectatorCamera(secondCamera);
+    initial->setMainCamera(secondCamera);
     ASSERT_TRUE(initial->deleteFromScene(second.get()));
     // Cleared right away, even though `second` still keeps the removed camera alive, and no
     // other camera takes its place.
-    EXPECT_EQ(initial->getSpectatorCamera(), nullptr);
+    EXPECT_EQ(initial->getMainCamera(), nullptr);
     auto& next = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&next));
     ASSERT_TRUE(manager.setCurrentScene(initial));
-    EXPECT_EQ(initial->getSpectatorCamera(), nullptr);
+    EXPECT_EQ(initial->getMainCamera(), nullptr);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesSkipTheLaterFileAndCanRecover)

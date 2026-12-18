@@ -69,15 +69,30 @@ namespace NX
 
         // Camera
 
-        /// The camera this scene renders with. The scene owns this choice: it stays the same
+        /// The camera the game renders with: the scene's start view in a running game and while
+        /// the scene is played in the editor. The scene owns this choice: it stays the same
         /// while the scene is not current and does not depend on any world. Null when none was
         /// chosen; the scene never picks one on its own.
+        [[nodiscard]] BaseCamera* getMainCamera() const noexcept;
+        /// The camera must belong to one of the scene's objects; null clears the choice. The
+        /// choice is also cleared when its object is removed from the scene.
+        void setMainCamera(BaseCamera* camera);
+
+        [[nodiscard]] bool isMainCamera(const BaseCamera* camera) const noexcept;
+
+        /// The camera the scene is edited through, the editor's view while the scene is stopped.
+        /// Chosen explicitly like the main camera.
         [[nodiscard]] BaseCamera* getSpectatorCamera() const noexcept;
         /// The camera must belong to one of the scene's objects; null clears the choice. The
         /// choice is also cleared when its object is removed from the scene.
         void setSpectatorCamera(BaseCamera* camera);
 
         [[nodiscard]] bool isSpectatorCamera(const BaseCamera* camera) const noexcept;
+
+        /// The camera the scene is drawn and picked with right now: the main camera in a game
+        /// and while the scene is playing, the spectator camera while it is edited. It is
+        /// never substituted: null when the camera that applies was not chosen.
+        [[nodiscard]] BaseCamera* getActiveCamera() const noexcept;
 
         // Spectator
 
@@ -175,9 +190,9 @@ namespace NX
     private:
         std::filesystem::path _dataSourcePath;
 
-        // Holds a BaseCamera; the base type keeps Camera.h out of this header.
+        // Both hold a BaseCamera; the base type keeps Camera.h out of this header.
+        Core::WeakPtr<BaseCamera> _mainCamera;
         Core::WeakPtr<BaseCamera> _spectatorCamera;
-
         Core::WeakPtr<BaseSpectator> _spectator;
 
         // TODO: get rid of it, deprecated

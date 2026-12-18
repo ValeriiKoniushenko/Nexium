@@ -25,12 +25,16 @@ The toolbar at the top of the *Viewport* manages scenes; see xref:gameplay:scene
 . Tick *Starting scene* in the *Scene properties* window to choose the scene the game starts with.
   Without one, the game starts with the first scene by file name.
 
-Each scene keeps its own camera and spectator, and neither is picked automatically. Choose them
-in the *Main camera* and *Spectator* fields of the *Scene properties* window, or right-click a
-camera in the Scene tree and choose *Set as a main camera*.
+Each scene keeps its own main camera, spectator camera, and spectator, and none is picked
+automatically. The main camera is the game's view: a running game starts with it, and so does the
+viewport while the scene is playing. The spectator camera is the viewport's view while the scene
+is stopped. Choose them in the *Main camera*, *Spectator camera*, and *Spectator* fields of the
+*Scene properties* window, or right-click a camera in the Scene tree and choose *Set as a main
+camera* or *Set as a spectator camera*.
 
-Scene drawing requires an active camera in the current scene. If the viewport is blank, check
-that scene's camera and the Logs window for asset or shader errors.
+Scene drawing requires the camera that applies in the current scene: the main camera in a game
+or while playing, the spectator camera while editing. If the viewport is blank, check that
+scene's cameras and the Logs window for asset or shader errors.
 
 == Save and switch views
 

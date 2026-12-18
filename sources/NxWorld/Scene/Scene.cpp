@@ -111,19 +111,19 @@ namespace NX
                 "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
         }
 
-        auto* mainCamera = getSpectatorCamera();
-        if (!mainCamera)
+        auto* activeCamera = getActiveCamera();
+        if (!activeCamera)
         {
             return;
         }
 
-        auto& camera = *mainCamera;
+        auto& camera = *activeCamera;
 
         // At equal depth the later object wins, so 2D objects that share a z are layered in draw
         // order and children cover their parent.
         glDepthFunc(GL_LEQUAL);
 
-        if (gGameInstance->isEditorMode())
+        if (gGameInstance->isEditorMode() && !isPlaying())
         {
             grid.draw(gridShader, &camera);
         }
@@ -234,6 +234,7 @@ namespace NX
     {
         _sceneObjects = otherScene.getObjects();
         _uniqueCounterName = otherScene._uniqueCounterName;
+        _mainCamera.reset();
         _spectatorCamera.reset();
         _spectator.reset();
         refreshSelections();
@@ -504,6 +505,23 @@ namespace NX
         }
     }
 
+    BaseCamera* Scene::getMainCamera() const noexcept
+    {
+        return _mainCamera.get();
+    }
+
+    bool Scene::isMainCamera(const BaseCamera* camera) const noexcept
+    {
+        return camera && _mainCamera == camera;
+    }
+
+    BaseCamera* Scene::getActiveCamera() const noexcept
+    {
+        // Only an editor that is not playing shows the scene through the spectator.
+        const bool isEditing = gGameInstance && gGameInstance->isEditorMode();
+        return isEditing && !isPlaying() ? getSpectatorCamera() : getMainCamera();
+    }
+
     BaseCamera* Scene::getSpectatorCamera() const noexcept
     {
         return _spectatorCamera.get();
@@ -517,6 +535,10 @@ namespace NX
     void Scene::refreshSelections()
     {
         // A choice never outlives its object, even while something else still holds it.
+        if (const auto* camera = _mainCamera.get(); camera && !containsComponent(camera))
+        {
+            _mainCamera.reset();
+        }
         if (const auto* camera = _spectatorCamera.get(); camera && !containsComponent(camera))
         {
             _spectatorCamera.reset();
@@ -569,6 +591,17 @@ namespace NX
         {
             GetSceneManager()->onSceneChanged->trigger(this);
         }
+    }
+
+    void Scene::setMainCamera(BaseCamera* camera)
+    {
+        if (camera && !containsComponent(camera))
+        {
+            errorLog("Camera '{}' does not belong to the scene '{}'."_f
+                     << camera->getComponentName() << _sceneName);
+            return;
+        }
+        _mainCamera = camera;
     }
 
     void Scene::setSpectatorCamera(BaseCamera* camera)

@@ -150,9 +150,9 @@ namespace
             auto cameraHolder = NX::SceneObject::Create();
             auto* camera = cameraHolder->addChildComponent<DrawTestCamera>();
             _scene->addObjectToScene(std::move(cameraHolder));
-            _scene->setSpectatorCamera(camera);
+            _scene->setMainCamera(camera);
             ASSERT_TRUE(_manager->setCurrentScene(_scene));
-            ASSERT_NE(_scene->getSpectatorCamera(), nullptr);
+            ASSERT_NE(_scene->getMainCamera(), nullptr);
             glViewport(0, 0, kFrame, kFrame);
         }
 

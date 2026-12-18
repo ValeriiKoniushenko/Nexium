@@ -27,7 +27,7 @@ namespace NX
 namespace NX
 {
     /// Properties of the current scene: its name, whether the game starts with it, its main
-    /// camera and spectator, and how many objects it holds.
+    /// camera, spectator camera and spectator, and how many objects it holds.
     CLASS();
     class ScenePropertiesWindowEWC : public BaseFloatEWC
     {
@@ -51,6 +51,7 @@ namespace NX
     private:
         void drawSceneName(Scene& scene);
         void drawStartScene(const Scene& scene);
+        void drawMainCamera(Scene& scene);
         void drawSpectatorCamera(Scene& scene);
         void drawSpectator(Scene& scene);
         void drawObjectsCount(const Scene& scene);

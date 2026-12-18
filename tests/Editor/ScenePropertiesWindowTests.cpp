@@ -218,6 +218,7 @@ namespace
         scene->addObjectToScene(spectator);
         scene->addObjectToScene(camera);
         scene->setSpectator(spectator.get());
+        scene->setMainCamera(camera.get());
         scene->setSpectatorCamera(camera.get());
         const auto name = scene->getSceneName();
 
@@ -225,6 +226,7 @@ namespace
         drawFrame();
 
         EXPECT_EQ(scene->getSceneName(), name);
+        EXPECT_EQ(scene->getMainCamera(), camera.get());
         EXPECT_EQ(scene->getSpectatorCamera(), camera.get());
         EXPECT_EQ(scene->getSpectator(), spectator.get());
     }

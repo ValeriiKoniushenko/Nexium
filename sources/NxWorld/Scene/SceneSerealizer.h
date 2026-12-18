@@ -28,6 +28,7 @@ namespace NX
             static constexpr const char* sceneObjects = "sceneObjects";
             static constexpr const char* lightning = "lightning";
             static constexpr const char* mainCamera = "mainCameraRef";
+            static constexpr const char* spectatorCamera = "spectatorCameraRef";
             static constexpr const char* spectator = "spectatorRef";
         };
 

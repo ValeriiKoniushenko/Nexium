@@ -21,9 +21,9 @@
         ]
     },
     "mainCameraRef": {
-        "name": "OrthographicCamera",
-        "ownerObject": "2D_Spectator",
-        "referenceAsset": "data/assets/2D_Spectator.nx"
+        "name": "2DCamera",
+        "ownerObject": "",
+        "referenceAsset": "data/assets/2DCamera.nx"
     },
     "sceneObjects": [
         {
@@ -37,8 +37,8 @@
                     0.0
                 ],
                 "_position": [
-                    -333.3450012207031,
-                    -125.61333465576172,
+                    -488.38580322265625,
+                    -78.51309967041016,
                     -7.470768650819082e-06
                 ],
                 "_rotation": [
@@ -124,8 +124,46 @@
                 "_isEnabled": true,
                 "_textureName": "grass.jpeg"
             }
+        },
+        {
+            "assetType": "NX::OrthographicCamera",
+            "name": "2DCamera",
+            "referenceAsset": "data/assets/2DCamera.nx",
+            "trans": {
+                "_origin": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "_position": [
+                    -443.79998779296875,
+                    -166.0,
+                    5.900000095367432
+                ],
+                "_rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "_scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "typeSpecificData": {
+                "_far": 10000.0,
+                "_isEnabled": true,
+                "_near": 0.10000000149011612,
+                "_zoom": 1.0
+            }
         }
     ],
+    "spectatorCameraRef": {
+        "name": "OrthographicCamera",
+        "ownerObject": "2D_Spectator",
+        "referenceAsset": "data/assets/2D_Spectator.nx"
+    },
     "spectatorRef": {
         "name": "2D_Spectator",
         "ownerObject": "",
