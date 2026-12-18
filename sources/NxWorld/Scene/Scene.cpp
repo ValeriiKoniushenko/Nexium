@@ -468,6 +468,10 @@ namespace NX
         {
             deserialize();
         }
+        else if (_playState == PlayState::Play)
+        {
+            saveThisSceneToFS();
+        }
     }
 
     std::filesystem::path Scene::getDataSourcePath() const
@@ -619,6 +623,14 @@ namespace NX
     {
         return std::ranges::any_of(_sceneObjects, [component](const auto& object)
                                    { return component->IsSelfOrDescendantOf(object.get()); });
+    }
+
+    void Scene::saveThisSceneToFS()
+    {
+        if (auto* sm = GetSceneManager())
+        {
+            sm->writeSceneFile(*this, CacheWriteMode::Explicit);
+        }
     }
 
     void Scene::initialize()

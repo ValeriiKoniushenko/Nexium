@@ -28,9 +28,14 @@ namespace NX
 {
     class DataStream;
 
+    /// Who triggered a CacheSystem write. It only matters for paths whose last read failed.
     enum class CacheWriteMode
     {
+        /// Implicit saves (e.g. shutdown). Refused for a path with a failed read, so a
+        /// document that could not be parsed is never overwritten by default data.
         Automatic,
+        /// User-requested saves (e.g. Save all). Writes regardless and clears the failed-read
+        /// mark, which is how a fixed file is recovered.
         Explicit,
     };
 

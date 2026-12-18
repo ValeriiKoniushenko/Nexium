@@ -291,10 +291,6 @@ namespace NX
         }
     }
 
-    void SceneSerealizer::deserialize()
-    {
-    }
-
     const char* SceneSerealizer::getPrefix() const
     {
         return "SceneSerealizer";

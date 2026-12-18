@@ -635,7 +635,7 @@ namespace NX
                 }
             });
 
-        _inputController->addAction("Add object to selection"_atom,
+        _inputController->addAction("Select object (while playing)"_atom,
                                     { InputBinding::MouseButton(Mouse::Key::Left)
                                           .onPressed()
                                           .withShift()

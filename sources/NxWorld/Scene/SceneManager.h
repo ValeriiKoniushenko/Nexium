@@ -81,6 +81,7 @@ namespace NX
         {
             return _skippedSceneFiles;
         }
+        bool writeSceneFile(const Scene& scene, CacheWriteMode mode = CacheWriteMode::Automatic);
 
         void resetScenes();
         bool removeScene(const StringAtom& sceneName);
@@ -118,7 +119,6 @@ namespace NX
         [[nodiscard]] bool rejectWhileTicking(const char* operation) const;
         bool applyPendingChange(const PendingChange& change);
         [[nodiscard]] bool isSceneFileTaken(const Scene& scene, const Core::StringAtom& name) const;
-        bool writeSceneFile(const Scene& scene, CacheWriteMode mode = CacheWriteMode::Automatic);
         void clearSceneFile(const Scene& scene);
 
     private:

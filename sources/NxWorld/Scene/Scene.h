@@ -166,6 +166,8 @@ namespace NX
         void internal_addObjectToScene(SceneObject* object);
         [[nodiscard]] bool containsComponent(const BaseComponent* component) const;
 
+        void saveThisSceneToFS();
+
     public:
         Grid grid;
         NXSkybox skybox;

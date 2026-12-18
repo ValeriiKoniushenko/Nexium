@@ -42,7 +42,6 @@ namespace NX
 
         [[nodiscard]] nlohmann::json serialize() const;
         void deserialize(RResourceStream<RJsonResourceStream>& data);
-        void deserialize();
 
         [[nodiscard]] const char* getPrefix() const override;
         [[nodiscard]] spdlog::logger* getLogger() const override;
