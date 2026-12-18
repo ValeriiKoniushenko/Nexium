@@ -14,7 +14,6 @@
 #include "Runtime/SceneFilesGuard.h"
 
 #include "gtest/gtest.h"
-
 #include <array>
 #include <functional>
 #include <string>
@@ -204,7 +203,6 @@ namespace
         TestModal second;
         first.open("First"_atom);
         tick(first);
-        tick(second);
         nextFrame();
 
         second.open("Second"_atom);

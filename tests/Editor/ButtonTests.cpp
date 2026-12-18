@@ -11,7 +11,6 @@
 #include "ImGuiFrameFixture.h"
 
 #include "gtest/gtest.h"
-
 #include <array>
 
 using namespace NX::Gui;
@@ -162,7 +161,9 @@ namespace
         button.setActive(true);
         button.initialize();
         std::vector<bool> states;
-        button.onToggle->subscribe([&](bool state) { states.push_back(state); });
+        Core::DelegateSubscriberPoolGuard subscriptions;
+        subscriptions << button.onToggle->subscribeAndGetID([&](bool state)
+                                                            { states.push_back(state); });
 
         click(button);
         drawFrame(button);
@@ -294,7 +295,8 @@ namespace
             prepare(button);
             button._id = rawId;
             int clicks = 0;
-            button.onClick->subscribe([&] { ++clicks; });
+            Core::DelegateSubscriberPoolGuard subscriptions;
+            subscriptions << button.onClick->subscribeAndGetID([&] { ++clicks; });
 
             drawFrame(button);
             moveMouseTo(centerOfLastItem());

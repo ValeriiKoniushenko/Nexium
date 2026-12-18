@@ -53,7 +53,7 @@ namespace NX::Gui
 
         void setCurrentIndex(std::size_t i) noexcept
         {
-            _currentItem = std::min(i, _items.size() - 1);
+            _currentItem = _items.empty() ? 0 : std::min(i, _items.size() - 1);
         }
 
         [[nodiscard]] std::size_t getCurrentIndex() const noexcept { return _currentItem; }

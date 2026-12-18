@@ -276,8 +276,14 @@ namespace NX
             ImGui::SetNextWindowSize(getInitialPopupSize(), ImGuiCond_Appearing);
             _hasOpenRequest = false;
         }
-        return ImGui::BeginPopupModal(_caption.c_str(), nullptr,
-                                      _windowFlags | ImGuiWindowFlags_NoCollapse);
+        const bool isDrawn = ImGui::BeginPopupModal(_caption.c_str(), nullptr,
+                                                    _windowFlags | ImGuiWindowFlags_NoCollapse);
+        if (!isDrawn && !ImGui::IsPopupOpen(_caption.c_str()))
+        {
+            // ImGui closed the popup itself, e.g. because another one was opened over it.
+            closeWindow();
+        }
+        return isDrawn;
     }
 
     void BaseModalPopUp::onClose()
@@ -290,11 +296,15 @@ namespace NX
         BaseFloatEWC::onOpen();
     }
 
+    void BaseModalPopUp::preOpenedEndWindowDraw()
+    {
+        // Unlike ImGui::End(), EndPopup() is allowed only when the popup was begun.
+        ImGui::EndPopup();
+    }
+
     void BaseModalPopUp::endWindowDraw()
     {
         // BaseFloatEWC::endWindowDraw(); // - don't call it.
-
-        ImGui::EndPopup();
     }
 
 } // namespace NX

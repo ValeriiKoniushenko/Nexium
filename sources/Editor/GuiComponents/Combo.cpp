@@ -94,7 +94,15 @@ namespace NX::Gui
     {
         if (Verify(_sizeProvider && _dataProvider))
         {
-            _currentIndex = std::min(i, _sizeProvider() - 1);
+            const auto size = _sizeProvider();
+            if (size == 0)
+            {
+                _currentIndex = 0;
+                _currentData = nullptr;
+                return;
+            }
+
+            _currentIndex = std::min(i, size - 1);
             StringAtom item;
             _currentData = _dataProvider(_currentIndex, item);
         }

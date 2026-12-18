@@ -12,13 +12,50 @@
 #pragma once
 
 #include "Core/Delegate.h"
+#include "Editor/ForwardDeclarations.h"
 #include "Utils/Concepts.h"
 #include "Widget.h"
 
+#include <cstdint>
 #include <limits>
 
 namespace NX::Gui
 {
+    /// The ImGui data type that stores a `T` without conversion.
+    template<IsScalarNumber T>
+    [[nodiscard]] consteval ImGuiDataType ImGuiDataTypeOf() noexcept
+    {
+        if constexpr (std::is_same_v<T, float>)
+        {
+            return ImGuiDataType_Float;
+        }
+        else if constexpr (std::is_same_v<T, double>)
+        {
+            return ImGuiDataType_Double;
+        }
+        else
+        {
+            static_assert(std::is_integral_v<T> && sizeof(T) <= 8);
+            constexpr bool isSigned = std::is_signed_v<T>;
+            if constexpr (sizeof(T) == 1)
+            {
+                return isSigned ? ImGuiDataType_S8 : ImGuiDataType_U8;
+            }
+            else if constexpr (sizeof(T) == 2)
+            {
+                return isSigned ? ImGuiDataType_S16 : ImGuiDataType_U16;
+            }
+            else if constexpr (sizeof(T) == 4)
+            {
+                return isSigned ? ImGuiDataType_S32 : ImGuiDataType_U32;
+            }
+            else
+            {
+                return isSigned ? ImGuiDataType_S64 : ImGuiDataType_U64;
+            }
+        }
+    }
+
     CLASS();
     class BaseInput : public Widget
     {
@@ -98,12 +135,19 @@ namespace NX::Gui
         bool _needFocus = false;
         FIELD();
         bool _needSelectAll = false;
+
+        bool _wasDrawnReadOnly = false;
     };
 
-    template<Utils::IsArithmetic Type>
+    /// A drag box for any number type. The value is edited in its own type: no conversion
+    /// through `int` or `float`, so `std::size_t` or `int64_t` values are never truncated.
+    template<IsScalarNumber Type>
     class NumInput : public BaseInput
     {
         ECS_TEMPLATE_COMPONENT_DECL(NumInput, BaseInput, Type)
+
+    public:
+        using ValueType = Type;
 
     public:
         void setInputtedData(Type data) { _buffer = data; }
@@ -116,7 +160,10 @@ namespace NX::Gui
         void setMax(Type value) noexcept { _max = value; }
         [[nodiscard]] Type getMax() const noexcept { return _max; }
 
-        void setPrecision(int p) noexcept { _precisionStr[2] = std::clamp(p, 0, 7); }
+        void setPrecision(int p) noexcept
+        {
+            _precisionStr[2] = static_cast<char>('0' + std::clamp(p, 0, 7));
+        }
 
         [[nodiscard]] int getPrecision() const noexcept { return _precisionStr[2] - '0'; }
 
@@ -129,15 +176,10 @@ namespace NX::Gui
             ImGui::PushItemWidth(_size.x);
 
             const auto old = _buffer;
-            if constexpr (std::is_same_v<float, Type>)
-            {
-                ImGui::DragFloat("", &_buffer, _step, _min, _max, _precisionStr.c_str(),
-                                 ImGuiInputTextFlags_None);
-            }
-            else if constexpr (std::is_same_v<int, Type>)
-            {
-                ImGui::DragInt("", &_buffer, _step, _min, _max, "%d", ImGuiInputTextFlags_None);
-            }
+            // Integers use ImGui's default format for their data type ("%d", "%llu", ...).
+            const char* format = std::is_floating_point_v<Type> ? _precisionStr.c_str() : nullptr;
+            ImGui::DragScalar("", ImGuiDataTypeOf<Type>(), &_buffer, _step, &_min, &_max, format,
+                              ImGuiSliderFlags_None);
 
             if (old != _buffer)
             {
@@ -155,7 +197,7 @@ namespace NX::Gui
         Type _max = std::numeric_limits<Type>::max();
     };
 
-    ECS_TEMPLATE_COMPONENT_IMPL(BRACKETS(NumInput<Type>), BRACKETS(Utils::IsArithmetic Type))
+    ECS_TEMPLATE_COMPONENT_IMPL(BRACKETS(NumInput<Type>), BRACKETS(IsScalarNumber Type))
 
     CLASS();
     class Color3Input : public BaseInput

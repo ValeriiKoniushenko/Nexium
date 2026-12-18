@@ -13,6 +13,8 @@ Don't be too picky to some moments, because a lot of things, of course, can be o
 
 Also, this project is trying to be totally non-AI. To develop own skills by manual coding. So, usually the developer uses AI only for some review process, refactoring, and some menial/routine job.
 
+The main guideline for all of us - TDD. If you're not sure, put a test, dive deeper, and after that look at the code.
+
 ## Architecture
 
 Nexium is a single-threaded engine split into eight layers of static libraries. Its ECS is a tree of reflected
@@ -24,16 +26,16 @@ lag behind, so when they disagree with the code, trust the code.
 
 ### Layers
 
-| # | Directory in `sources/` | Contents                                                                               |
-|---|-------------------------|----------------------------------------------------------------------------------------|
-| 8 | `Editor`                | ImGui windows and widgets, property panels, object picking, transform gizmo            |
-| 7 | `NxRuntime`             | Startup, main loop, saving on exit                                                     |
-| 6 | `NxWorld`               | `GameInstance`, `World`, scenes and their objects, cameras, animation, input routing   |
-| 5 | `NxSubsystems`          | `AssetsManager`, `ShaderManager`, vertex data, text rendering                          |
-| 4 | `NxFundamental`         | Component base and factory, transforms, JSON persistence, asset types, texture atlases |
-| 3 | `RawBackend`            | OpenGL textures and framebuffers, image loading (stb), fonts (FreeType)                |
-| 2 | `Platform`              | Window and input devices (GLFW), OpenGL loader (glad)                                  |
-| 1 | `Foundation`            | Paths and configuration, logging, latency profiler                                     |
+| #   | Directory in `sources/` | Contents                                                                               |
+| --- | ----------------------- | -------------------------------------------------------------------------------------- |
+| 8   | `Editor`                | ImGui windows and widgets, property panels, object picking, transform gizmo            |
+| 7   | `NxRuntime`             | Startup, main loop, saving on exit                                                     |
+| 6   | `NxWorld`               | `GameInstance`, `World`, scenes and their objects, cameras, animation, input routing   |
+| 5   | `NxSubsystems`          | `AssetsManager`, `ShaderManager`, vertex data, text rendering                          |
+| 4   | `NxFundamental`         | Component base and factory, transforms, JSON persistence, asset types, texture atlases |
+| 3   | `RawBackend`            | OpenGL textures and framebuffers, image loading (stb), fonts (FreeType)                |
+| 2   | `Platform`              | Window and input devices (GLFW), OpenGL loader (glad)                                  |
+| 1   | `Foundation`            | Paths and configuration, logging, latency profiler                                     |
 
 - A layer may include only the layers below it. `NxRuntime` and `NxWorld` call the editor through the
   `ApplicationIntegration` interface, never directly. The one known violation is `NxSubsystems/Graphics/Font.cpp`,

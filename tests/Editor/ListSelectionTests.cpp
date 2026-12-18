@@ -12,7 +12,6 @@
 #include "ImGuiFrameFixture.h"
 
 #include "gtest/gtest.h"
-
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -42,7 +41,6 @@ namespace
                         return &_items.at(i);
                     });
             }
-            widget.initialize();
         }
 
         void setCount(std::size_t count)
@@ -87,6 +85,12 @@ namespace
     class ListSelectionTests : public EditorTestUtils::ImGuiFrameTest
     {
     protected:
+        void SetUp() override
+        {
+            ImGuiFrameTest::SetUp();
+            selector.widget.initialize(); // measures text, so it needs the ImGui context
+        }
+
         Selector<WidgetT> selector;
     };
 
@@ -95,7 +99,8 @@ namespace
 
     TYPED_TEST(ListSelectionTests, SelectingInAnEmptyListSelectsTheZeroIndex)
     {
-        for (const std::size_t index : { std::size_t{ 0 }, std::size_t{ 1 }, std::size_t{ 5 }, gHuge })
+        for (const std::size_t index :
+             { std::size_t{ 0 }, std::size_t{ 1 }, std::size_t{ 5 }, gHuge })
         {
             SCOPED_TRACE(index);
             EXPECT_NO_THROW(this->selector.widget.setCurrentIndex(index));
@@ -116,9 +121,12 @@ namespace
     TYPED_TEST(ListSelectionTests, IndexIsClampedToTheLastItem)
     {
         this->selector.setCount(3);
-        for (const auto& [requested, expected] :
-             { std::pair<std::size_t, std::size_t>{ 0, 0 }, { 1, 1 }, { 2, 2 }, { 3, 2 },
-               { 100, 2 }, { gHuge, 2 } })
+        for (const auto& [requested, expected] : { std::pair<std::size_t, std::size_t>{ 0, 0 },
+                                                   { 1, 1 },
+                                                   { 2, 2 },
+                                                   { 3, 2 },
+                                                   { 100, 2 },
+                                                   { gHuge, 2 } })
         {
             SCOPED_TRACE(requested);
             this->selector.widget.setCurrentIndex(requested);
@@ -167,8 +175,8 @@ namespace
     {
         this->selector.setCount(3);
         this->selector.widget.setCurrentIndex(1);
-        const auto* data = static_cast<const Core::StringAtom*>(
-            this->selector.widget.getCurrentData());
+        const auto* data
+            = static_cast<const Core::StringAtom*>(this->selector.widget.getCurrentData());
         ASSERT_NE(data, nullptr);
         EXPECT_EQ(*data, "item 1"_atom);
 

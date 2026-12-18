@@ -175,6 +175,7 @@ namespace NX
         void onDraw() override;
         void onOpen() override;
         void onClose() override;
+        void preOpenedEndWindowDraw() override;
         void endWindowDraw() override;
 
         [[nodiscard]] bool beginWindowDraw() override;

@@ -106,6 +106,12 @@ namespace NX::Gui
 
         virtual void onClickEvent() {}
 
+        /// The background to draw now; nothing means the theme's button colour.
+        [[nodiscard]] virtual std::optional<Color4> getShownButtonColor() const
+        {
+            return _buttonColor;
+        }
+
     protected:
         FIELD();
         std::optional<Color4> _buttonColor;
@@ -144,11 +150,10 @@ namespace NX::Gui
         [[nodiscard]] bool isActive() const noexcept { return _isActive; }
 
     protected:
-        void preDraw() override;
-
-        void postDraw() override;
-
         void onClickEvent() override;
+
+        /// Transparent while not active, whatever colour the button has.
+        [[nodiscard]] std::optional<Color4> getShownButtonColor() const override;
 
     protected:
         FIELD();

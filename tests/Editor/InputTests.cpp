@@ -12,7 +12,6 @@
 #include "ImGuiFrameFixture.h"
 
 #include "gtest/gtest.h"
-
 #include <cstdint>
 #include <string>
 #include <type_traits>
@@ -55,8 +54,9 @@ namespace
             widget.tick(0.f);
         }
 
-        /// Gives the input the keyboard and types one character.
-        static void type(TextInput& input, char character)
+        /// Gives the input the keyboard. ImGui takes it back from an item that skips a frame, so
+        /// the input must be drawn in every frame from here on.
+        static void focus(TextInput& input)
         {
             input.requestFocus();
             for (int frame = 0; frame < 3; ++frame)
@@ -64,9 +64,17 @@ namespace
                 input.tick(0.f);
                 nextFrame();
             }
+        }
+
+        static void type(TextInput& input, char character)
+        {
+            focus(input);
+            input.tick(0.f);
+            ASSERT_TRUE(ImGui::IsItemActive());
             ImGui::GetIO().AddInputCharacter(static_cast<unsigned int>(character));
             nextFrame();
             input.tick(0.f);
+            nextFrame();
         }
     };
 
@@ -157,7 +165,8 @@ namespace
         input.setInputtedData(static_cast<TypeParam>(10));
         int notifications = 0;
         TypeParam notified = {};
-        input.onInput->subscribe(
+        Core::DelegateSubscriberPoolGuard subscriptions;
+        subscriptions << input.onInput->subscribeAndGetID(
             [&](TypeParam value)
             {
                 ++notifications;
@@ -190,7 +199,8 @@ namespace
         NumInput<TypeParam> input;
         input.initialize();
         int notifications = 0;
-        input.onInput->subscribe([&](TypeParam) { ++notifications; });
+        Core::DelegateSubscriberPoolGuard subscriptions;
+        subscriptions << input.onInput->subscribeAndGetID([&](TypeParam) { ++notifications; });
 
         for (int frame = 0; frame < 3; ++frame)
         {
@@ -267,7 +277,8 @@ namespace
         TextInput input;
         input.initialize();
         int notifications = 0;
-        input.onInput->subscribe([&](const char*) { ++notifications; });
+        Core::DelegateSubscriberPoolGuard subscriptions;
+        subscriptions << input.onInput->subscribeAndGetID([&](const char*) { ++notifications; });
 
         input.setReadOnly(true);
         type(input, 'a');
@@ -278,5 +289,70 @@ namespace
         type(input, 'b');
         EXPECT_EQ(input.getInputtedData(), "b");
         EXPECT_EQ(notifications, 1);
+    }
+
+    // ImGui has no editable copy of a read-only text and crashes when a focused one becomes
+    // writable.
+    TEST_F(InputTests, AFocusedInputCanBecomeWritable)
+    {
+        TextInput input;
+        input.initialize();
+        input.setInputtedData("text");
+        input.setReadOnly(true);
+        focus(input);
+        input.tick(0.f);
+        ASSERT_TRUE(ImGui::IsItemActive());
+        nextFrame();
+
+        input.setReadOnly(false);
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            input.tick(0.f);
+            nextFrame();
+        }
+
+        EXPECT_EQ(input.getInputtedData(), "text");
+        type(input, 'b');
+        EXPECT_EQ(input.getInputtedData(), "b"); // focusing selects the whole text
+    }
+
+    // The editable copy is shared by all inputs: it may still hold another input's text.
+    TEST_F(InputTests, BecomingWritableDoesNotTakeAnotherInputsText)
+    {
+        TextInput other;
+        other.initialize();
+        type(other, 'z');
+        ASSERT_EQ(other.getInputtedData(), "z");
+
+        TextInput input;
+        input.initialize();
+        input.setInputtedData("text");
+        int notifications = 0;
+        Core::DelegateSubscriberPoolGuard subscriptions;
+        subscriptions << input.onInput->subscribeAndGetID([&](const char*) { ++notifications; });
+        input.setReadOnly(true);
+        focus(input);
+        input.setReadOnly(false);
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            input.tick(0.f);
+            nextFrame();
+        }
+
+        EXPECT_EQ(input.getInputtedData(), "text");
+        EXPECT_EQ(notifications, 0);
+    }
+
+    TEST_F(InputTests, AFocusedInputCanBecomeReadOnlyAndKeepsItsText)
+    {
+        TextInput input;
+        input.initialize();
+        type(input, 'a');
+        ASSERT_EQ(input.getInputtedData(), "a");
+
+        input.setReadOnly(true);
+        type(input, 'b');
+
+        EXPECT_EQ(input.getInputtedData(), "a");
     }
 } // namespace

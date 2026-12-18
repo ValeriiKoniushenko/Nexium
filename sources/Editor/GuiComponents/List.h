@@ -74,7 +74,7 @@ namespace NX::Gui
 
         void setCurrentIndex(std::size_t i) override
         {
-            _currentIndex = std::min(i, _items.size() - 1);
+            _currentIndex = _items.empty() ? 0 : std::min(i, _items.size() - 1);
         }
 
         [[nodiscard]] StringAtom getCurrentData() const { return _items.at(_currentIndex); }

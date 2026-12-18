@@ -193,7 +193,7 @@ namespace NX::Gui
         int pushedStyles = 0;
         int pushedVars = 0;
 
-        pushedStyles += ImGui::OptPushStyleColor(ImGuiCol_Button, _buttonColor);
+        pushedStyles += ImGui::OptPushStyleColor(ImGuiCol_Button, getShownButtonColor());
         pushedStyles += ImGui::OptPushStyleColor(ImGuiCol_ButtonHovered, _buttonHoverColor);
         pushedStyles += ImGui::OptPushStyleColor(ImGuiCol_ButtonActive, _buttonActiveColor);
         pushedStyles += ImGui::OptPushStyleColor(ImGuiCol_Text, _textColor);
@@ -236,30 +236,9 @@ namespace NX::Gui
         }
     }
 
-    void ToggleButton::preDraw()
+    std::optional<Color4> ToggleButton::getShownButtonColor() const
     {
-        Button::preDraw();
-
-        NormColor4 color = Color4(0, 0, 0, 0);
-        if (_isActive)
-        {
-            if (_buttonColor)
-            {
-                color = NormColor4::From(*_buttonColor);
-            }
-            else
-            {
-                color = NormColor4(style().Colors[ImGuiCol_Button]);
-            }
-        }
-
-        ImGui::PushStyleColor(ImGuiCol_Button, color);
-    }
-
-    void ToggleButton::postDraw()
-    {
-        Button::postDraw();
-        ImGui::PopStyleColor();
+        return _isActive ? Button::getShownButtonColor() : Color4(0, 0, 0, 0);
     }
 
     void ToggleButton::onClickEvent()
@@ -286,10 +265,11 @@ namespace NX::Gui
             return;
         }
 
+        const ImGuiID id = window->GetID("##ImageButton");
         const glm::vec2 padding = _paddingSize.value_or(g.Style.FramePadding);
         const ImRect bb(window->DC.CursorPos, window->DC.CursorPos + _size + padding * 2.0f);
         ItemSize(bb);
-        if (!ItemAdd(bb, _id))
+        if (!ItemAdd(bb, id))
         {
             return;
         }
@@ -297,7 +277,7 @@ namespace NX::Gui
         constexpr auto bg_col = glm::vec4(0, 0, 0, 0);
         bool hovered = false;
         bool held = false;
-        if (ButtonBehavior(bb, _id, &hovered, &held, 0))
+        if (ButtonBehavior(bb, id, &hovered, &held, 0))
         {
             onClick->trigger();
             onClickEvent();
@@ -309,7 +289,7 @@ namespace NX::Gui
                                       : hovered         ? ImGuiCol_ButtonHovered
                                                         : ImGuiCol_Button,
                                       alpha);
-        RenderNavCursor(bb, _id);
+        RenderNavCursor(bb, id);
         RenderFrame(bb.Min, bb.Max, col, true,
                     ImClamp((float)ImMin(padding.x, padding.y), 0.0f, g.Style.FrameRounding));
         if (bg_col.w > 0.0f)

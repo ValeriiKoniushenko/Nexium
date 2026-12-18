@@ -11,6 +11,10 @@
 
 #include "ImGui/imgui_internal.h"
 
+#include <algorithm>
+#include <string>
+#include <string_view>
+
 namespace NX::Gui
 {
     ECS_IMPL(Label);
@@ -125,22 +129,27 @@ namespace NX::Gui
 
         if (_isTruncateLongText && _width != -1.0f && originalSize.x > _width)
         {
-            _cachedText.resize(0);
-
             _textSize = { _width, originalSize.y };
             const char* ellipsis = "..";
             float finalWidth = ImGui::CalcTextSize(ellipsis).x;
 
-            for (auto c : _name)
+            // Whole UTF-8 characters: a part of one is not text (icons take three bytes).
+            const std::string_view text = _name.toStdStringView();
+            std::string shown;
+            while (shown.size() < text.size())
             {
-                finalWidth += ImGui::CalcTextSize(&c, &c + 1).x;
-                _cachedText += c;
+                const char* character = text.data() + shown.size();
+                const char* textEnd = text.data() + text.size();
+                unsigned int codepoint = 0;
+                const int length = std::max(1, ImTextCharFromUtf8(&codepoint, character, textEnd));
+                finalWidth += ImGui::CalcTextSize(character, character + length).x;
+                shown.append(character, static_cast<std::size_t>(length));
                 if (finalWidth >= _width + style().ItemSpacing.x)
                 {
                     break;
                 }
             }
-            _cachedText += ellipsis;
+            _cachedText = StringAtom(std::string_view(shown + ellipsis));
         }
         else
         {

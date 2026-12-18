@@ -59,7 +59,14 @@ namespace NX::Gui
 
     void TextInput::setReadOnly(bool value)
     {
-        _flags |= ImGuiInputTextFlags_ReadOnly;
+        if (value)
+        {
+            _flags |= ImGuiInputTextFlags_ReadOnly;
+        }
+        else
+        {
+            _flags &= ~ImGuiInputTextFlags_ReadOnly;
+        }
     }
 
     bool TextInput::isReadOnly() const noexcept
@@ -115,6 +122,13 @@ namespace NX::Gui
         }
 
         const bool isRO = isReadOnly();
+        if (_wasDrawnReadOnly && !isRO && ImGui::GetActiveID() == ImGui::GetID(""))
+        {
+            // ImGui has no editable copy of a read-only text. Carrying on with a focused one would
+            // crash or pick up another input's text, so the focus starts over.
+            ImGui::ClearActiveID();
+        }
+        _wasDrawnReadOnly = isRO;
         if (isRO)
         {
             ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ImGui::GetStyle().Alpha * 0.5f);

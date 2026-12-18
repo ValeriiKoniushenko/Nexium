@@ -11,7 +11,6 @@
 #include "ImGuiFrameFixture.h"
 
 #include "gtest/gtest.h"
-
 #include <array>
 #include <cfenv>
 #include <cmath>
@@ -138,8 +137,8 @@ namespace
         {
             for (int flexCount = 1; flexCount <= 3; ++flexCount)
             {
-                SCOPED_TRACE(::testing::Message() << fixedCount << " fixed, " << flexCount
-                                                  << " flex");
+                SCOPED_TRACE(::testing::Message()
+                             << fixedCount << " fixed, " << flexCount << " flex");
                 const float gaps = gSpacing * static_cast<float>(fixedCount + flexCount - 1);
                 const float height = (20.f * static_cast<float>(fixedCount)) + gaps
                                      + (40.f * static_cast<float>(flexCount));
@@ -445,8 +444,8 @@ namespace
                                Paddings{ .top = 12 }, Paddings{ .bottom = 12 },
                                Paddings{ .left = 12 }, Paddings{ .right = 12 } })
         {
-            SCOPED_TRACE(::testing::Message() << "l" << p.left << " r" << p.right << " t" << p.top
-                                              << " b" << p.bottom);
+            SCOPED_TRACE(::testing::Message()
+                         << "l" << p.left << " r" << p.right << " t" << p.top << " b" << p.bottom);
             VerticalLayout outer;
             auto* inner = outer.addChildComponent<VerticalLayout>();
             setPaddings(*inner, p);
@@ -665,9 +664,9 @@ namespace
     {
         VerticalLayout column;
         makeSpaceBetween(column, 300);
-        std::array<Box*, 3> boxes = { column.addChildComponent<Box>(20.f),
-                                      column.addChildComponent<Box>(20.f),
-                                      column.addChildComponent<Box>(20.f) };
+        std::array<Box*, 3> boxes
+            = { column.addChildComponent<Box>(20.f), column.addChildComponent<Box>(20.f),
+                column.addChildComponent<Box>(20.f) };
         for (const int visibleCount : { 3, 2, 1, 2, 3 })
         {
             SCOPED_TRACE(visibleCount);

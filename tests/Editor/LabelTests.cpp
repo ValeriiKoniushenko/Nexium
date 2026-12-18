@@ -12,7 +12,6 @@
 #include "ImGuiFrameFixture.h"
 
 #include "gtest/gtest.h"
-
 #include <string>
 #include <string_view>
 
@@ -117,8 +116,9 @@ namespace
 
     TEST_F(LabelTests, MultiByteCharactersAreNeverCut)
     {
-        const std::string text = ICON_FA_TRASH " D\xC3\xA9j\xC3\xA0 \xD0\x9F\xD1\x80\xD0\xB8\xD0"
-                                 "\xB2\xD0\xB5\xD1\x82 \xE4\xBD\xA0\xE5\xA5\xBD \xF0\x9F\x98\x80 end";
+        const std::string text = ICON_FA_TRASH
+            " D\xC3\xA9j\xC3\xA0 \xD0\x9F\xD1\x80\xD0\xB8\xD0"
+            "\xB2\xD0\xB5\xD1\x82 \xE4\xBD\xA0\xE5\xA5\xBD \xF0\x9F\x98\x80 end";
         ASSERT_TRUE(IsValidUtf8(text));
         const float full = ImGui::CalcTextSize(text.c_str()).x;
         for (float width = 1; width < full; width += 1)
