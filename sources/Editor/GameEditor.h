@@ -24,6 +24,8 @@
 
 namespace NX
 {
+    class SceneManager;
+
     /// Core editor class managing GUI windows and editor lifecycle.
     ///
     /// Provides initialization, ticking, and management of editor windows.
@@ -137,6 +139,10 @@ namespace NX
 
         void writeToCache();
         void readFromCache();
+
+        /// What to tell the user after saving everything: scenes that are playing are not saved.
+        [[nodiscard]] static Editor::NotificationPopUp MakeSaveNotification(
+            const SceneManager& scenes);
 
     public:
         Editor::NotificationPopUpManager notifications;

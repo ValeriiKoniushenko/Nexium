@@ -31,6 +31,7 @@ namespace NX
         Gui::HorizontalLayout toolbar;
         Gui::SearchableComboBox* scenePicker = nullptr;
         Gui::Button trashButton;
+        Gui::ToggleButton* playButton = nullptr;
         DelegateSubscriberPoolGuard subscriptions;
         WeakPtr<const Scene> actionScene;
     };
@@ -134,20 +135,16 @@ namespace NX
                 scenes.setCurrentScene(&scene);
             });
 
-        auto* sceneToolbarBtn = _state->toolbar.addChildComponent<Gui::ToggleButton>();
-        sceneToolbarBtn->setText(ICON_FA_PLAY);
-        sceneToolbarBtn->setActive(true);
-
-        _state->subscriptions << sceneToolbarBtn->onToggle->subscribeAndGetID(
-            [sceneToolbarBtn](bool newState)
+        _state->playButton = _state->toolbar.addChildComponent<Gui::ToggleButton>();
+        _state->playButton->setText(ICON_FA_PLAY);
+        _state->subscriptions << _state->playButton->onToggle->subscribeAndGetID(
+            [](bool newState)
             {
                 if (auto* scene = GetSceneManager()->getCurrentScene())
                 {
                     scene->requestPlayState(!newState ? Scene::PlayState::Play
                                                       : Scene::PlayState::Stop);
                 }
-
-                sceneToolbarBtn->setText(newState ? ICON_FA_PLAY : ICON_FA_STOP);
             });
 
         _state->toolbar.initialize();
@@ -166,6 +163,12 @@ namespace NX
         const auto it = std::ranges::find_if(allScenes, [&scenes](const auto& scene)
                                              { return scene.get() == scenes.getCurrentScene(); });
         _state->scenePicker->setCurrentIndex(static_cast<std::size_t>(it - allScenes.begin()));
+
+        // The scene also starts and stops without this button: with F5, by switching scenes, or
+        // by refusing to play when it can't be saved.
+        const bool isPlaying = scenes.getCurrentScene()->isPlaying();
+        _state->playButton->setActive(!isPlaying);
+        _state->playButton->setText(isPlaying ? ICON_FA_STOP : ICON_FA_PLAY);
         _state->toolbar.tick(0.f);
     }
 

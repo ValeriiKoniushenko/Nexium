@@ -22,12 +22,13 @@ External roots can produce IDs containing `..`; there are no stable UUIDs or mou
 |Resource |How it loads
 |`.nx` |`ECSAsset`: metadata first, component template on request.
 |`.nxtex` |`TextureAsset`: descriptor first, image and GPU texture on request.
+|`.nxfface` |`FontFaceAsset`: descriptor first, font face and glyph textures on request.
 |Raw images |`TextureAtlas` reads images separately during synchronous atlas generation.
 |Shaders |Managed separately by `ShaderManager`.
 |Skyboxes |Not indexed; `getSkybox()` is unimplemented.
 |===
 
-Only `.nx` and `.nxtex` are indexed. A file appearing in the browser does not imply loader support.
+Only `.nx`, `.nxtex`, and `.nxfface` are indexed. A file appearing in the browser does not imply loader support.
 
 == Choosing a reference
 
@@ -38,6 +39,7 @@ Only `.nx` and `.nxtex` are indexed. A file appearing in the browser does not im
 |`getEcsAsset` |Get an `NXECSAsset` strong reference to the shared component template.
 |`getUniqueEcsAsset` |Reconstruct independent component data from disk, including optional adapter loading.
 |`getTexture` |Get an `NXTexture` (`AssetRef<TextureAsset>`) for a `.nxtex` descriptor.
+|`getFontFace` |Get an `NXFFace` (`AssetRef<FontFaceAsset>`) for a `.nxfface` descriptor; see xref:rendering:text.adoc[Text Rendering].
 |===
 
 While indexed, both asset systems keep one manager reference. The first consumer reference
@@ -50,9 +52,10 @@ Missing IDs return empty references. A valid reference does not guarantee a succ
 check `getLoadingStatus()` for `Loaded`, `PreLoadingError`, or `LoadingError`.
 Unique loading can throw.
 
-Textures use the separate `BaseAsset` / `AssetRef` contract.
-The descriptor's `AssetData` stores the image path and vertical-flip setting;
-the image path is relative to the project root, not the descriptor's directory.
+Textures and font faces use the separate `BaseAsset` / `AssetRef` contract.
+A texture descriptor's `AssetData` stores the image path and vertical-flip setting; a font face
+descriptor's stores the font path, pixel size, and face index.
+Both paths are relative to the project root, not the descriptor's directory.
 `BaseAsset::isLoaded()` reports reference count, not GPU-load success.
 
 == Refreshing and editing

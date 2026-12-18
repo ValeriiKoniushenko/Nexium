@@ -451,11 +451,13 @@ include::example$game-editor.cpp[tag=input_editor_shortcuts,indent=0]
 |===
 |Shortcut |Action |Notes
 |F1 |Toggle render mode |
+|F5 |Play or stop the current scene |See xref:gameplay:scenes.adoc#play-stop[Playing a scene in the editor].
 |F12 |Close the application |
 |Escape |Clear selection |
 |Ctrl + Shift + S |Save all |
 |Delete |Delete selected objects from the scene |Requires a focused viewport.
-|Left mouse button |Pick the object under the cursor |Requires the cursor over the viewport; skipped while dragging.
+|Left mouse button |Select the object under the cursor |Requires the cursor over the viewport; skipped while dragging and while the scene plays.
+|Shift + left mouse button |Add the object under the cursor to the selection, or remove it |Same as above, but also works while the scene plays.
 |Delete (component editor) |Delete the selected component |`NxECSBasedEditor`'s own controller; focused window only.
 |===
 

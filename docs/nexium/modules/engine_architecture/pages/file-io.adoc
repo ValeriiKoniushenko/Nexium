@@ -33,8 +33,9 @@ Exceptions are logged and mark the path as a failed read.
 A failed read blocks *automatic* CacheSystem writes to that path until a successful read,
 a successful explicit write, or `clearCache()`.
 `CacheWriteMode::Automatic` is the default and is used for shutdown saves.
-`CacheWriteMode::Explicit` is used by *Save all* (menu and shortcut). It writes anyway and
-clears the failed-read mark, which is how a user recovers a file they have fixed in the editor.
+`CacheWriteMode::Explicit` is used by *Save all* (menu and shortcut) and by Play, which saves the
+scene first. It writes anyway and clears the failed-read mark, which is how a user recovers a file
+they have fixed in the editor.
 This guard is specific to CacheSystem; the asset readers use separate error handling.
 Optional reflected-field errors can be logged without rejecting the document.
 
@@ -42,7 +43,8 @@ Scene validates and reconstructs incoming roots before replacing existing ones.
 Malformed records preserve the old roots, but resource/initialization side effects are not rolled back.
 `SceneManager` adds a stricter rule on top of CacheSystem: a scene writes, moves, or deletes only
 the file it loaded or wrote itself. A scene file that failed to import is skipped and never touched,
-even by an explicit save.
+even by an explicit save. A playing scene is not written in either mode, because its file holds the
+authored scene that Stop restores.
 See xref:gameplay:scenes.adoc[Scenes] for the saved format and import rules.
 
 == Writes

@@ -224,7 +224,20 @@ namespace NX
             cs.write(*wnd);
         }
 
-        Editor::NotificationPopUp::Success("Changes are saved!").show();
+        MakeSaveNotification(*GetSceneManager()).show();
+    }
+
+    Editor::NotificationPopUp GameEditor::MakeSaveNotification(const SceneManager& scenes)
+    {
+        const bool isAnyPlaying = std::ranges::any_of(scenes.getScenes(), [](const auto& scene)
+                                                      { return scene->isPlaying(); });
+        if (isAnyPlaying)
+        {
+            return Editor::NotificationPopUp::Warning(
+                "Changes are saved, except in the playing scene: edits made while it plays are "
+                "dropped when it stops.");
+        }
+        return Editor::NotificationPopUp::Success("Changes are saved!");
     }
 
     void GameEditor::readFromCache()
@@ -623,7 +636,8 @@ namespace NX
             });
 
         // Plain click replaces the selection; Shift+click extends it. The plain binding is exact,
-        // otherwise Shift+click would trigger both actions.
+        // otherwise Shift+click would trigger both actions. While the scene plays, plain clicks
+        // belong to the game and only Shift+click selects.
         _inputController->addAction(
             "Select object"_atom,
             { InputBinding::MouseButton(Mouse::Key::Left).onPressed().withExactModifiers() },
@@ -635,18 +649,12 @@ namespace NX
                 }
             });
 
-        _inputController->addAction("Select object (while playing)"_atom,
+        _inputController->addAction("Add object to selection"_atom,
                                     { InputBinding::MouseButton(Mouse::Key::Left)
                                           .onPressed()
                                           .withShift()
                                           .withExactModifiers() },
-                                    [this]
-                                    {
-                                        if (SceneIsPlaying())
-                                        {
-                                            handleMouseClick(true);
-                                        }
-                                    });
+                                    [this] { handleMouseClick(true); });
 
         _inputController->addAction("Start playing"_atom, { InputBinding::Shortcut(Key::F5) },
                                     [this]

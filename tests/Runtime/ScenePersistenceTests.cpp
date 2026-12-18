@@ -7,6 +7,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "Editor/GameEditor.h"
 #include "Editor/Windows/Scenes/SceneTabs/SceneTabsCache.h"
 #include "Foundation/Configs.h"
 #include "NxFundamental/ResourceManagement/AtomicFile.h"
@@ -631,6 +632,117 @@ TEST_F(ScenePersistenceTest, ActiveCameraIsTheMainOneUnlessAnEditorIsEditingTheS
     EXPECT_EQ(scene->getActiveCamera(), nullptr);
     // Stopping reloads the scene from its file, which this scene does not have.
     gGameInstance->setApplicationIntegration(nullptr);
+}
+
+TEST_F(ScenePersistenceTest, SavingWhileASceneIsPlayingKeepsItsAuthoredFile)
+{
+    auto& manager = gGameInstance->scenes;
+    auto& scene = manager.createNewScene();
+    scene.addObjectToScene(NX::SceneObject::Create());
+    scene.requestPlayState(NX::Scene::PlayState::Play);
+    ASSERT_TRUE(scene.isPlaying());
+    const auto file = sceneFile(scene.getSceneName().toStdString());
+    const auto authored = readFile(file);
+
+    // What gameplay does to the scene.
+    scene.getObjects().front()->setPosition({ 50.f, 0.f, 0.f });
+    scene.addObjectToScene(NX::SceneObject::Create());
+
+    // Quitting saves automatically, "Save all" explicitly.
+    EXPECT_FALSE(manager.writeToCache(NX::CacheWriteMode::Automatic));
+    EXPECT_EQ(readFile(file), authored);
+    EXPECT_FALSE(manager.writeToCache(NX::CacheWriteMode::Explicit));
+    EXPECT_EQ(readFile(file), authored);
+}
+
+TEST_F(ScenePersistenceTest, SaveNotificationTellsThatAPlayingSceneIsNotSaved)
+{
+    using Type = Editor::NotificationPopUp::Type;
+    auto& manager = gGameInstance->scenes;
+    auto& scene = manager.createNewScene();
+    EXPECT_EQ(NX::GameEditor::MakeSaveNotification(manager).getType(), Type::Success);
+
+    // The playing scene doesn't have to be the current one.
+    scene.requestPlayState(NX::Scene::PlayState::Play);
+    EXPECT_EQ(NX::GameEditor::MakeSaveNotification(manager).getType(), Type::Warning);
+
+    scene.requestPlayState(NX::Scene::PlayState::Stop);
+    EXPECT_EQ(NX::GameEditor::MakeSaveNotification(manager).getType(), Type::Success);
+}
+
+TEST_F(ScenePersistenceTest, StoppingRestoresNewAndRenamedScenes)
+{
+    auto& manager = gGameInstance->scenes;
+    auto& scene = manager.createNewScene();
+    scene.addObjectToScene(NX::SceneObject::Create());
+    const auto playAndStop = [&scene](glm::vec3 authoredPosition)
+    {
+        scene.getObjects().front()->setPosition(NX::GPos3(authoredPosition));
+        scene.requestPlayState(NX::Scene::PlayState::Play);
+        ASSERT_TRUE(scene.isPlaying());
+        scene.getObjects().front()->setPosition({ 50.f, 0.f, 0.f });
+        scene.addObjectToScene(NX::SceneObject::Create());
+
+        scene.requestPlayState(NX::Scene::PlayState::Stop);
+        EXPECT_FALSE(scene.isPlaying());
+        ASSERT_EQ(scene.getObjects().size(), 1u);
+        EXPECT_EQ(scene.getObjects().front()->getPosition(), authoredPosition);
+    };
+
+    // Neither scene was loaded from the file it is saved to.
+    playAndStop({ 1.f, 0.f, 0.f });
+    ASSERT_TRUE(manager.renameScene(&scene, Core::StringAtom::Intern(uniqueName("Renamed"))));
+    playAndStop({ 2.f, 0.f, 0.f });
+    EXPECT_TRUE(manager.writeToCache());
+}
+
+TEST_F(ScenePersistenceTest, PlayingSceneKeepsItsNameAndFile)
+{
+    auto& manager = gGameInstance->scenes;
+    auto& scene = manager.createNewScene();
+    const auto name = scene.getSceneName();
+    const auto renamed = uniqueName("Renamed");
+    scene.requestPlayState(NX::Scene::PlayState::Play);
+    const auto authored = readFile(sceneFile(name.toStdString()));
+
+    EXPECT_FALSE(manager.renameScene(&scene, Core::StringAtom::Intern(renamed)));
+
+    EXPECT_EQ(scene.getSceneName(), name);
+    EXPECT_EQ(readFile(sceneFile(name.toStdString())), authored);
+    EXPECT_FALSE(std::filesystem::exists(sceneFile(renamed)));
+}
+
+TEST_F(ScenePersistenceTest, SceneThatCannotBeSavedDoesNotStartPlaying)
+{
+    auto* scene = gGameInstance->scenes.getCurrentScene();
+    const auto name = uniqueName("Unloaded");
+    scene->setSceneName(Core::StringAtom::Intern(name));
+    // A file this manager never loaded blocks the save that stopping would restore.
+    const auto unloaded = sceneFile(name);
+    preserveFile(unloaded);
+    NX::WriteFileAtomically(unloaded, "unloaded scene");
+
+    scene->requestPlayState(NX::Scene::PlayState::Play);
+
+    EXPECT_FALSE(scene->isPlaying());
+    EXPECT_EQ(readFile(unloaded), "unloaded scene");
+}
+
+TEST_F(ScenePersistenceTest, RequestingTheCurrentPlayStateChangesNothing)
+{
+    auto& scene = gGameInstance->scenes.createNewScene();
+    scene.addObjectToScene(NX::SceneObject::Create());
+
+    // Reloading the file would drop the object, which is not saved yet.
+    scene.requestPlayState(NX::Scene::PlayState::Stop);
+    ASSERT_EQ(scene.getObjects().size(), 1u);
+
+    scene.requestPlayState(NX::Scene::PlayState::Play);
+    const auto file = sceneFile(scene.getSceneName().toStdString());
+    const auto authored = readFile(file);
+    scene.getObjects().front()->setPosition({ 50.f, 0.f, 0.f });
+    scene.requestPlayState(NX::Scene::PlayState::Play);
+    EXPECT_EQ(readFile(file), authored);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesPreferTheFileNamedAfterTheScene)

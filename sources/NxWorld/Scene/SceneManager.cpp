@@ -138,6 +138,12 @@ namespace NX
         {
             return true;
         }
+        if (scene->isPlaying())
+        {
+            // Renaming moves the file, but a playing scene can't be written to the new one.
+            warnLog("Scene '{}' can't be renamed while it is playing."_f << oldName);
+            return false;
+        }
         if (isSceneFileTaken(*scene, newName))
         {
             return false;
@@ -166,6 +172,14 @@ namespace NX
 
     bool SceneManager::writeSceneFile(const Scene& scene, CacheWriteMode mode)
     {
+        if (scene.isPlaying())
+        {
+            warnLog(
+                "Scene '{}' was not saved because it is playing; its file keeps the scene as it "
+                "was before playing."_f
+                << scene.getSceneName());
+            return false;
+        }
         if (!_scenesOwningFile.contains(&scene) && GetCacheSystem().hasCache(scene))
         {
             errorLog(

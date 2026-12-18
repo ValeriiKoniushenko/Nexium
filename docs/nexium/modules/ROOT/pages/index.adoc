@@ -13,12 +13,13 @@ image::main-preview.png[Engine editor,width=100%]
 * Event-routed input with contexts, key chords, and serialized bindings.
 * Multiple scenes with a start scene, per-scene cameras, and deferred scene switching from gameplay.
 * ImGui docking, scene tabs, scene tree, property adapters, asset browser, viewport picking, and gizmos.
+* Play/Stop in the editor, which restores the scene from its file on Stop.
 * FreeType glyph rendering, currently scaffolding rather than an authoring feature.
 * CMake libraries organized into Foundation, Platform, RawBackend, Fundamental, Subsystems, World, Runtime, and Editor.
 
 The example application is editor-enabled.
 Game-only building/delivery remains later work.
-Render-mode switching currently shares the authored current scene; it is not an isolated Play/Stop workflow.
+The F1 game view runs the authored scene itself; use Play to try gameplay without changing it.
 
 == Documentation
 

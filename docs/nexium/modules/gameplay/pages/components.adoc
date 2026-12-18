@@ -85,7 +85,8 @@ include::example$animator.cpp[tag=animator_tick,indent=0]
 
 Disabling or marking a parent no-tick stops this default subtree update path.
 An override that omits the base hook takes responsibility for child ticking.
-Editor viewport focus is another gate; see xref:engine_architecture:lifecycle.adoc[frame scheduling].
+In the editor, a stopped scene is another gate: only its spectator ticks. See
+xref:scenes.adoc#play-stop[Playing a scene in the editor].
 
 == Example: animating a rectangle
 

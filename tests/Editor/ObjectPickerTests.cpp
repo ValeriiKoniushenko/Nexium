@@ -7,15 +7,22 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "Editor/EditorIntegration.h"
 #include "Editor/ObjectPicker.h"
+#include "Editor/Windows/GameViewport.h"
+#include "NxRuntime/Runtime.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
+#include "NxWorld/Framework/InputSystem.h"
 #include "NxWorld/Scene/Scene.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h"
+#include "Platform/Input/InputDevices/Mouse.h"
+#include "Runtime/SceneFilesGuard.h"
 #include "glm/gtc/matrix_transform.hpp"
 
 #include "gtest/gtest.h"
 #include <array>
+#include <optional>
 
 namespace
 {
@@ -190,5 +197,128 @@ namespace
         EXPECT_EQ(pick({ 110.f, 140.f }), rectangle);
         EXPECT_EQ(pick({ 350.f, 110.f }), nullptr);
         EXPECT_EQ(pick({ 110.f, 160.f }), nullptr);
+    }
+
+    // The cursor is always over this window, at its bottom-left corner: without a real window the
+    // cursor position is (0, 0).
+    class HoveredViewport : public NX::GameViewportEWC
+    {
+    public:
+        HoveredViewport() { _isHovered = true; }
+    };
+
+    class ShortcutEditor : public NX::GameEditor
+    {
+    public:
+        using GameEditor::setupShortcuts;
+    };
+
+    // Drives the editor's own mouse shortcuts from a queued event to the selection.
+    class ViewportClickTests : public ObjectPickerTests
+    {
+    protected:
+        void SetUp() override
+        {
+            ObjectPickerTests::SetUp();
+            NX::GetInputSystem().resetInput();
+            _runtime.emplace(*gGameInstance);
+            _integration.emplace(*_runtime);
+            // The integration installs itself, but only the stub has a render size.
+            gGameInstance->setApplicationIntegration(&_viewport);
+            _integration->getEditor().registerNewWindow(NX::BaseEWC::Ptr(new HoveredViewport));
+            _editor.emplace();
+            _editor->registerNewWindow(NX::BaseEWC::Ptr(new HoveredViewport));
+            _editor->setupShortcuts();
+
+            auto& scene = *gGameInstance->scenes.getCurrentScene();
+            auto* camera = new PickerCamera;
+            scene.addObjectToScene(NX::SceneObject::Ptr(camera));
+            scene.setSpectatorCamera(camera);
+            scene.setMainCamera(camera);
+            _clicked = addSceneRectangle({ -50.f, -50.f, 0.f });
+            _other = addSceneRectangle({ 300.f, 300.f, 0.f });
+        }
+
+        void TearDown() override
+        {
+            NX::GetInputSystem().resetInput();
+            _editor.reset();
+            _integration.reset();
+            _runtime.reset();
+            ObjectPickerTests::TearDown();
+        }
+
+        static NX::SceneObj::Rectangle* addSceneRectangle(glm::vec3 position)
+        {
+            auto rectangle = NX::SceneObj::Rectangle::Create();
+            rectangle->setPosition(NX::GPos3(position));
+            auto* raw = rectangle.get();
+            gGameInstance->scenes.getCurrentScene()->addObjectToScene(std::move(rectangle));
+            return raw;
+        }
+
+        static void click(NX::InputModifier mods = NX::InputModifier::None)
+        {
+            for (const auto state : { NX::InputState::Pressed, NX::InputState::Released })
+            {
+                NX::MouseButtonEvent event;
+                event.setButton(
+                    NX::InputButton(static_cast<std::uint16_t>(Platform::Mouse::Key::Left)));
+                event.setState(state);
+                event.setMods(mods);
+                NX::GetInputSystem().queueEvent(event);
+                NX::GetInputSystem().processEvents();
+            }
+            NX::GetObjectPicker()->update(*gGameInstance->scenes.getCurrentScene());
+        }
+
+        SceneFilesGuard _sceneFiles;
+        std::optional<NX::Runtime> _runtime;
+        std::optional<NX::EditorIntegration> _integration;
+        std::optional<ShortcutEditor> _editor;
+        NX::SceneObj::Rectangle* _clicked = nullptr;
+        NX::SceneObj::Rectangle* _other = nullptr;
+    };
+
+    TEST_F(ViewportClickTests, PlainClickReplacesTheSelection)
+    {
+        auto& selector = *NX::GetObjectSelectorManager();
+        selector.selectSingleObject(_other);
+
+        click();
+
+        EXPECT_TRUE(selector.isSelected(_clicked));
+        EXPECT_FALSE(selector.isSelected(_other));
+    }
+
+    TEST_F(ViewportClickTests, ShiftClickExtendsTheSelection)
+    {
+        auto& selector = *NX::GetObjectSelectorManager();
+        selector.selectSingleObject(_other);
+
+        click(NX::InputModifier::Shift);
+        EXPECT_TRUE(selector.isSelected(_clicked));
+        EXPECT_TRUE(selector.isSelected(_other));
+
+        // Clicking a selected object again takes only that object out.
+        click(NX::InputModifier::Shift);
+        EXPECT_FALSE(selector.isSelected(_clicked));
+        EXPECT_TRUE(selector.isSelected(_other));
+    }
+
+    TEST_F(ViewportClickTests, OnlyShiftClickSelectsWhileTheSceneIsPlaying)
+    {
+        auto& selector = *NX::GetObjectSelectorManager();
+        auto& scene = *gGameInstance->scenes.getCurrentScene();
+        scene.setSceneName("ViewportClickTests"_atom);
+        scene.requestPlayState(NX::Scene::PlayState::Play);
+        ASSERT_TRUE(scene.isPlaying());
+
+        // A plain click belongs to the game.
+        click();
+        EXPECT_TRUE(selector.getSelectedObjects().empty());
+
+        click(NX::InputModifier::Shift);
+        EXPECT_TRUE(selector.isSelected(_clicked));
     }
 } // namespace

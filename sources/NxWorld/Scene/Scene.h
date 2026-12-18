@@ -140,6 +140,9 @@ namespace NX
         // Statuses
         [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
         [[nodiscard]] bool isPlaying() const noexcept;
+        /// Playing first saves the scene to its file, and stopping reloads that file, so whatever
+        /// happened to the scene while it played is dropped. A scene that can't be saved stays
+        /// stopped.
         void requestPlayState(PlayState newState);
         void togglePlayStopState();
 
@@ -167,7 +170,7 @@ namespace NX
         void internal_addObjectToScene(SceneObject* object);
         [[nodiscard]] bool containsComponent(const BaseComponent* component) const;
 
-        void saveThisSceneToFS();
+        [[nodiscard]] bool saveThisSceneToFS();
 
     public:
         Grid grid;

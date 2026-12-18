@@ -32,6 +32,6 @@ through component fields, textures, shader uniforms, and draw settings.
 == Diagnose a blank view
 
 Check the current scene's camera first, then shader errors in Logs, then the object's atlas/texture selection.
-An unfocused editor viewport stops scene ticks but can still render.
+A scene that is stopped in the editor still renders, but only its spectator ticks.
 A missing shader, invalid vertex layout, and failed image load are separate failures;
 xref:materials/shader-system.adoc#shader-troubleshooting[Shader diagnostics] narrows the first two.

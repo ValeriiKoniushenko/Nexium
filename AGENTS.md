@@ -72,8 +72,9 @@ lag behind, so when they disagree with the code, trust the code.
 - In the editor, a stopped scene ticks only its spectator and is drawn through its spectator camera. While it plays
   (F5), and in the game view, every object ticks and the main camera is used. Both cameras are chosen explicitly. If the
   one that applies isn't set, the scene isn't drawn and `GameInstance::onTick()` isn't called.
-- Play saves the scene to its file and Stop loads it back; no copy is kept in memory. Saving or quitting while a scene
-  plays therefore overwrites the authored scene with the played state.
+- Play saves the scene to its file and Stop loads it back; no copy is kept in memory. So a playing scene is never
+  written: *Save all*, quitting, and renaming leave its file alone, and a scene that can't be saved doesn't start
+  playing. The F1 game view has no such protection: it runs the authored scene, and quitting saves what happened there.
 - An object placed from a `.nx` asset saves only its name, transform, and what `getTypeSpecificSceneDataAsJson()`
   returns. Any other change to that object is lost when the scene reloads.
 
@@ -322,7 +323,8 @@ excludes JRM-generated files.
   check availability first — don't assume a C++23/26 feature compiles everywhere this project builds.
 - **Reflection (JustReflectMe / JRM)**: mark types with `CLASS()` / `ENUM_CLASS()`
   macros before the relevant keyword. Full details live in
-  `sources/JustReflectMe/Adapter.h` — read that before generating or modifying reflected types.
+  `dependencies/JustReflectMe/sources/JustReflectMe/Adapter.h` — read that before generating or modifying reflected
+  types.
   Regeneration is covered by `codegen` above.
 - **Strings**: use `Core::StringAtom` + the `_atom` literal for interned/ static strings — don't use raw `std::string`/
   `const char*` for these.

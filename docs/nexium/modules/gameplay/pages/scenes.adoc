@@ -10,14 +10,14 @@ one is current. `GetGameScene()` returns the current scene.
 |===
 |Object |Role
 |`Scene` |Owns root `SceneObject` references, its main and spectator cameras, its spectator, lighting, grid, and skybox state; ticks and draws its roots; reads/writes one scene file.
-|`SceneManager` |Owns every loaded scene, the list of open scenes, the current scene, and queued scene changes.
+|`SceneManager` |Owns every loaded scene, the list of open scenes, the current scene, and queued scene changes; writes the scene files.
 |`World` |Time, framework state, and `startScene`. It holds no camera and no lighting: use `GetCurrentCamera()` or the scene's `getActiveCamera()`, and the scene's `lightning`.
 |===
 
 World and SceneManager are sibling members of GameInstance; World does not own scenes.
-GameInstance constructs the manager with `&world`, and the manager is the only object that
-connects a scene to that World. A manager built without a World (as in tests) still opens and
-switches scenes, but no scene has a camera to draw with.
+GameInstance constructs the manager with `&world`, which it uses only for the start scene. A
+manager built without a World (as in tests) still opens and switches scenes, and every scene keeps
+its own cameras.
 
 The manager always holds at least one scene and one open scene. Its constructor creates a
 `Default` scene and makes it current, so the current scene is never null.
@@ -29,7 +29,7 @@ The manager always holds at least one scene and one open scene. Its constructor 
 |State |What it means
 |Loaded |Owned by the manager and saved with it, but neither initialized nor ticked.
 |Open |Initialized: its roots ran `initialize()`. In the editor, an open scene is a tab.
-|Current |One open scene that is ticked, drawn, and *active* in World.
+|Current |One open scene that is ticked, drawn, and *active*.
 |===
 
 Opening a scene initializes it; closing deinitializes it. Roots added to a scene that is not
@@ -38,7 +38,7 @@ open stay uninitialized, and an already initialized root is deinitialized on add
 Making a scene current deactivates the previous one and activates the new one:
 
 * *Deactivation* leaves the scene's cameras untouched; the choice belongs to the scene, so
-  switching scenes never copies a camera in or out of World.
+  it is still there when the scene becomes current again.
 * *Activation* keeps the main camera, the spectator camera, and the spectator while they still belong to one of the
   scene's roots; otherwise the choice is cleared.
 * The scene never picks a camera or a spectator on its own. Adding a root chooses nothing, and
@@ -65,14 +65,15 @@ other: a scene without the camera that applies has a null active camera; ticking
 drawing and `GameInstance::onTick()` are skipped (see
 xref:engine_architecture:lifecycle.adoc[Application Lifecycle]).
 
-The scene owns its spectator the same way. `Scene::getSpectator()` returns the first
-`BaseSpectator` root that was added, `Scene::setSpectator()` chooses one explicitly (it rejects an
-object that is not in the scene, and `nullptr` clears the choice), and deleting the spectator or
-reloading the scene picks a replacement. Only the current scene's spectator is ticked, and the
-spectator is chosen when the object is added, so it works before the scene is opened.
+The scene owns its spectator the same way. `Scene::setSpectator()` chooses it (it rejects an
+object that is not in the scene, and `nullptr` clears the choice), and `Scene::getSpectator()`
+reads it. A scene has no spectator until one is chosen. Only the current scene's spectator is
+ticked.
 
-`onCurrentSceneChanged` fires after the current scene changes, and before a removed previous
-scene is destroyed. The editor uses it to clear selection and reset the Scene tree.
+`onSceneChanged` fires whenever a scene is deactivated or activated and passes that scene. A
+switch therefore fires it twice, first for the old scene and then for the new one, and so does
+stopping a playing scene, which reloads it. The editor uses it to clear selection and reset the
+Scene tree.
 
 == Managing scenes
 
@@ -83,12 +84,43 @@ scene is destroyed. The editor uses it to clear selection and reset the Scene tr
 |`setCurrentScene(scene or name)` |Opens the scene if needed, then makes it current.
 |`closeScene(scene)` |Deinitializes an open scene. Closing the current one selects the next open scene, or the previous one if it was last. The last open scene cannot be closed.
 |`removeScene(scene or name)` |Deletes the scene and its file. If it was current, the adjacent open scene becomes current, or the next loaded scene when no other is open. The last scene cannot be removed, and a removed start scene clears `World::startScene`.
-|`renameScene(scene, name)` |Rejects empty, duplicate, or file-colliding names; moves the scene file and keeps `World::startScene` pointing at the renamed scene.
+|`renameScene(scene, name)` |Rejects empty, duplicate, or file-colliding names, and a scene that is playing; moves the scene file and keeps `World::startScene` pointing at the renamed scene.
 |`restoreOpenedScenes(open, current)` |Replaces the open set at once; scenes no longer open are deinitialized.
 |===
 
 Removing a scene ends its membership in the manager but not necessarily its lifetime:
 another strong reference keeps the object alive until it is released, already deinitialized.
+
+[#play-stop]
+== Playing a scene in the editor
+
+A scene is either stopped or playing (`Scene::PlayState`). F5 and the play button in the Viewport
+toolbar switch the current scene; both end up in `Scene::requestPlayState()`.
+
+[cols="2,3,3",options="header"]
+|===
+|In the editor |Stopped |Playing
+|Ticks |Only the scene's spectator. |Every root.
+|View |The spectator camera, with the grid. |The main camera, without the grid.
+|Click in the viewport |Selects an object; Shift+click adds it to the selection or removes it. |Goes to the game; only Shift+click selects.
+|Gizmo |Shown for a single selected object. |Hidden.
+|===
+
+Play first saves the scene to its file, and Stop loads that file back. While the scene plays, the
+file is the only copy of the authored scene, so:
+
+* Whatever happens to the scene while it plays is dropped on Stop, including edits made in the
+  editor.
+* A playing scene is never written. *Save all* and shutdown skip it with a warning, and
+  `renameScene()` refuses it.
+* A scene that cannot be saved does not start playing; see <<save-safety>> for what blocks a save.
+* Requesting the state the scene is already in does nothing.
+
+The state belongs to the scene: switching scenes leaves it as it was, and it is not saved.
+
+Outside editor mode every root ticks, whatever the state. That includes the editor's F1 game view:
+it runs the authored scene itself, so shutdown saves what happened there unless the scene was
+started with Play.
 
 == Changing scenes from gameplay
 
@@ -103,7 +135,7 @@ While `tickCurrentScene()` is on the stack they are refused: they log an error a
 Runtime calls `applyPendingChanges()` once per frame, after ticking and drawing. Requests apply
 in order; each holds a strong reference, so the target scene survives until then. A request
 whose scene was removed in the meantime, or whose name is unknown, is skipped with a warning.
-Requests made while the queue is being applied, for example from `onCurrentSceneChanged`,
+Requests made while the queue is being applied, for example from `onSceneChanged`,
 wait for the next frame.
 
 [source,cpp]
@@ -134,12 +166,14 @@ In the editor, the Viewport window carries the scene toolbar and tabs:
 * The *Scenes* picker lists every loaded scene with a filter box. Choosing one opens it and makes it current.
   Each row has a trash button, disabled when only one scene exists, which opens a delete confirmation.
 * *New* creates a scene and makes it current.
+* The play button starts the current scene, and stops it while it plays; see <<play-stop>>.
 * Clicking a tab makes it current; its close button closes it. The close button is hidden while only one tab is open.
 
 The Scene tree window shows the current scene's objects. The *Scene properties* window edits the
 current scene itself: its *Scene name* field renames the scene when editing finishes, its
 *Starting scene* checkbox sets or clears `World::startScene` (only one scene can be the starting
-one), and its *Main camera* and *Spectator camera* pickers choose from the scene's cameras, and its *Spectator* picker from the scene's spectators.
+one), its *Main camera* and *Spectator camera* pickers choose from the scene's cameras, and its
+*Spectator* picker from the scene's spectators.
 It also shows how many objects the scene holds, children included.
 
 == Saved data
@@ -163,10 +197,11 @@ unsupported versions, a missing `sceneObjects` array, and an empty scene name ar
 `Scene::deserialize()` validates and reconstructs all incoming roots before replacing existing
 roots. An empty valid document clears the scene; malformed records, unresolved references,
 mismatched inline types, and empty or duplicate root names preserve the old roots. After
-replacement, roots initialize if the scene is open and emit addition events; an active scene is
-reactivated, so it selects a camera from the new roots. This is not a rollback mechanism for
-resource loading or initialization side effects.
+replacement, roots initialize if the scene is open and emit addition events, and an active scene is
+reactivated. The cameras and the spectator are the ones the document names. This is not a rollback
+mechanism for resource loading or initialization side effects.
 
+[#save-safety]
 == Import and save safety
 
 `SceneManager::importScenes()` reads every `.json` file in `data/scenes/`, sorted by path.
@@ -183,9 +218,9 @@ creating a scene never overwrites a file it does not own, and removing a scene t
 its file leaves that file on disk. Such a save is refused with an error that names the blocking
 file; fix or remove that file to save the scene.
 
-`writeToCache(mode)` writes every loaded scene, including closed ones, and returns whether all
-writes succeeded. See xref:engine_architecture:file-io.adoc[File I/O] for the automatic/explicit
-write modes and failed-load protection.
+`writeToCache(mode)` writes every loaded scene, including closed ones, and returns whether all of
+them were written; a playing scene is not. See xref:engine_architecture:file-io.adoc[File I/O] for
+the automatic/explicit write modes and failed-load protection.
 
 Implementation: `NxWorld/Scene/{Scene,SceneManager,SceneManagerPersistence}.cpp`,
 `Editor/Windows/Scenes/`. Checks: `tests/Runtime/SceneManagerTests.cpp`,

@@ -10,7 +10,9 @@ Keep the checkout available: resource paths are based on the project location re
 . Select an object in the Scene tree to inspect its properties. Expand it to inspect child components.
 . Drag the on-screen gizmo in the viewport to move or rotate the selected object.
 . Use the Assets browser to inspect project files and templates; see xref:engine_architecture:resource-system.adoc[Assets].
-. Focus the viewport to allow scene ticks, including camera controls and animation.
+. Drag with the middle mouse button over the viewport to pan the 2D camera, and scroll with left
+  Ctrl held to zoom.
+. Press F5, or the play button in the *Viewport* toolbar, to run the scene. Press it again to stop.
 
 == Work with scenes
 
@@ -36,19 +38,31 @@ Scene drawing requires the camera that applies in the current scene: the main ca
 or while playing, the spectator camera while editing. If the viewport is blank, check that
 scene's cameras and the Logs window for asset or shader errors.
 
+== Play a scene
+
+While a scene is stopped, only its spectator moves; animations and gameplay run once it plays. A
+yellow frame around the viewport marks a playing scene.
+
+Play saves the scene to its file, and Stop loads it back, so nothing that happened in between is
+kept, including edits. A playing scene can't be saved or renamed until it stops. See
+xref:gameplay:scenes.adoc#play-stop[Playing a scene in the editor].
+
 == Save and switch views
 
 [cols="2,4",options="header"]
 |===
 |Action |Control
-|Save every scene, World (including the start scene), scene tabs, and editor/window state |*File → Save all*, or left Ctrl + left Shift + S.
+|Save every scene that isn't playing, World (including the start scene), scene tabs, and editor/window state |*File → Save all*, or left Ctrl + left Shift + S.
+|Play or stop the current scene |F5, or the play button in the *Viewport* toolbar.
 |Switch Editor/GameOnly rendering |F1.
+|Select an object |Click it in the viewport. Shift+click adds it to the selection or removes it; while the scene plays, only Shift+click selects.
 |Clear selection |Escape.
 |Delete the selected objects |Delete, with no modifiers and the viewport focused.
 |Close the application |F12.
 |===
 
-F1 uses the same mutable scene; it does not start an isolated Play session.
+F1 runs the same scene in a game view without starting Play, so whatever happens there is saved
+like an edit. Start Play first to keep the scene as it was.
 Normal shutdown also saves state, but skips files that failed to load; *Save all* overwrites them.
 A scene file that failed to import is never overwritten — fix or remove it, as the Logs error explains.
 Scene files under `data/scenes/` are authored content, not disposable caches.
@@ -58,7 +72,6 @@ Check Logs after saving; the current success notification does not verify every 
 
 For a brief launch check, run `build/bin/TemplateGame --timeout 5`; it still requires graphics and saves on exit.
 Without a display, `NEXIUM_HEADLESS_GL=1` under Xvfb requests a 4.5 context, which is how CI runs it.
-There is no Play/Stop control; F1 only switches the render path.
 To change gameplay, start with `game-example/TemplateGameInstance` and registered C++ components,
 then rebuild. See xref:gameplay:scripting.adoc[Gameplay Hooks] and
 xref:gameplay:scenes.adoc[Scenes] for update and persistence behavior.

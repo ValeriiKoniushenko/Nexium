@@ -9,7 +9,7 @@
 |Shader programs and metadata |ShaderManager's map |Draw code and the editor shader inspector borrow entries.
 |Atlas textures and packed regions |AssetsManager's named TextureAtlas objects |Rectangles select atlas/texture names.
 |Viewport framebuffer |GameEditor's `sceneRenderTarget` (RenderTargetToTexture) |EditorIntegration binds it around scene drawing.
-|Camera |Component tree; each Scene weakly remembers its main camera, and World borrows the current scene's |Scene drawing and picking.
+|Camera |Component tree; each Scene weakly remembers its main and spectator cameras |Scene drawing and picking, through `Scene::getActiveCamera()`.
 |===
 
 `GameInstance` owns SceneManager (and so every Scene) and AssetsManager; ShaderManager is a shared
@@ -32,10 +32,9 @@ These hooks assume the window framebuffer is the destination afterward; they do 
 
 Create, upload, and release GPU resources while the GL context is valid.
 Reloading ShaderManager replaces its entries and invalidates borrowed program pointers.
-Removing a camera from the scene does not destroy it if another strong reference retains it;
-World's camera pointer and scene membership need separate attention. Switching scenes is safe:
-the outgoing scene clears World's camera, and the incoming scene restores its own only if
-that camera is still in its tree.
+Removing a camera's root object from the scene clears the scene's choice of that camera at once,
+but does not destroy the camera if another strong reference retains it. Switching scenes is safe:
+each scene keeps its own cameras, and `GetCurrentCamera()` reads the current scene's.
 
 See xref:pipeline.adoc[frame order], xref:materials/shader-system.adoc[shader lifetimes], and
 xref:engine_architecture:memory.adoc[component ownership].

@@ -14,8 +14,8 @@ Every clear uses colour + depth + stencil bits.
 [cols="1,3,3",options="header"]
 |===
 |Step |GameOnly |Editor
-|1 |Poll events, route input, tick the current scene, set the GL viewport to the window's framebuffer size. |Poll events, route input; tick the current scene only when the viewport is focused.
-|2 |Clear the window; update integration keyboard actions if attached. |Clear the window; update editor windows/input and submit ImGui drawing.
+|1 |Poll events, route input, tick the current scene, set the GL viewport to the window's framebuffer size. |Poll events, route input, tick the current scene; while it is stopped, only its spectator ticks.
+|2 |Clear the window. |Clear the window; update editor windows/input and submit ImGui drawing.
 |3 |Use the active camera to draw the current scene into the window. |Process picking, bind and clear the viewport target, then draw the current scene.
 |4 |Call GameInstance's tick hook after drawing. |Call that hook while the viewport target is still bound, then bind framebuffer 0.
 |5 |Apply queued scene changes. |Same.
@@ -32,15 +32,15 @@ the previous scene render. There is no independent simulation/render clock.
 == Scene draw order
 
 Runtime passes the `skybox` and `grid` programs into `Scene::directDraw(skyboxShader, gridShader)`.
-The method returns immediately when the scene is not active in a World or that World has no
-camera, and otherwise:
+The method returns immediately when the scene has no active camera (`Scene::getActiveCamera()`),
+and otherwise:
 
-. Draws a hard-coded `"Hello world"` string through the scene's `NXFFace` font asset, which is
-  loaded on the first draw. This is a development leftover in the normal draw path, not a feature.
-. Draws the grid in Editor mode.
+. Draws the grid in Editor mode while the scene is stopped.
 . Handles enabled root mesh bundles when 3D is compiled in, collecting those marked post-draw.
 . Calls `draw()` on the other root objects.
 . Draws the collected mesh bundles, then attempts a skybox for a perspective camera.
+. Draws a hard-coded `"Hello world"` string through the scene's `NXFFace` font asset, which is
+  loaded on the first draw. This is a development leftover in the normal draw path, not a feature.
 
 This is an explicit sequence, not a depth-sorted transparent pass.
 The skybox is drawn only for a perspective camera and only when a `skybox` program exists;

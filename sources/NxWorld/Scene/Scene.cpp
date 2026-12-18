@@ -462,16 +462,27 @@ namespace NX
 
     void Scene::requestPlayState(PlayState newState)
     {
-        _playState = newState;
+        // Playing twice would save the played scene as the authored one, and stopping twice would
+        // drop unsaved edits.
+        if (newState == _playState)
+        {
+            return;
+        }
 
-        if (_playState == PlayState::Stop)
+        if (newState == PlayState::Stop)
         {
             deserialize();
         }
-        else if (_playState == PlayState::Play)
+        else if (newState == PlayState::Play && !saveThisSceneToFS())
         {
-            saveThisSceneToFS();
+            errorLog(
+                "Scene '{}' can't be played because it was not saved: stopping would lose its changes."_f
+                << _sceneName);
+            return;
         }
+
+        // Changed last, because a playing scene is never written to its file.
+        _playState = newState;
     }
 
     void Scene::togglePlayStopState()
@@ -637,12 +648,18 @@ namespace NX
                                    { return component->IsSelfOrDescendantOf(object.get()); });
     }
 
-    void Scene::saveThisSceneToFS()
+    bool Scene::saveThisSceneToFS()
     {
-        if (auto* sm = GetSceneManager())
+        auto* sm = GetSceneManager();
+        if (!sm || !sm->writeSceneFile(*this, CacheWriteMode::Explicit))
         {
-            sm->writeSceneFile(*this, CacheWriteMode::Explicit);
+            return false;
         }
+
+        // A new or renamed scene was loaded from another file, or from none. Stopping has to
+        // reload the one written here.
+        setDataSourcePath(GetCacheSystem().getPath(*this));
+        return true;
     }
 
     void Scene::initialize()

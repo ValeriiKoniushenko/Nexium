@@ -9,12 +9,11 @@ Nexium uses C++ ownership and reference counting. Components use `Core::Intrusiv
 |Application → GameInstance |`gGameInstance` is a unique pointer.
 |GameInstance → World, SceneManager, assets, UI |Value members.
 |SceneManager → scenes |Strong `IntrusivePtr` references; open/current lists borrow them. Queued scene changes hold strong references until applied.
-|SceneManager / active Scene → World |Borrowed pointer, set only while the scene is current.
-|Scene → main camera |Weak reference, checked against the scene's roots on activation.
+|SceneManager → World |Borrowed pointer, used for the start scene. Scenes do not reference World.
+|Scene → main camera, spectator camera, spectator |Weak references, cleared when their object leaves the scene.
 |Runtime → GameInstance |Borrowed reference.
 |EditorIntegration → Runtime |Borrowed reference; integration detaches on destruction.
 |Component → children / parent |Strong child references; borrowed parent pointer.
-|World → active camera |Borrowed pointer into the current scene's component data.
 |Selector → selected components |Strong references keyed by addresses.
 |AssetsManager → indexed assets |Strong ECSAsset references and `AssetRef` entries.
 |InputSystem → queued events |Owned by value in two reused buffers.
@@ -28,10 +27,10 @@ this explicit ownership tree.
 == Lifetime is not scene membership
 
 Removing a component clears its parent link, but selection or another strong reference can
-keep it alive. Changing the current scene clears editor selection through
-`SceneManager::onCurrentSceneChanged`; removing an object from a scene does not.
-`BaseCamera` clears World's active camera in its destructor; retaining a removed camera
-therefore also delays that cleanup.
+keep it alive. Switching or reloading a scene clears editor selection through
+`SceneManager::onSceneChanged`; removing an object from a scene does not.
+A scene forgets a camera or spectator as soon as its root object is removed, even if something
+else still holds it.
 
 A removed `Scene` is likewise only released by the manager: an outside strong reference keeps it
 alive, already deinitialized and no longer known to the manager.

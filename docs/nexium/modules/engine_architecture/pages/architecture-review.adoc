@@ -29,8 +29,8 @@ xref:build:ci-cd.adoc[CI coverage]. No Release, 3D, or benchmark job is configur
 GameInstance owns World and SceneManager as siblings, alongside assets and UI.
 Runtime borrows GameInstance; EditorIntegration borrows Runtime and owns editor tools.
 World carries time, framework state, and the start-scene name.
-SceneManager owns every scene, opens and closes them, and activates the current one in World.
-Scene owns root component trees, its main camera and lighting, and handles persistence and drawing.
+SceneManager owns every scene, opens and closes them, and activates the current one.
+Scene owns root component trees, its cameras, lighting, and play state, and handles persistence and drawing.
 
 The model is suitable for a small authoring engine.
 World does not yet provide the ownership/lifetime boundary implied by its UE-style name.
@@ -58,7 +58,8 @@ Prioritize these behaviors within the existing modules:
 . Finish world/scene replacement invalidation: switching scenes already restores each scene's
   camera and clears selection, but component subscriptions are not invalidated.
 . Introduce editor commands, undo/redo, dirty documents, and accurate save results.
-. Create a disposable Play-session copy from authored state and destroy it on Stop.
+. Create a disposable Play-session copy from authored state and destroy it on Stop. Today Stop
+  reloads the scene from its file, so Play has to save first.
 . Add an asset-reference/move policy and portable content identifiers.
 . Extend executable interface checks and CI to the World/Runtime/editor boundary.
 . Finish the input routing policy: priority and consumption exist, but each owner still enables

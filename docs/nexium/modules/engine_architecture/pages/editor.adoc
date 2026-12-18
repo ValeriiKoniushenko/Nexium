@@ -26,8 +26,8 @@ pick requests, `isViewportFocused()` forwards to the `GameViewportEWC` window,
 `RenderTargetToTexture::callMePreDraw()` / `callMeAfterDraw()`, and
 `readFromCache()`/`writeToCache()` persist editor state, the open scene tabs
 (`data/cache/SceneTabs.json`), and the ImGui layout in `data/cache/windows.ini`.
-The integration also subscribes to `SceneManager::onCurrentSceneChanged` and clears the
-selection whenever the current scene changes.
+The integration also subscribes to `SceneManager::onSceneChanged` and clears the selection
+whenever a scene is switched or reloaded.
 
 == Windows are discovered, not listed
 
@@ -56,7 +56,7 @@ property adapters, and `GuiComponents` holds the reusable ImGui widgets, includi
 [cols="2,4",options="header"]
 |===
 |Piece |Role
-|`SceneTabs` |Drawn at the top of the game viewport: a *Scenes* picker over every loaded scene, a per-row delete button, a *New* button, and a tab per open scene.
+|`SceneTabs` |Drawn at the top of the game viewport: a *Scenes* picker over every loaded scene, a per-row delete button, a *New* button, a play/stop button that follows the current scene's state, and a tab per open scene.
 |`SceneTabsCache` |Saves and restores the open tabs and selected tab. Editor-only: the game starts from `World::startScene` and never reads it.
 |`SceneDeleteConfirmation` |Modal that asks before `removeScene()`. It closes itself if the scene disappears meanwhile and disables *Delete* for the last scene.
 |`SceneTreeWindowEWC` |Shows the current scene's tree. It defers delete/duplicate until the tree traversal ends.
@@ -69,15 +69,19 @@ The game viewport separates its window from its *canvas*, the area below the sce
 
 == Selection, picking, and gizmos
 
-`ObjectPickerAggregator` owns two strategies: `SlowObjectPicker`, which renders object
-identifiers to a target and resolves the colour under the cursor, and
-`RectangleBasedObjectPicker`. Picking is request-based — `requestPick(callback)` records the
-request and `update(scene)` services it on the next interaction pass — and works for both
-camera projections.
+`ObjectPickerAggregator` owns the picking strategies: `RectangleBasedObjectPicker`, which casts a
+ray at the scene's rectangles, and, in 3D builds, `SlowObjectPicker`, which renders object
+identifiers to a target and resolves the colour under the cursor. Picking is request-based —
+`requestPick(callback)` records the request and `update(scene)` services it on the next
+interaction pass — and works for both camera projections.
 
-`SceneGizmo` is a member of the game-viewport window. It draws the ImGuizmo manipulator for
-the selected object inside the viewport rectangle and reports `blocksPicking()` so a drag on
-the gizmo is not treated as a pick.
+A click selects the object under the cursor. Shift+click adds it to the selection, or removes it
+if it was already selected. While the scene plays, plain clicks belong to the game, so only
+Shift+click selects.
+
+`GameEditor` owns the `SceneGizmo`, which draws the ImGuizmo manipulator for a single selected
+object over the viewport canvas while the scene is stopped. It reports `blocksPicking()` so a drag
+on the gizmo is not treated as a pick.
 `SceneGizmo::ApplyTransform()` converts the manipulated world matrix back into the object's
 local transform. The gizmo is checked by `tests/Editor/SceneGizmoTests.cpp`.
 
@@ -88,8 +92,9 @@ See xref:memory.adoc[Memory and Ownership].
 == Known gaps
 
 * There is no command/undo layer: property edits, transforms, and create/delete apply directly.
-* There is no Play/Stop control. Render-mode switching (F1) shares the authored scene, so
-  gameplay edits are editor edits; see xref:lifecycle.adoc[Application Lifecycle].
+* Playing has no scene of its own: Stop reloads the scene from its file, which also drops edits
+  made while it played. The F1 game view runs the authored scene without Play, so gameplay changes
+  there are editor edits; see xref:gameplay:scenes.adoc#play-stop[Playing a scene in the editor].
 * Save notifications are raised without verifying that every write succeeded; see
   xref:file-io.adoc[File I/O].
 

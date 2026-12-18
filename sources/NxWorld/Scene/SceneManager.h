@@ -36,6 +36,7 @@ namespace NX
         ~SceneManager() override;
 
         Scene& createNewScene();
+        // Refused while the scene is playing, like any other write of its file.
         bool renameScene(Scene* scene, const Core::StringAtom& newName);
 
         // Immediate changes. They are refused while the current scene is ticking, because they
@@ -81,6 +82,8 @@ namespace NX
         {
             return _skippedSceneFiles;
         }
+        // Refused while the scene is playing: the file holds the authored scene, which stopping
+        // restores.
         bool writeSceneFile(const Scene& scene, CacheWriteMode mode = CacheWriteMode::Automatic);
 
         void resetScenes();
