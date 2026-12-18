@@ -128,6 +128,11 @@ namespace NX
         return ICON_FA_SLIDERS;
     }
 
+    void ScenePropertiesWindowEWC::open()
+    {
+        openWindow();
+    }
+
     std::size_t ScenePropertiesWindowEWC::CountObjects(const Scene& scene)
     {
         std::size_t count = 0;

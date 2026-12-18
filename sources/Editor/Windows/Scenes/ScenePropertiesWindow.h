@@ -38,6 +38,8 @@ namespace NX
 
         [[nodiscard]] const char* getIcon() override;
 
+        void open();
+
         /// Every object of the scene, children included.
         [[nodiscard]] static std::size_t CountObjects(const Scene& scene);
         /// The cameras the scene can pick as its main one, in tree order.

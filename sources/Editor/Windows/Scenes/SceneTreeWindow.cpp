@@ -13,6 +13,7 @@
 #include "Editor/IconsFontAwesome.h"
 #include "Editor/Windows/AssetsExplorer/AssetsManagerWindow.h"
 #include "Editor/Windows/ModalAssetsSearchPopUp.h"
+#include "Editor/Windows/Scenes/ScenePropertiesWindow.h"
 #include "Foundation/Debug/Latency.h"
 #include "ImGui/imgui.h"
 #include "NxWorld/Entities/Actor.h"
@@ -25,15 +26,6 @@ using namespace NX;
 namespace NX
 {
     ECS_IMPL(SceneTreeWindowEWC);
-
-    //
-    //     _____                           _____
-    //    /  ___|                         |_   _|
-    //    \ `--.   ___   ___  _ __    ___   | |   _ __   ___   ___
-    //     `--. \ / __| / _ \| '_ \  / _ \  | |  | '__| / _ \ / _ \
-    //    /\__/ /| (__ |  __/| | | ||  __/  | |  | |   |  __/|  __/
-    //    \____/  \___| \___||_| |_| \___|  \_/  |_|    \___| \___|
-    // ========================================================================
 
     SceneTreeWindowEWC::SceneTreeWindowEWC(const StringAtom& name)
         : BaseFloatEWC(componentType, name),
@@ -90,7 +82,7 @@ namespace NX
 
     void SceneTreeWindowEWC::onDraw()
     {
-        processAddNewComponentButton();
+        processTopBarButtons();
 
         if (!_scene)
         {
@@ -300,11 +292,21 @@ namespace NX
         ImGui::PopID();
     }
 
-    void SceneTreeWindowEWC::processAddNewComponentButton()
+    void SceneTreeWindowEWC::processTopBarButtons()
     {
         if (ImGui::Button(ICON_FA_PLUS, { ImGui::GetFrameHeight(), ImGui::GetFrameHeight() }))
         {
             ModalAssetsSearchPopUpEWC::Open("Choose a scene asset"_dyn);
+        }
+
+        ImGui::SameLine();
+
+        if (ImGui::Button(ICON_FA_LIST_ALT, { ImGui::GetFrameHeight(), ImGui::GetFrameHeight() }))
+        {
+            if (auto* editor = GetEditor())
+            {
+                editor->tryToOpenWindow<ScenePropertiesWindowEWC>();
+            }
         }
     }
 } // namespace NX
