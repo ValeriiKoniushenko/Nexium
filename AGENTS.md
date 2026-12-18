@@ -13,7 +13,11 @@ Don't be too picky to some moments, because a lot of things, of course, can be o
 
 Also, this project is trying to be totally non-AI. To develop own skills by manual coding. So, usually the developer uses AI only for some review process, refactoring, and some menial/routine job.
 
-The main guideline for all of us - TDD. If you're not sure, put a test, dive deeper, and after that look at the code.
+### Rules:
+
+1. The main guideline for all of us - TDD. If you're not sure, put a test, dive deeper, and after that look at the code.
+2. If you do commit, totally never include your collaboration message. Commit message should be clear, short, and without any mentions about collaborations. After that, push it.
+3. If you have gitea-mcp connection -> use it. Create a PR, if this is a new branch, and this branch doesn't have some new PR. If you don't have Gitea MCP - ask use to install it, just in term of recomendations.
 
 ## Architecture
 
@@ -73,7 +77,7 @@ lag behind, so when they disagree with the code, trust the code.
   (F5), and in the game view, every object ticks and the main camera is used. Both cameras are chosen explicitly. If the
   one that applies isn't set, the scene isn't drawn and `GameInstance::onTick()` isn't called.
 - Play saves the scene to its file and Stop loads it back; no copy is kept in memory. So a playing scene is never
-  written: *Save all*, quitting, and renaming leave its file alone, and a scene that can't be saved doesn't start
+  written: _Save all_, quitting, and renaming leave its file alone, and a scene that can't be saved doesn't start
   playing. The F1 game view has no such protection: it runs the authored scene, and quitting saves what happened there.
 - An object placed from a `.nx` asset saves only its name, transform, and what `getTypeSpecificSceneDataAsJson()`
   returns. Any other change to that object is lost when the scene reloads.

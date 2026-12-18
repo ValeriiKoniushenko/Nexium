@@ -9,8 +9,25 @@
 
 #include "VerticalLayout.h"
 
+#include <algorithm>
+
 namespace NX::Gui
 {
+    namespace
+    {
+        /// Gives `child` the outer height `height`. A layout adds its paddings to the height it is
+        /// set to, so it is set to what is left inside them.
+        void setOuterHeight(Widget& child, float height)
+        {
+            if (const auto* layout = child.tryCastTo<Layout>())
+            {
+                const auto& paddings = layout->getPaddings();
+                height = std::max(0.f, height - (paddings.z + paddings.w));
+            }
+            child.setHeight(height);
+        }
+    } // namespace
+
     ECS_IMPL(VerticalLayout);
 
     VerticalLayout::VerticalLayout(const StringAtom& name)
@@ -51,9 +68,10 @@ namespace NX::Gui
             return ImGui::GetContentRegionAvail().y;
         }
 
-        const float defaultGap = style().ItemSpacing.y;
+        const float spacing = getSpacing();
 
         float height = 0;
+        bool hasVisibleChild = false;
         for (auto&& child : _children)
         {
             if (!child->isEnabled())
@@ -61,12 +79,13 @@ namespace NX::Gui
                 continue;
             }
             height += child->unsafeCastTo<Widget>()->getHeight();
-            height += _spacing.value_or(defaultGap);
+            height += spacing;
+            hasVisibleChild = true;
         }
 
-        if (height != 0)
+        if (hasVisibleChild)
         {
-            return height - _spacing.value_or(defaultGap) + (_paddings.z + _paddings.w);
+            return height - spacing + (_paddings.z + _paddings.w);
         }
 
         return 0;
@@ -167,7 +186,7 @@ namespace NX::Gui
 
         if (hasChildren())
         {
-            float spacing = getHeight();
+            float spacing = getHeight() - (_paddings.z + _paddings.w);
             for (const auto& child : _children)
             {
                 if (!child->isEnabled())
@@ -188,7 +207,7 @@ namespace NX::Gui
 
         if (hasChildren())
         {
-            float spacing = getHeight();
+            float spacing = getHeight() - (_paddings.z + _paddings.w);
             for (const auto& child : _children)
             {
                 if (!child->isEnabled())
@@ -210,15 +229,8 @@ namespace NX::Gui
         const auto originalXCursor = ImGui::GetCursorPosX();
 
         // Without a value the children keep ImGui's own item spacing.
-        std::optional<float> space;
-        if (_secondAlign == Align::SpaceBetween)
-        {
-            space = calcSpaceBetweenGap();
-        }
-        else if (_spacing.value_or(0.f) != 0.f)
-        {
-            space = _spacing;
-        }
+        const std::optional<float> space
+            = _secondAlign == Align::SpaceBetween ? calcSpaceBetweenGap() : _spacing;
 
         if (_paddings.z != 0.f)
         {
@@ -288,13 +300,18 @@ namespace NX::Gui
             const auto w = child->unsafeCastTo<Widget>()->getWidth();
             if (w != -1.f)
             {
-                if (_align == Align::Right)
+                if (_align == Align::Left)
                 {
-                    _xOffsets.at(i) = ownWidth - w;
+                    _xOffsets.at(i) = _paddings.x;
+                }
+                else if (_align == Align::Right)
+                {
+                    _xOffsets.at(i) = ownWidth - _paddings.y - w;
                 }
                 else if (_align == Align::Center)
                 {
-                    _xOffsets.at(i) = (ownWidth - w) / 2.f;
+                    // Equal paddings add exactly 0 here, so they can't move a child by a rounding.
+                    _xOffsets.at(i) = (ownWidth - w) / 2.f + (_paddings.x - _paddings.y) / 2.f;
                 }
             }
             ++i;
@@ -327,10 +344,11 @@ namespace NX::Gui
             return;
         }
 
-        const float defaultSpacing = style().ItemSpacing.y;
+        // Every visible child takes its height and a gap. There is no gap after the last one, so
+        // together they take one gap more than the content height.
+        const float spacing = getSpacing();
         float height = getHeight() - (_paddings.z + _paddings.w);
 
-        int fixedCount = 0;
         int flexCount = 0;
         for (auto&& child : _children)
         {
@@ -347,34 +365,22 @@ namespace NX::Gui
             else
             {
                 height -= w->getHeight();
-                height -= defaultSpacing;
-                ++fixedCount;
+                height -= spacing;
             }
         }
-        if (fixedCount != 0)
-        {
-            height += defaultSpacing;
-        }
+        height += spacing;
 
-        int deCounter = flexCount;
+        const float flexHeight = std::max(0.f, height / static_cast<float>(flexCount) - spacing);
         for (auto& child : _children)
         {
             if (!child->isEnabled())
             {
                 continue;
             }
-            auto w = child->unsafeCastTo<Widget>();
+            auto* w = child->unsafeCastTo<Widget>();
             if ((static_cast<int>(w->getFlex()) & static_cast<int>(Flex::FlexHeight)) != 0)
             {
-                const float gap = deCounter != 0 ? defaultSpacing : 0;
-                const float finalHeight
-                    = std::max(0.f, height / static_cast<float>(flexCount) - gap);
-                w->setHeight(finalHeight);
-                --deCounter;
-            }
-            if (deCounter == 0)
-            {
-                break;
+                setOuterHeight(*w, flexHeight);
             }
         }
     }

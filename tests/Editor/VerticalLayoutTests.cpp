@@ -7,6 +7,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/GuiComponents/VerticalLayout.h"
 #include "ImGuiFrameFixture.h"
 
@@ -15,6 +16,7 @@
 #include <cfenv>
 #include <cmath>
 #include <numeric>
+#include <optional>
 #include <vector>
 
 using namespace NX::Gui;
@@ -40,14 +42,17 @@ namespace
         void setWidth(float value) override { _size.x = value; }
         void setHeight(float value) override { _size.y = value; }
 
+        float left = -1.f;
         float top = -1.f;
         int draws = 0;
 
+        [[nodiscard]] float right() const { return left + _size.x; }
         [[nodiscard]] float bottom() const { return top + _size.y; }
 
     protected:
         void onDraw() override
         {
+            left = ImGui::GetCursorPosX();
             top = ImGui::GetCursorPosY();
             ++draws;
             ImGui::Dummy(_size);
@@ -55,6 +60,14 @@ namespace
 
     private:
         glm::vec2 _size;
+    };
+
+    /// Reports "as wide as the window", like Gui::Separator.
+    class Line : public Box
+    {
+    public:
+        using Box::Box;
+        [[nodiscard]] float getWidth() const override { return -1.f; }
     };
 
     struct Paddings
@@ -684,5 +697,624 @@ namespace
                 EXPECT_NEAR(boxes[visibleCount - 1]->bottom(), origin + 300, gTolerance);
             }
         }
+    }
+
+    // ============================================================================
+    //  Rule 1: fixed heights, flex heights and the gaps add up to the content height
+    // ============================================================================
+
+    TEST_F(VerticalLayoutTests, OnlyFlexChildrenFillTheWholeHeight)
+    {
+        for (int flexCount = 1; flexCount <= 4; ++flexCount)
+        {
+            for (const auto& p : { Paddings{}, Paddings{ .top = 11, .bottom = 40 } })
+            {
+                SCOPED_TRACE(::testing::Message() << flexCount << " flex, top padding " << p.top);
+                const float height = (40.f * static_cast<float>(flexCount))
+                                     + (gSpacing * static_cast<float>(flexCount - 1));
+                VerticalLayout column;
+                column.setHeight(height);
+                setPaddings(column, p);
+                std::vector<Box*> boxes;
+                for (int i = 0; i < flexCount; ++i)
+                {
+                    boxes.push_back(addFlex(column));
+                }
+
+                const float origin = draw(column);
+
+                for (const auto* box : boxes)
+                {
+                    EXPECT_NEAR(box->getHeight(), 40, gTolerance);
+                }
+                EXPECT_NEAR(boxes.front()->top, origin + p.top, gTolerance);
+                EXPECT_NEAR(boxes.back()->bottom(), origin + p.top + height, gTolerance);
+            }
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, OneFlexChildFillsAWindowFillingColumn)
+    {
+        VerticalLayout column;
+        column.setFlex(Flex::FlexWidthAndHeight);
+        auto* flex = addFlex(column);
+        const float available = ImGui::GetContentRegionAvail().y;
+
+        draw(column);
+
+        EXPECT_NEAR(flex->getHeight(), available, gTolerance);
+    }
+
+    TEST_F(VerticalLayoutTests, TheOnlyVisibleFlexChildFillsTheHeight)
+    {
+        VerticalLayout column;
+        column.setHeight(300);
+        column.addChildComponent<Box>(50.f)->setEnabled(false);
+        auto* flex = addFlex(column);
+        addFlex(column)->setEnabled(false);
+
+        const float origin = draw(column);
+
+        EXPECT_NEAR(flex->top, origin, gTolerance);
+        EXPECT_NEAR(flex->getHeight(), 300, gTolerance);
+    }
+
+    TEST_F(VerticalLayoutTests, FlexHeightsFollowChildrenBeingToggledBetweenFrames)
+    {
+        VerticalLayout column;
+        column.setHeight(132);
+        const std::array<Box*, 3> boxes = { addFlex(column), addFlex(column), addFlex(column) };
+        for (const int visibleCount : { 3, 2, 1, 2, 3 })
+        {
+            SCOPED_TRACE(visibleCount);
+            for (int i = 0; i < 3; ++i)
+            {
+                boxes[i]->setEnabled(i < visibleCount);
+            }
+            nextFrame();
+
+            const float origin = draw(column);
+
+            const float expected = (132 - (gSpacing * static_cast<float>(visibleCount - 1)))
+                                   / static_cast<float>(visibleCount);
+            for (int i = 0; i < visibleCount; ++i)
+            {
+                EXPECT_NEAR(boxes[i]->getHeight(), expected, gTolerance);
+            }
+            EXPECT_NEAR(boxes[visibleCount - 1]->bottom(), origin + 132, gTolerance);
+        }
+    }
+
+    // Such a column measures its children and gives them the measured height back. It used to
+    // lose a gap on every frame until nothing was left.
+    TEST_F(VerticalLayoutTests, AutoHeightColumnOfFlexChildrenDoesNotShrink)
+    {
+        for (const auto& heights : { std::vector<float>{ 60 }, std::vector<float>{ 30, 90 },
+                                     std::vector<float>{ 20, 60, 100 } })
+        {
+            SCOPED_TRACE(heights.size());
+            VerticalLayout outer;
+            auto* inner = outer.addChildComponent<VerticalLayout>();
+            setPaddings(*inner, { .top = 5, .bottom = 9 });
+            std::vector<Box*> boxes;
+            for (const float height : heights)
+            {
+                boxes.push_back(inner->addChildComponent<Box>(height, Flex::FlexHeight));
+            }
+            const float expected = (60.f * static_cast<float>(heights.size()))
+                                   + (gSpacing * static_cast<float>(heights.size() - 1)) + 14;
+
+            for (int frame = 0; frame < 20; ++frame)
+            {
+                nextFrame();
+                draw(outer);
+                ASSERT_NEAR(inner->getHeight(), expected, gTolerance) << "frame " << frame;
+                for (const auto* box : boxes)
+                {
+                    ASSERT_NEAR(box->getHeight(), 60, gTolerance) << "frame " << frame;
+                }
+            }
+        }
+    }
+
+    // ============================================================================
+    //  Rule 2: one spacing for measuring, flex heights and drawing
+    // ============================================================================
+
+    TEST_F(VerticalLayoutTests, FlexHeightUsesTheCustomSpacing)
+    {
+        for (const float spacing : { 0.f, 1.f, 15.f, 40.f })
+        {
+            for (int fixedCount = 0; fixedCount <= 2; ++fixedCount)
+            {
+                for (int flexCount = 1; flexCount <= 3; ++flexCount)
+                {
+                    SCOPED_TRACE(::testing::Message() << "spacing " << spacing << ", " << fixedCount
+                                                      << " fixed, " << flexCount << " flex");
+                    const float height
+                        = (20.f * static_cast<float>(fixedCount))
+                          + (40.f * static_cast<float>(flexCount))
+                          + (spacing * static_cast<float>(fixedCount + flexCount - 1));
+                    VerticalLayout column;
+                    column.setHeight(height);
+                    column.setSpacing(spacing);
+                    std::vector<Box*> boxes;
+                    for (int i = 0; i < fixedCount; ++i)
+                    {
+                        boxes.push_back(column.addChildComponent<Box>(20.f));
+                    }
+                    for (int i = 0; i < flexCount; ++i)
+                    {
+                        boxes.push_back(addFlex(column));
+                    }
+
+                    const float origin = draw(column);
+
+                    for (int i = 0; i < flexCount; ++i)
+                    {
+                        EXPECT_NEAR(boxes[fixedCount + i]->getHeight(), 40, gTolerance);
+                    }
+                    for (std::size_t i = 1; i < boxes.size(); ++i)
+                    {
+                        EXPECT_NEAR(boxes[i]->top, boxes[i - 1]->bottom() + spacing, gTolerance);
+                    }
+                    EXPECT_NEAR(boxes.back()->bottom(), origin + height, gTolerance);
+                }
+            }
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, ZeroSpacingMakesChildrenTouch)
+    {
+        VerticalLayout column;
+        column.setSpacing(0);
+        auto* first = column.addChildComponent<Box>(20.f);
+        auto* second = column.addChildComponent<Box>(30.f);
+        auto* third = column.addChildComponent<Box>(40.f);
+
+        const float origin = draw(column);
+
+        EXPECT_FLOAT_EQ(column.getSpacing(), 0);
+        EXPECT_FLOAT_EQ(column.getHeight(), 90);
+        EXPECT_NEAR(first->top, origin, gTolerance);
+        EXPECT_NEAR(second->top, origin + 20, gTolerance);
+        EXPECT_NEAR(third->top, origin + 50, gTolerance);
+        EXPECT_NEAR(ImGui::GetCursorPosY(), origin + 90 + gSpacing, gTolerance);
+    }
+
+    TEST_F(VerticalLayoutTests, ResetSpacingGoesBackToTheStyle)
+    {
+        VerticalLayout column;
+        column.setSpacing(0);
+        column.resetSpacing();
+        auto* first = column.addChildComponent<Box>(20.f);
+        auto* last = column.addChildComponent<Box>(20.f);
+
+        draw(column);
+
+        EXPECT_FLOAT_EQ(column.getSpacing(), gSpacing);
+        EXPECT_NEAR(last->top, first->bottom() + gSpacing, gTolerance);
+        EXPECT_FLOAT_EQ(column.getHeight(), 46);
+    }
+
+    TEST_F(VerticalLayoutTests, AutoHeightFlexColumnWithCustomSpacingKeepsItsHeight)
+    {
+        for (const float spacing : { 0.f, 20.f })
+        {
+            for (const bool hasFixed : { false, true })
+            {
+                SCOPED_TRACE(::testing::Message()
+                             << "spacing " << spacing << " fixed " << hasFixed);
+                VerticalLayout outer;
+                auto* inner = outer.addChildComponent<VerticalLayout>();
+                inner->setSpacing(spacing);
+                if (hasFixed)
+                {
+                    inner->addChildComponent<Box>(25.f);
+                }
+                auto* flex = inner->addChildComponent<Box>(60.f, Flex::FlexHeight);
+                inner->addChildComponent<Box>(60.f, Flex::FlexHeight);
+                const float expected = 120 + spacing + (hasFixed ? 25 + spacing : 0);
+
+                for (int frame = 0; frame < 20; ++frame)
+                {
+                    nextFrame();
+                    draw(outer);
+                    ASSERT_NEAR(flex->getHeight(), 60, gTolerance) << "frame " << frame;
+                    ASSERT_NEAR(inner->getHeight(), expected, gTolerance) << "frame " << frame;
+                }
+            }
+        }
+    }
+
+    // ============================================================================
+    //  Rule 3: horizontal alignment inside the left and right padding
+    // ============================================================================
+
+    TEST_F(VerticalLayoutTests, HorizontalAlignmentWithoutPadding)
+    {
+        for (const auto& [align, offset] :
+             { std::pair{ Align::Left, 0.f }, std::pair{ Align::Center, 145.5f },
+               std::pair{ Align::Right, 291.f } })
+        {
+            VerticalLayout column;
+            column.setWidth(301);
+            column.setHorizontalAlign(align);
+            auto* box = column.addChildComponent<Box>();
+            const float originX = ImGui::GetCursorPosX();
+
+            draw(column);
+
+            EXPECT_FLOAT_EQ(box->left, originX + offset);
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, HorizontalAlignmentStaysInsideThePadding)
+    {
+        for (const auto& p :
+             { Paddings{ .left = 20 }, Paddings{ .right = 50 }, Paddings{ .left = 20, .right = 50 },
+               Paddings{ .left = 50, .right = 20 }, Paddings{ .left = 30, .right = 30 } })
+        {
+            const float free = 300 - 10 - p.left - p.right;
+            for (const auto& [align, offset] : { std::pair{ Align::Left, p.left },
+                                                 std::pair{ Align::Center, p.left + (free / 2) },
+                                                 std::pair{ Align::Right, p.left + free } })
+            {
+                SCOPED_TRACE(::testing::Message() << "l" << p.left << " r" << p.right << " align "
+                                                  << static_cast<int>(align));
+                VerticalLayout column;
+                column.setWidth(300);
+                column.setHorizontalAlign(align);
+                setPaddings(column, p);
+                auto* box = column.addChildComponent<Box>();
+                const float originX = ImGui::GetCursorPosX();
+
+                draw(column);
+
+                EXPECT_NEAR(box->left, originX + offset, gTolerance);
+            }
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, WidthFlexChildFillsTheAreaBetweenThePaddings)
+    {
+        for (auto align : { Align::Left, Align::Center, Align::Right })
+        {
+            for (const auto& p :
+                 { Paddings{}, Paddings{ .left = 15 }, Paddings{ .right = 15 },
+                   Paddings{ .left = 20, .right = 50 }, Paddings{ .left = 8, .right = 8 } })
+            {
+                SCOPED_TRACE(::testing::Message() << "l" << p.left << " r" << p.right << " align "
+                                                  << static_cast<int>(align));
+                VerticalLayout column;
+                column.setWidth(300);
+                column.setHorizontalAlign(align);
+                setPaddings(column, p);
+                auto* box = column.addChildComponent<Box>(20.f, Flex::FlexWidth);
+                const float originX = ImGui::GetCursorPosX();
+
+                draw(column);
+
+                EXPECT_NEAR(box->left, originX + p.left, gTolerance);
+                EXPECT_NEAR(box->right(), originX + 300 - p.right, gTolerance);
+            }
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, WindowWideColumnAlignsToTheWindowsEdge)
+    {
+        VerticalLayout column;
+        column.setHorizontalAlign(Align::Right);
+        setPaddings(column, { .left = 5, .right = 25 });
+        auto* box = column.addChildComponent<Box>();
+        const float originX = ImGui::GetCursorPosX();
+        const float available = ImGui::GetContentRegionAvail().x;
+
+        draw(column);
+
+        EXPECT_NEAR(box->right(), originX + available - 25, gTolerance);
+    }
+
+    TEST_F(VerticalLayoutTests, DisabledChildrenDoNotShiftTheAlignmentOfOthers)
+    {
+        VerticalLayout column;
+        column.setWidth(300);
+        column.setHorizontalAlign(Align::Right);
+        auto* hidden = column.addChildComponent<Box>();
+        hidden->setWidth(200);
+        hidden->setEnabled(false);
+        auto* narrow = column.addChildComponent<Box>();
+        auto* wide = column.addChildComponent<Box>();
+        wide->setWidth(100);
+        const float originX = ImGui::GetCursorPosX();
+
+        draw(column);
+
+        EXPECT_FLOAT_EQ(narrow->left, originX + 290);
+        EXPECT_FLOAT_EQ(wide->left, originX + 200);
+    }
+
+    // The settings pages: equal side paddings, rows as wide as the column and separators, which
+    // start at the column's edge whatever the paddings and the alignment are.
+    TEST_F(VerticalLayoutTests, SettingsPageShapeStaysAsItIs)
+    {
+        VerticalLayout column;
+        setPaddings(column, { .left = 8, .right = 8 });
+        auto* title = column.addChildComponent<Box>(13.f, Flex::FlexWidth);
+        auto* line = column.addChildComponent<Line>(1.f);
+        auto* row = column.addChildComponent<Box>(19.f, Flex::FlexWidth);
+        const float originX = ImGui::GetCursorPosX();
+        const float available = ImGui::GetContentRegionAvail().x;
+
+        const float origin = draw(column);
+
+        EXPECT_FLOAT_EQ(title->left, originX + 8);
+        EXPECT_FLOAT_EQ(title->getWidth(), available - 16);
+        EXPECT_FLOAT_EQ(line->left, originX);
+        EXPECT_FLOAT_EQ(row->left, originX + 8);
+        EXPECT_FLOAT_EQ(title->top, origin);
+        EXPECT_FLOAT_EQ(line->top, origin + 19);
+        EXPECT_FLOAT_EQ(row->top, origin + 26);
+    }
+
+    TEST_F(VerticalLayoutTests, WindowWideChildrenIgnoreAlignmentAndPadding)
+    {
+        for (auto align : { Align::Left, Align::Center, Align::Right })
+        {
+            VerticalLayout column;
+            column.setWidth(300);
+            column.setHorizontalAlign(align);
+            setPaddings(column, { .left = 20, .right = 50 });
+            auto* line = column.addChildComponent<Line>(1.f);
+            const float originX = ImGui::GetCursorPosX();
+
+            draw(column);
+
+            EXPECT_FLOAT_EQ(line->left, originX);
+        }
+    }
+
+    // ============================================================================
+    //  Rule 4: vertical alignment inside the top and bottom padding
+    // ============================================================================
+
+    TEST_F(VerticalLayoutTests, BottomAndCenterAlignmentStayInsideThePadding)
+    {
+        for (const auto& p : { Paddings{ .top = 10 }, Paddings{ .bottom = 30 },
+                               Paddings{ .top = 10, .bottom = 30 } })
+        {
+            SCOPED_TRACE(::testing::Message() << "t" << p.top << " b" << p.bottom);
+            for (auto align : { Align::Bottom, Align::Center })
+            {
+                VerticalLayout column;
+                column.setHeight(200);
+                column.setVerticalAlign(align);
+                setPaddings(column, p);
+                auto* first = column.addChildComponent<Box>(20.f);
+                auto* last = column.addChildComponent<Box>(30.f);
+
+                const float origin = draw(column);
+
+                const float above = first->top - (origin + p.top);
+                const float below = (origin + column.getHeight() - p.bottom) - last->bottom();
+                EXPECT_NEAR(below, align == Align::Bottom ? 0 : above, gTolerance);
+                EXPECT_NEAR(above + below, 200 - 50 - gSpacing, gTolerance);
+            }
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, VerticalAlignmentDoesNotMatterWithoutFreeHeight)
+    {
+        for (auto align : { Align::Top, Align::Bottom, Align::Center, Align::SpaceBetween })
+        {
+            SCOPED_TRACE(static_cast<int>(align));
+            VerticalLayout column;
+            column.setVerticalAlign(align);
+            setPaddings(column, { .top = 10, .bottom = 30 });
+            auto* first = column.addChildComponent<Box>(20.f);
+            auto* last = column.addChildComponent<Box>(30.f);
+
+            const float origin = draw(column);
+
+            EXPECT_NEAR(first->top, origin + 10, gTolerance);
+            EXPECT_NEAR(last->top, origin + 30 + gSpacing, gTolerance);
+        }
+    }
+
+    // ============================================================================
+    //  Rule 5: a flex child gets exactly its share, paddings included
+    // ============================================================================
+
+    TEST_F(VerticalLayoutTests, PaddedNestedColumnTakesExactlyItsShare)
+    {
+        VerticalLayout outer;
+        outer.setHeight(300);
+        auto* first = outer.addChildComponent<Box>(20.f);
+        auto* inner = outer.addChildComponent<VerticalLayout>();
+        inner->setFlex(Flex::FlexWidthAndHeight);
+        setPaddings(*inner, { .top = 10, .bottom = 30 });
+        auto* content = addFlex(*inner);
+        auto* last = outer.addChildComponent<Box>(20.f);
+
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            nextFrame();
+            const float origin = draw(outer);
+
+            ASSERT_NEAR(inner->getHeight(), 300 - 40 - (2 * gSpacing), gTolerance);
+            ASSERT_NEAR(content->top, first->bottom() + gSpacing + 10, gTolerance);
+            ASSERT_NEAR(content->getHeight(), inner->getHeight() - 40, gTolerance);
+            ASSERT_NEAR(last->bottom(), origin + 300, gTolerance);
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, PaddedNestedRowTakesExactlyItsShare)
+    {
+        VerticalLayout outer;
+        outer.setHeight(300);
+        outer.addChildComponent<Box>(20.f);
+        auto* inner = outer.addChildComponent<HorizontalLayout>();
+        inner->setFlex(Flex::FlexWidthAndHeight);
+        inner->setPaddings(0, 0, 10, 30);
+        inner->addChildComponent<Box>(20.f);
+        auto* last = outer.addChildComponent<Box>(20.f);
+
+        const float origin = draw(outer);
+
+        EXPECT_NEAR(inner->getHeight(), 300 - 40 - (2 * gSpacing), gTolerance);
+        EXPECT_NEAR(last->bottom(), origin + 300, gTolerance);
+    }
+
+    TEST_F(VerticalLayoutTests, PaddedNestedColumnDoesNotGrowInAnAutoHeightOne)
+    {
+        VerticalLayout outer;
+        auto* middle = outer.addChildComponent<VerticalLayout>();
+        middle->addChildComponent<Box>(20.f);
+        auto* inner = middle->addChildComponent<VerticalLayout>();
+        inner->setFlex(Flex::FlexWidthAndHeight);
+        setPaddings(*inner, { .top = 10, .bottom = 30 });
+        auto* content = inner->addChildComponent<Box>(50.f);
+
+        for (int frame = 0; frame < 20; ++frame)
+        {
+            nextFrame();
+            draw(outer);
+            ASSERT_NEAR(inner->getHeight(), 90, gTolerance) << "frame " << frame;
+            ASSERT_NEAR(middle->getHeight(), 110 + gSpacing, gTolerance) << "frame " << frame;
+            ASSERT_NEAR(content->getHeight(), 50, gTolerance) << "frame " << frame;
+        }
+    }
+
+    TEST_F(VerticalLayoutTests, AShareSmallerThanThePaddingLeavesNoContentHeight)
+    {
+        VerticalLayout outer;
+        outer.setHeight(40);
+        outer.addChildComponent<Box>(20.f);
+        auto* inner = outer.addChildComponent<VerticalLayout>();
+        inner->setFlex(Flex::FlexWidthAndHeight);
+        setPaddings(*inner, { .top = 10, .bottom = 30 });
+        auto* content = addFlex(*inner);
+
+        draw(outer);
+
+        EXPECT_NEAR(inner->getHeight(), 40, gTolerance);
+        EXPECT_NEAR(content->getHeight(), 0, gTolerance);
+    }
+
+    // ============================================================================
+    //  Rule 6: the paddings belong to every column with a visible child
+    // ============================================================================
+
+    TEST_F(VerticalLayoutTests, HeightWithNothingToShow)
+    {
+        VerticalLayout column;
+        setPaddings(column, { .top = 10, .bottom = 25 });
+        column.initialize();
+        EXPECT_FLOAT_EQ(column.getHeight(), 0);
+
+        auto* box = column.addChildComponent<Box>(20.f);
+        box->setEnabled(false);
+        EXPECT_FLOAT_EQ(column.getHeight(), 0);
+
+        box->setEnabled(true);
+        EXPECT_FLOAT_EQ(column.getHeight(), 55);
+    }
+
+    TEST_F(VerticalLayoutTests, ZeroHeightChildrenDoNotDropThePadding)
+    {
+        for (const float spacing : { 0.f, 4.f })
+        {
+            VerticalLayout column;
+            column.setSpacing(spacing);
+            setPaddings(column, { .top = 10, .bottom = 25 });
+            column.addChildComponent<Box>(0.f);
+            column.addChildComponent<Box>(0.f);
+
+            EXPECT_FLOAT_EQ(column.getHeight(), 35 + spacing);
+        }
+    }
+
+    // ============================================================================
+    //  All rules together
+    // ============================================================================
+
+    // Every vertical alignment, spacing, padding and mix of children: the stack stays inside the
+    // paddings, its gaps are equal, and the free height is where the alignment puts it.
+    TEST_F(VerticalLayoutTests, EveryCombinationPlacesTheStackInsideTheContentArea)
+    {
+        constexpr float slack = 100.f; // free height when nothing takes it
+        int checked = 0;
+        for (auto align : { Align::Top, Align::Bottom, Align::Center, Align::SpaceBetween })
+        {
+            for (const std::optional<float> spacing :
+                 { std::optional<float>{}, std::optional{ 0.f }, std::optional{ 4.f },
+                   std::optional{ 16.f } })
+            {
+                for (const auto& p : { Paddings{}, Paddings{ .top = 10, .bottom = 30 },
+                                       Paddings{ .left = 7, .right = 1, .top = 25 } })
+                {
+                    for (int fixedCount = 0; fixedCount <= 2; ++fixedCount)
+                    {
+                        for (int flexCount = 0; flexCount <= 2; ++flexCount)
+                        {
+                            const int count = fixedCount + flexCount;
+                            if (count == 0)
+                            {
+                                continue;
+                            }
+                            SCOPED_TRACE(::testing::Message()
+                                         << "align " << static_cast<int>(align) << " spacing "
+                                         << spacing.value_or(-1) << " t" << p.top << " b"
+                                         << p.bottom << " fixed " << fixedCount << " flex "
+                                         << flexCount);
+                            const float gap = spacing.value_or(gSpacing);
+                            const float free = flexCount == 0 ? slack : 0;
+                            const float content = (20.f * static_cast<float>(fixedCount))
+                                                  + (40.f * static_cast<float>(flexCount))
+                                                  + (gap * static_cast<float>(count - 1));
+
+                            ImGui::SetCursorPosY(20);
+                            VerticalLayout column;
+                            column.setHeight(content + free);
+                            column.setVerticalAlign(align);
+                            setPaddings(column, p);
+                            if (spacing)
+                            {
+                                column.setSpacing(*spacing);
+                            }
+                            std::vector<Box*> boxes;
+                            for (int i = 0; i < fixedCount; ++i)
+                            {
+                                boxes.push_back(column.addChildComponent<Box>(20.f));
+                            }
+                            for (int i = 0; i < flexCount; ++i)
+                            {
+                                boxes.push_back(addFlex(column));
+                            }
+
+                            const float origin = draw(column);
+
+                            const bool spread = align == Align::SpaceBetween && count > 1;
+                            const float above = align == Align::Bottom   ? free
+                                                : align == Align::Center ? free / 2
+                                                                         : 0;
+                            const float shownGap
+                                = spread ? gap + (free / static_cast<float>(count - 1)) : gap;
+                            float expectedTop = origin + p.top + above;
+                            for (const auto* box : boxes)
+                            {
+                                ASSERT_NEAR(box->top, expectedTop, gTolerance);
+                                expectedTop = box->bottom() + shownGap;
+                            }
+                            ASSERT_NEAR(ImGui::GetCursorPosY(),
+                                        origin + p.top + content + free + p.bottom + gSpacing,
+                                        gTolerance);
+                            ++checked;
+                        }
+                    }
+                }
+            }
+        }
+        EXPECT_EQ(checked, 4 * 4 * 3 * 8);
     }
 } // namespace
