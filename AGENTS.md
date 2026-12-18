@@ -2,8 +2,9 @@
 
 ## Project
 
-Nexium — a personal C++ game engine. Currently focused on 2D/3D scene rendering, an ECS architecture, and an ImGui-based
-editor.
+Nexium - a personal C++ game engine. Currently focused on 2D scene rendering, an ECS architecture, and an ImGui-based
+editor. Before, it had implementation and ready to use components for 3D world and env. But now, the focus on the 2D
+to simplify development based on the size of a team.
 
 ## Architecture
 
@@ -24,9 +25,9 @@ editor.
 
 ## Project Workflows
 
-The skills linked under `.agents/skills/` are repository-independent. Every linked skill
-must use the project-specific configuration below instead of guessing targets, paths,
-options, or pass criteria. The sections intentionally match the skill names.
+The skills in `.agents/skills/<name>/SKILL.md` are shared and repository-independent: they
+hold the general procedure and rules. The sections below match the skill names and hold only
+the Nexium-specific values. Read both, and where they differ, this file wins.
 
 ### Shared configuration
 
@@ -35,8 +36,8 @@ options, or pass criteria. The sections intentionally match the skill names.
   `build/{clang,gcc}/{debug,release}`. Substitute the selected configured directory in
   every command and artifact path consistently.
 - CMake writes executables to `<build_dir>/bin/` and libraries to `<build_dir>/lib/`.
-- Tests and benchmarks are enabled by default. Use `-DNEXIUM_DISABLE_TESTS=ON` or
-  `-DNEXIUM_DISABLE_BENCHMARKS=ON` only when the requested workflow does not need them.
+- Tests and benchmarks are disabled by default. Configure with `-DNEXIUM_DISABLE_TESTS=OFF`
+  or `-DNEXIUM_DISABLE_BENCHMARKS=OFF` when the requested workflow needs them.
 - If required submodules are missing, synchronize their recorded configuration and check
   out the revisions pinned by this repository:
 
@@ -50,61 +51,41 @@ options, or pass criteria. The sections intentionally match the skill names.
 
 ### `build`
 
-Configure the standard Debug/Ninja build when `build/` is absent or unconfigured, then
-build it incrementally:
+Configure when `build/` is absent or unconfigured, then build incrementally:
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DNEXIUM_DISABLE_TESTS=OFF
 cmake --build build --parallel
 ```
 
-CMake exports `build/compile_commands.json`. The normal all-target build also runs the
-`CodeGenerator` target and builds `Nexium_Tests`, `Nexium_ECS_Benchmarks`, and
-`TemplateGame` unless their enclosing feature is disabled. Current Linux CI (`cpp-ci`
-image, Debian 13) uses Clang 22 and GCC 14; no Windows job is configured.
+The all-target build runs `CodeGenerator` and builds `TemplateGame`, plus `Nexium_Tests` and
+`Nexium_ECS_Benchmarks` when enabled. Current Linux CI (`cpp-ci` image, Debian 13) uses
+Clang 22 and GCC 14; no Windows job is configured.
 
 ### `clean-build`
 
-Use a clean build only for stale/inconsistent output, structural CMake changes, or a
-toolchain switch. Remove only the selected build directory, never source, generated JRM
-headers, dependencies, tests, benchmarks, documentation, or configuration:
-
-```sh
-rm -rf build
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build --parallel
-```
-
-Initialize missing submodules with the shared pinned-revision commands before configuring.
+After removing the build directory, use the `build` commands above, including
+`-DNEXIUM_DISABLE_TESTS=OFF`. Do not remove generated JRM headers.
 
 ### `test`
 
-The unit-test target is `Nexium_Tests`, and its executable is
-`build/bin/Nexium_Tests`:
+Tests use GoogleTest and are not registered with CTest, so run the executable directly:
 
 ```sh
 cmake --build build --parallel --target Nexium_Tests
 build/bin/Nexium_Tests
 ```
 
-The project does not currently register tests with CTest, so run the executable directly.
-GoogleTest filters such as `--gtest_filter='<suite-or-test-pattern>'` are acceptable for
-focused iteration, but run the complete executable before reporting a behavior change as
-verified.
-
 ### `verification-run`
 
-First complete the `build` workflow. Verification then requires both commands below to
-exit successfully:
+Both commands must exit successfully:
 
 ```sh
 build/bin/Nexium_Tests
 build/bin/TemplateGame --timeout 5
 ```
 
-`TemplateGame` needs a working graphical/OpenGL environment. If one is unavailable, report
-the smoke check as unavailable rather than silently skipping it. A code change is verified
-only after both the unit-test suite and smoke check pass.
+`TemplateGame` needs a working graphical/OpenGL environment.
 
 ### `codegen`
 
@@ -123,12 +104,11 @@ cmake --build build --parallel --target CodeGenerator
 cmake --build build --parallel
 ```
 
-Report generated-file changes separately from hand-written source changes.
-
 ### `lint-and-format`
 
-CI uses clang-format 22 and clang-tidy 22. Use the project helpers so file
-selection and diagnostic handling match CI, and pass `--no-gitea` for local checks:
+CI uses clang-format 22 and clang-tidy 22. Use these project helpers instead of the raw
+`clang-format` and `run-clang-tidy` commands in the skill, so file selection and diagnostic
+handling match CI. Pass `--no-gitea` for local checks:
 
 ```sh
 python3 .gitea/check_clang_format.py --base develop --no-gitea \
@@ -147,8 +127,7 @@ python3 .gitea/check_clang_format.py --base develop --fix --no-gitea \
 The branch-based helpers compare committed changes with `develop`. For uncommitted task
 changes or when that ref is unavailable, pass the exact changed C++ paths with `--files`
 instead. Point `--build-dir` at the directory whose `compile_commands.json` matches the
-active toolchain. The helper excludes `dependencies/`, `docs/`, `cmake/`, and `data/` from
-branch-based C++ analysis; do not widen that scope unless requested.
+active toolchain. Do not widen the excluded scope unless requested.
 
 ### `ci-generate`
 
@@ -164,8 +143,8 @@ branch-based C++ analysis; do not widen that scope unless requested.
 
 ### `valgrind`
 
-Valgrind checks are Linux-only and require a Debug build, the `valgrind` executable, and
-the repository-root `valgrind.supp`. Build and run the CI-aligned unit-test wrapper:
+Linux-only; requires a Debug build and the repository-root `valgrind.supp`. Run the unit
+tests through the CI-aligned wrapper (GoogleTest arguments go after `--`):
 
 ```sh
 cmake --build build --parallel --target Nexium_Tests
@@ -173,10 +152,7 @@ python3 .gitea/check_valgrind.py --executable build/bin/Nexium_Tests \
   --suppressions valgrind.supp --no-gitea --verbose
 ```
 
-Pass focused GoogleTest arguments after `--` only while investigating; run the full suite
-for final verification. The wrapper treats invalid accesses, uninitialized reads, definite
-leaks, test failures, and Valgrind startup failures as failures. CI also checks the game in
-a headless Xvfb environment with:
+CI also checks the game in a headless Xvfb environment:
 
 ```sh
 python3 .gitea/run_game_valgrind.py \
@@ -186,42 +162,15 @@ python3 .gitea/run_game_valgrind.py \
   --environment NEXIUM_HEADLESS_GL=1 --no-gitea
 ```
 
-### `benchmark`
+### `benchmark` and `ecs-benchmarks`
 
-The repository currently has one Google Benchmark executable: the ECS suite described in
-the next section. Performance conclusions require a Release build with benchmark targets
-enabled:
+The only Google Benchmark executable is the ECS suite: source
+`benchmarks/ECS/ECSBenchmarks.cpp`, target `Nexium_ECS_Benchmarks`. Build it in Release:
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNEXIUM_DISABLE_BENCHMARKS=OFF
 cmake --build build --parallel --target Nexium_ECS_Benchmarks
-```
-
-Use the same machine, compiler, build configuration, benchmark filters, and power mode for
-before/after comparisons. Store JSON output under the selected build directory, and report
-the complete command, configuration, repetitions, benchmark names/arguments, and aggregate
-`real_time` values. Do not use Debug results for performance conclusions.
-
-### `ecs-benchmarks`
-
-The ECS benchmark source is `benchmarks/ECS/ECSBenchmarks.cpp`, its CMake target is
-`Nexium_ECS_Benchmarks`, and its standard executable is
-`build/bin/Nexium_ECS_Benchmarks`. Discover registered cases before selecting a filter:
-
-```sh
 build/bin/Nexium_ECS_Benchmarks --benchmark_list_tests
-build/bin/Nexium_ECS_Benchmarks --benchmark_filter='<regular-expression>'
-```
-
-For a comparison-quality run:
-
-```sh
-build/bin/Nexium_ECS_Benchmarks \
-  --benchmark_filter='<regular-expression>' \
-  --benchmark_repetitions=10 \
-  --benchmark_report_aggregates_only=true \
-  --benchmark_format=json \
-  --benchmark_out=build/ecs-benchmark-results.json
 ```
 
 Run the complete executable before concluding that an ECS performance change is safe.
@@ -245,27 +194,14 @@ cmake --build build/coverage --parallel --target Nexium_Coverage
 `Nexium_Coverage` clears stale runtime counters, runs the complete `Nexium_Tests` suite,
 and writes a self-contained HTML report, JSON summary, and text summary under
 `build/coverage/coverage-report/`. Coverage includes project files under `sources/` and
-excludes JRM-generated files. Do not run coverage concurrently in the same build directory.
+excludes JRM-generated files.
 
 ### `docs-generation`
 
-Antora documentation sources live under `docs/nexium/modules/`; navigation is
-`docs/nexium/modules/ROOT/nav.adoc`, the component descriptor is
-`docs/nexium/antora.yml`, and the playbook is `docs/antora-playbook.yml`. `docs/html/` is
-generated output: never use it as a source, read it for documentation facts, or edit it by
-hand.
-
-When adding, removing, or renaming a page, update the navigation. Real source/test examples
-must be tagged in their owning file and included with an AsciiDoc `include::` directive;
-do not paste a duplicate code sample into a documentation page. After every documentation
-change, run the required site build from `docs/`:
-
-```sh
-npx antora --fetch antora-playbook.yml
-```
-
-The build requires Node.js/npm access and may download the Antora CLI or UI bundle. Report
-missing tools, network failures, unresolved includes, or site-build failures explicitly.
+- Page sources: `docs/nexium/modules/`; navigation: `docs/nexium/modules/ROOT/nav.adoc`.
+- Component descriptor: `docs/nexium/antora.yml`; playbook: `docs/antora-playbook.yml`.
+- Generated output, never a source: `docs/html/`.
+- The site build needs Node.js/npm and may download the Antora CLI or UI bundle.
 
 ## Conventions
 
@@ -282,8 +218,7 @@ missing tools, network failures, unresolved includes, or site-build failures exp
 - **Reflection (JustReflectMe / JRM)**: mark types with `CLASS()` / `ENUM_CLASS()`
   macros before the relevant keyword. Full details live in
   `sources/JustReflectMe/Adapter.h` — read that before generating or modifying reflected types.
-    - Generated files update automatically as part of the normal build.
-    - To force a full regen, delete `.jrm/cache.data`.
+  Regeneration is covered by `codegen` above.
 - **Strings**: use `Core::StringAtom` + the `_atom` literal for interned/ static strings — don't use raw `std::string`/
   `const char*` for these.
 - **Smart pointers**: use `Core::IntrusivePtr` / `Core::WeakPtr`, not
@@ -300,7 +235,4 @@ missing tools, network failures, unresolved includes, or site-build failures exp
 
 ## Verification
 
-- After implementing a change, verify it before considering it done:
-    1. **Build** — use the `build` skill to compile and confirm there are no build errors/warnings introduced.
-    2. **Run** — use the `verification-run` skill to run the result and confirm it behaves as expected.
-- Don't treat a change as complete on "looks correct" alone — actually build and run it via these skills first.
+Before calling a change done, run the `build` skill, then the `verification-run` skill. "Looks correct" is not enough.
