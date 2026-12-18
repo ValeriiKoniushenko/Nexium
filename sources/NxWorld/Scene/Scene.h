@@ -70,23 +70,22 @@ namespace NX
         // Camera
 
         /// The camera this scene renders with. The scene owns this choice: it stays the same
-        /// while the scene is not current and does not depend on any world. Null when the scene
-        /// has no camera.
+        /// while the scene is not current and does not depend on any world. Null when none was
+        /// chosen; the scene never picks one on its own.
         [[nodiscard]] BaseCamera* getMainCamera() const noexcept;
-        /// The camera must belong to one of the scene's objects; null clears the choice until
-        /// the scene picks a camera again (an object with a camera is added or the scene reloads).
+        /// The camera must belong to one of the scene's objects; null clears the choice. The
+        /// choice is also cleared when its object is removed from the scene.
         void setMainCamera(BaseCamera* camera);
 
         [[nodiscard]] bool isMainCamera(const BaseCamera* camera) const noexcept;
 
         // Spectator
 
-        /// The spectator that drives this scene's view and input; null when the scene has none.
-        /// Like the camera it is chosen by the scene, not by any world: the first spectator root
-        /// that is added, replaced when it is deleted or the scene reloads.
+        /// The spectator that drives this scene's view and input; null when none was chosen.
+        /// Like the camera it is chosen explicitly, never by any world and never automatically.
         [[nodiscard]] BaseSpectator* getSpectator() const noexcept;
-        /// The spectator must belong to one of the scene's objects; null clears the choice until
-        /// the scene picks a spectator again.
+        /// The spectator must belong to one of the scene's objects; null clears the choice. The
+        /// choice is also cleared when its object is removed from the scene.
         void setSpectator(BaseSpectator* spectator);
 
         void tick(float timeDelta);

@@ -96,7 +96,8 @@ namespace NX
     Core::StringAtom SceneObject::getReferencedAsset() const
     {
 #if defined(NEXIUM_DEBUG)
-        Assert(_referencedAsset.isStatic());
+        // Empty means the object does not come from an asset.
+        Assert(_referencedAsset.isEmpty() || _referencedAsset.isStatic());
 #endif
         return _referencedAsset;
     }
@@ -106,7 +107,8 @@ namespace NX
         _referencedAsset = logicPath;
 
 #if defined(NEXIUM_DEBUG)
-        Assert(_referencedAsset.isStatic());
+        // Empty means the object does not come from an asset.
+        Assert(_referencedAsset.isEmpty() || _referencedAsset.isStatic());
 #endif
     }
 

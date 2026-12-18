@@ -39,16 +39,17 @@ Making a scene current deactivates the previous one and activates the new one:
 
 * *Deactivation* leaves the scene's main camera untouched; the choice belongs to the scene, so
   switching scenes never copies a camera in or out of World.
-* *Activation* keeps the main camera if it still belongs to one of the scene's roots.
-  Otherwise it picks the first `BaseCamera` found in a depth-first walk of the roots.
-* While a scene has no main camera, adding a root also searches that root's descendants for
-  one, whether or not the scene is active. Deleting the root that holds the main camera, or
-  reloading the scene, picks a replacement the same way.
+* *Activation* keeps the main camera and the spectator while they still belong to one of the
+  scene's roots; otherwise the choice is cleared.
+* The scene never picks a camera or a spectator on its own. Adding a root chooses nothing, and
+  deleting the object that holds the choice, or reloading the scene, clears it. The saved scene
+  file stores the choice, so reloading restores it.
 
-`Scene::setMainCamera()` chooses the camera explicitly, and the Scene tree's
-*Set as a main camera* context action calls it. It rejects a camera that is not in the scene.
+`Scene::setMainCamera()` chooses the camera explicitly (the *Scene properties* window and the
+Scene tree's *Set as a main camera* context action call it), and `Scene::setSpectator()` does the
+same for the spectator. It rejects a camera that is not in the scene.
 `Scene::getMainCamera()` reads it, and `GetCurrentCamera()` is the shortcut for the current
-scene. A scene without any camera has a null main camera; ticking still runs, but drawing
+scene. A scene without a chosen camera has a null main camera; ticking still runs, but drawing
 and `GameInstance::onTick()` are skipped (see xref:engine_architecture:lifecycle.adoc[Application Lifecycle]).
 
 The scene owns its spectator the same way. `Scene::getSpectator()` returns the first

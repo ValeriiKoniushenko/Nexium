@@ -332,12 +332,16 @@ TEST_F(SceneManagerTests, ScenesKeepTheirOwnMainCameraWithoutAGameInstance)
     auto* camera = object->addChildComponent<NX::OrthographicCamera>("Camera"_atom);
     first->addObjectToScene(object);
     EXPECT_TRUE(first->isActive());
+    // The scene never picks a camera on its own.
+    EXPECT_EQ(first->getMainCamera(), nullptr);
+    first->setMainCamera(camera);
     EXPECT_EQ(first->getMainCamera(), camera);
 
     auto* second = &manager.createNewScene();
     auto other = NX::SceneObject::Create();
     auto* otherCamera = other->addChildComponent<NX::OrthographicCamera>("Other"_atom);
     second->addObjectToScene(other);
+    second->setMainCamera(otherCamera);
     EXPECT_FALSE(second->isActive());
     EXPECT_EQ(first->getMainCamera(), camera);
     EXPECT_EQ(second->getMainCamera(), otherCamera);

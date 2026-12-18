@@ -488,12 +488,16 @@ TEST_F(ScenePersistenceTest, SceneOwnsCameraSelectionWithoutGameInstanceInitiali
     auto first = NX::SceneObject::Create();
     auto* firstCamera = first->addChildComponent<NX::OrthographicCamera>("FirstCamera"_atom);
     initial->addObjectToScene(first);
+    // The scene never picks a camera on its own.
+    EXPECT_EQ(NX::GetCurrentCamera(), nullptr);
+    initial->setMainCamera(firstCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 
     auto& next = manager.createNewScene();
     auto second = NX::SceneObject::Create();
     auto* secondCamera = second->addChildComponent<NX::OrthographicCamera>("SecondCamera"_atom);
     next.addObjectToScene(second);
+    next.setMainCamera(secondCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
     EXPECT_EQ(next.getMainCamera(), secondCamera);
     ASSERT_TRUE(manager.setCurrentScene(&next));
@@ -502,12 +506,13 @@ TEST_F(ScenePersistenceTest, SceneOwnsCameraSelectionWithoutGameInstanceInitiali
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 }
 
-TEST_F(ScenePersistenceTest, ReloadingCurrentSceneSelectsReplacementCamera)
+TEST_F(ScenePersistenceTest, ReloadingCurrentSceneRestoresTheSavedCameraFromTheNewObjects)
 {
     auto* scene = gGameInstance->scenes.getCurrentScene();
     auto original = NX::SceneObject::Create();
     auto* oldCamera = original->addChildComponent<NX::OrthographicCamera>("OriginalCamera"_atom);
     scene->addObjectToScene(original);
+    scene->setMainCamera(oldCamera);
     ASSERT_EQ(scene->getMainCamera(), oldCamera);
     const auto saved = scene->serialize();
     auto stream = RResourceStream<RJsonResourceStream>(saved);
@@ -631,8 +636,10 @@ TEST_F(ScenePersistenceTest, SceneRestoresItsMainCameraAfterSwitchingScenes)
     auto* secondCamera = second->addChildComponent<NX::OrthographicCamera>("SecondCamera"_atom);
     initial->addObjectToScene(first);
     initial->addObjectToScene(second);
-    ASSERT_EQ(NX::GetCurrentCamera(), firstCamera);
+    ASSERT_EQ(NX::GetCurrentCamera(), nullptr);
 
+    initial->setMainCamera(firstCamera);
+    ASSERT_EQ(NX::GetCurrentCamera(), firstCamera);
     initial->setMainCamera(secondCamera);
     EXPECT_EQ(NX::GetCurrentCamera(), secondCamera);
     auto& next = manager.createNewScene();
@@ -651,7 +658,7 @@ TEST_F(ScenePersistenceTest, SceneRestoresItsMainCameraAfterSwitchingScenes)
     EXPECT_EQ(NX::GetCurrentCamera(), firstCamera);
 }
 
-TEST_F(ScenePersistenceTest, MainCameraFallsBackWhenRemovedAndRejectsForeignCameras)
+TEST_F(ScenePersistenceTest, MainCameraClearsWhenRemovedAndRejectsForeignCameras)
 {
     auto& manager = gGameInstance->scenes;
     auto* initial = manager.getCurrentScene();
@@ -664,17 +671,19 @@ TEST_F(ScenePersistenceTest, MainCameraFallsBackWhenRemovedAndRejectsForeignCame
     auto foreign = NX::SceneObject::Create();
     auto* foreignCamera = foreign->addChildComponent<NX::OrthographicCamera>("Foreign"_atom);
 
+    initial->setMainCamera(firstCamera);
     initial->setMainCamera(foreignCamera);
     EXPECT_EQ(initial->getMainCamera(), firstCamera);
 
     initial->setMainCamera(secondCamera);
     ASSERT_TRUE(initial->deleteFromScene(second.get()));
-    // Falls back right away, not only when the scene is activated again.
-    EXPECT_EQ(initial->getMainCamera(), firstCamera);
+    // Cleared right away, even though `second` still keeps the removed camera alive, and no
+    // other camera takes its place.
+    EXPECT_EQ(initial->getMainCamera(), nullptr);
     auto& next = manager.createNewScene();
     ASSERT_TRUE(manager.setCurrentScene(&next));
     ASSERT_TRUE(manager.setCurrentScene(initial));
-    EXPECT_EQ(initial->getMainCamera(), firstCamera);
+    EXPECT_EQ(initial->getMainCamera(), nullptr);
 }
 
 TEST_F(ScenePersistenceTest, DuplicateImportNamesSkipTheLaterFileAndCanRecover)

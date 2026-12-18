@@ -162,23 +162,27 @@ TEST_F(SceneInputTests, SceneOwnsItsSpectatorWithoutBeingOpened)
     const auto first = addSpectator(scene);
     const auto second = addSpectator(scene);
 
+    // Adding spectators chooses none of them.
+    EXPECT_EQ(scene.getSpectator(), nullptr);
+    scene.setSpectator(first.get());
     EXPECT_FALSE(scene.isInitialized());
     EXPECT_EQ(scene.getSpectator(), first.get());
     EXPECT_NE(scene.getSpectator(), second.get());
 }
 
-TEST_F(SceneInputTests, SceneFallsBackToAnotherSpectatorWhenTheCurrentOneIsDeleted)
+TEST_F(SceneInputTests, SceneDropsItsSpectatorWhenItIsDeleted)
 {
     NX::Scene scene;
     const auto first = addSpectator(scene);
     const auto second = addSpectator(scene);
-    ASSERT_EQ(scene.getSpectator(), first.get());
+    scene.setSpectator(first.get());
+
+    // Deleting another spectator keeps the choice.
+    ASSERT_TRUE(scene.deleteFromScene(second.get()));
+    EXPECT_EQ(scene.getSpectator(), first.get());
 
     ASSERT_TRUE(scene.deleteFromScene(first.get()));
     // The deleted spectator is still alive here, so only the scene can have dropped it.
-    EXPECT_EQ(scene.getSpectator(), second.get());
-
-    ASSERT_TRUE(scene.deleteFromScene(second.get()));
     EXPECT_EQ(scene.getSpectator(), nullptr);
 }
 
@@ -197,9 +201,9 @@ TEST_F(SceneInputTests, SetSpectatorChoosesFromTheScenesObjectsAndCanClear)
 
     scene.setSpectator(nullptr);
     EXPECT_EQ(scene.getSpectator(), nullptr);
-    // A cleared choice falls to the next spectator the scene gets.
+    // A cleared choice stays cleared when the scene gets another spectator.
     const auto third = addSpectator(scene);
-    EXPECT_EQ(scene.getSpectator(), third.get());
+    EXPECT_EQ(scene.getSpectator(), nullptr);
 }
 
 TEST_F(SceneInputTests, ScenesKeepTheirOwnSpectatorAcrossSwitches)
@@ -209,6 +213,8 @@ TEST_F(SceneInputTests, ScenesKeepTheirOwnSpectatorAcrossSwitches)
     auto& second = manager.createNewScene();
     const auto firstSpectator = addSpectator(first);
     const auto secondSpectator = addSpectator(second);
+    first.setSpectator(firstSpectator.get());
+    second.setSpectator(secondSpectator.get());
 
     ASSERT_TRUE(manager.setCurrentScene(&second));
     EXPECT_EQ(second.getSpectator(), secondSpectator.get());

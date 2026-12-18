@@ -516,6 +516,11 @@ namespace NX
 
     void Scene::refreshSelections()
     {
+        // A choice never outlives its object, even while something else still holds it.
+        if (const auto* camera = _mainCamera.get(); camera && !containsComponent(camera))
+        {
+            _mainCamera.reset();
+        }
         refreshSpectator();
     }
 
@@ -554,7 +559,10 @@ namespace NX
         for (auto& object : _sceneObjects)
         {
             object->onSceneDeactivated();
-            object->deinitialize();
+            if (object->isInitialized())
+            {
+                object->deinitialize();
+            }
         }
 
         if (GetSceneManager())
@@ -621,7 +629,11 @@ namespace NX
         _isInitialized = false;
         for (auto&& object : _sceneObjects)
         {
-            object->deinitialize();
+            // Deactivating already deinitialized the objects; deinitialize() is not idempotent.
+            if (object->isInitialized())
+            {
+                object->deinitialize();
+            }
         }
 
         _postDrawBuffer.clear();
@@ -636,7 +648,9 @@ namespace NX
             s->tick(timeDelta);
         }
 
-        if (getCurrentPlayState() != PlayState::Play)
+        // Only the editor has a play toggle; a game without it always runs its objects.
+        const bool isEditing = gGameInstance && gGameInstance->isEditorMode();
+        if (isEditing && getCurrentPlayState() != PlayState::Play)
         {
             return;
         }

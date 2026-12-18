@@ -84,7 +84,21 @@ TEST(RuntimeTests, SceneChangesClearSelectionWithoutEditorWindows)
     const SceneFilesGuard sceneFiles;
     auto executableName = std::to_array("Nexium_Tests");
     std::array<char*, 1> arguments{ executableName.data() };
-    NX::GameInstance gameInstance{ 1, arguments.data() };
+    // Scenes announce their changes through the global instance, so it must be the one in use.
+    // Declared first, so it is released after the runtime and the editor that use it.
+    struct GlobalInstance
+    {
+        explicit GlobalInstance(int count, char** arguments)
+        {
+            gGameInstance = std::make_unique<NX::GameInstance>(count, arguments);
+        }
+        GlobalInstance(const GlobalInstance&) = delete;
+        GlobalInstance(GlobalInstance&&) = delete;
+        GlobalInstance& operator=(const GlobalInstance&) = delete;
+        GlobalInstance& operator=(GlobalInstance&&) = delete;
+        ~GlobalInstance() { gGameInstance.reset(); }
+    } globalInstance{ 1, arguments.data() };
+    auto& gameInstance = *gGameInstance;
     NX::Runtime runtime{ gameInstance };
     NX::EditorIntegration editor{ runtime };
     auto& selector = editor.getObjectSelectorManager();

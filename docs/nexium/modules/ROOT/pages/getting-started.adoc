@@ -25,8 +25,9 @@ The toolbar at the top of the *Viewport* manages scenes; see xref:gameplay:scene
 . Tick *Starting scene* in the *Scene properties* window to choose the scene the game starts with.
   Without one, the game starts with the first scene by file name.
 
-Each scene keeps its own camera. Right-click a camera in the Scene tree and choose
-*Set as a main camera* to choose a different one.
+Each scene keeps its own camera and spectator, and neither is picked automatically. Choose them
+in the *Main camera* and *Spectator* fields of the *Scene properties* window, or right-click a
+camera in the Scene tree and choose *Set as a main camera*.
 
 Scene drawing requires an active camera in the current scene. If the viewport is blank, check
 that scene's camera and the Logs window for asset or shader errors.

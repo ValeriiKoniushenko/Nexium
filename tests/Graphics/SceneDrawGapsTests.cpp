@@ -148,8 +148,9 @@ namespace
             _scene = &_manager->createNewScene();
             // Like Spectator -> camera in real scenes: the camera is a child component.
             auto cameraHolder = NX::SceneObject::Create();
-            cameraHolder->addChildComponent<DrawTestCamera>();
+            auto* camera = cameraHolder->addChildComponent<DrawTestCamera>();
             _scene->addObjectToScene(std::move(cameraHolder));
+            _scene->setMainCamera(camera);
             ASSERT_TRUE(_manager->setCurrentScene(_scene));
             ASSERT_NE(_scene->getMainCamera(), nullptr);
             glViewport(0, 0, kFrame, kFrame);

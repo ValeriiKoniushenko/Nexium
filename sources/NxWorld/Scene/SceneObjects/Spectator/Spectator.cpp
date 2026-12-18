@@ -83,7 +83,8 @@ namespace NX
 
         if (input.wasTriggered(action))
         {
-            _isDragAllowed = GetGameScene() && !GetGameScene()->isPlaying();
+            _isDragAllowed = gGameInstance->isApplicationViewportHovered() && GetGameScene()
+                             && !GetGameScene()->isPlaying();
         }
         return _isDragAllowed;
     }
@@ -136,7 +137,8 @@ namespace NX
             moveUp(drag.y * mlt);
         }
 
-        if (!GetGameScene() || GetGameScene()->isPlaying())
+        if (!gGameInstance->isApplicationViewportHovered() || !GetGameScene()
+            || GetGameScene()->isPlaying())
         {
             return;
         }
@@ -244,7 +246,8 @@ namespace NX
             yawAndPitch(input->getValue<glm::vec2>("PointerDelta"_atom) * mouseSensitivity);
         }
 
-        if (!GetGameScene() || GetGameScene()->isPlaying())
+        if (!gGameInstance->isApplicationViewportHovered() || !GetGameScene()
+            || GetGameScene()->isPlaying())
         {
             return;
         }

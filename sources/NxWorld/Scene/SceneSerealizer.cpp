@@ -14,6 +14,10 @@
 #include "NxWorld/PrivateModuleInfo.h"
 #include "Scene.h"
 
+#include <stdexcept>
+#include <string>
+#include <unordered_set>
+
 namespace NX
 {
 
@@ -104,9 +108,19 @@ namespace NX
         {
             throw std::runtime_error("Scene name must be set.");
         }
+        std::unordered_set<std::string> objectNames;
         for (const auto& value : json[StreamData::sceneObjects])
         {
             const SceneState state = value.get<SceneState>();
+            // Adding to the scene would invent or change such names, hiding a corrupt file.
+            if (state.name.empty())
+            {
+                throw std::runtime_error("Scene object must have a name.");
+            }
+            if (!objectNames.insert(state.name).second)
+            {
+                throw std::runtime_error("Scene object name is used twice: " + state.name);
+            }
             BaseComponent::Ptr component;
             if (!state.referenceAsset.isEmpty())
             {
@@ -123,10 +137,10 @@ namespace NX
                 const auto type = Core::StringAtom::Intern(state.assetType);
                 if (componentJson.at("_type").get<Core::StringAtom>() != type)
                 {
-                    errorLog("Inline scene object type does not match its data."_f
-                             << state.name << state.assetType.toStdString()
-                             << state.referenceAsset.toStdString());
-                    continue;
+                    // Skipping the object would drop it from the file on the next save.
+                    throw std::runtime_error("Inline scene object '" + state.name
+                                             + "' does not match its type '"
+                                             + state.assetType.toStdString() + "'.");
                 }
                 component = GetGlobalComponentFactory().create(type);
                 auto stream = RResourceStream<RJsonResourceStream>(componentJson);
@@ -139,7 +153,9 @@ namespace NX
                 errorLog("Cannot restore scene object '{}' of type '{}' from asset '{}'."_f
                          << state.name << state.assetType.toStdString()
                          << state.referenceAsset.toStdString());
-                continue;
+                // The authored scene stays untouched: skipping the object would drop it from
+                // the file on the next save.
+                throw std::runtime_error("Cannot restore scene object '" + state.name + "'.");
             }
 
             const auto name = Core::StringAtom::MakeFrom(state.name);
