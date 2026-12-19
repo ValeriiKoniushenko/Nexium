@@ -175,11 +175,15 @@ Write the failing test first where the code can run headless.
       component or object, or overwrote the blueprint. Enter on OK confirmed twice. Fixed on
       2026-12-19 in all pop-ups, with `PopUpKeyboardTests.cpp`.
 - [x] **1.** Renaming with Enter ran the rename twice, and the second run logged an error.
-- [ ] **2.** `AssetsManagerWindow::drawExplorer()` (line 849) returns without `EndChild()` when
-      `BeginChild()` is false. ImGui requires it always.
-- [ ] **3.** "VAO ID" shows the VBO id: `ObjectPropertiesWindow.cpp:951` calls `getVboId()`.
-- [ ] **4.** The second "Create a folder" does nothing: `createFolderAutoName()`
-      (`AssetsManagerWindow.cpp:382`) increments `i` once too often, so it picks a taken name.
+- [x] **2.** `AssetsManagerWindow::drawExplorer()` returned without `EndChild()` when
+      `BeginChild()` was false, e.g. in a window narrower than the folder tree. Fixed on 2026-12-19.
+- [x] **3.** "VAO ID" showed the VBO id in `ObjectPropertiesWindow`. Fixed on 2026-12-19.
+- [x] **4.** The second "Create a folder" did nothing, because `createFolderAutoName()` picked a taken
+      name. Fixed on 2026-12-19. Tests for 2-4: `AssetsManagerWindowTests.cpp` and
+      `ObjectPropertiesWindowTests.cpp`.
+- [ ] **8.** `AssetsManagerWindow::pasteTo()`: when the name is taken in the target folder, the copy
+      lands next to the original instead, because `getExclusiveFileName()` gets the source path.
+      Found by reading the code, not reproduced yet.
 
 ### Work done on every frame
 

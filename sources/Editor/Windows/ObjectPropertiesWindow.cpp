@@ -948,7 +948,7 @@ namespace NX
 
             if (_graphicsVAO)
             {
-                _graphicsVAO->setInputtedData(comp->getVboId());
+                _graphicsVAO->setInputtedData(comp->getVaoId());
             }
 
             if (_graphicsEBO)

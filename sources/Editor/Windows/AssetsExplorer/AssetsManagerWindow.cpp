@@ -378,9 +378,10 @@ namespace NX
         }
 
         const std::string baseName = "NewFolder_";
-        std::size_t i = 0;
-        while (std::filesystem::exists(basePath / (baseName + std::to_string(i++))))
+        std::size_t i = 1;
+        while (std::filesystem::exists(basePath / (baseName + std::to_string(i))))
         {
+            ++i;
         }
 
         createFolder(basePath / (baseName + std::to_string(i)));
@@ -848,6 +849,7 @@ namespace NX
 
         if (!ImGui::BeginChild("Explorer"))
         {
+            ImGui::EndChild(); // ImGui requires it even when the child isn't visible
             return;
         }
 
