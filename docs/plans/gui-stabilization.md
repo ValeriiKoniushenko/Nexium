@@ -6,9 +6,8 @@ instead of raw ImGui calls, and every component is covered by tests.
 Written 2026-12-18 on branch `ui-stabilizing`, checked against commit `d838307d`. Line numbers
 drift, so search for the named function if one is off. Tick the boxes as work lands.
 
-**Status:** Stage 0 is done. Of Stage 1 only item 5 is done. Both were verified again on 2026-12-19
-with mutation tests, sanitizers, a Release build and a scripted session in the real editor. Next:
-the other small Stage 1 items (3, 4, 6, 7).
+**Status:** Stage 0 is done, and so are items 3 to 7 of Stage 1 (2026-12-19). Next: item 8, or the
+`Menu` component of Stage 2, which replaces the most raw calls.
 
 ## Before you start
 
@@ -38,8 +37,10 @@ closing. Tests are in `tests/Editor/`.
 Known and left alone on purpose:
 
 - A window-filling `VerticalLayout` (root with `Flex::FlexHeight`) leaves the cursor at its top, not
-  below it. The three search pop-ups draw an `ImGui::Dummy` after it, so fixing this alone gives
-  them a scrollbar.
+  below it. The three search pop-ups no longer depend on this: `SearchPopUpLayoutTests` passes with
+  and without a fix.
+- `Spacer` and `Separator` report more height than ImGui gives them (one `ItemSpacing.y` and 1 px),
+  so a `VerticalLayout` that contains them ends a few pixels too low.
 - `VerticalLayout` with `Align::SpaceBetween` overlaps its children when they do not fit.
 
 ## How NX::Gui works, and what to watch for
@@ -77,6 +78,8 @@ Raw `ImGui::` calls in the windows, counted with
 | Start (2026-12-18) | 563 |
 | After `RenamePopUpWindow` | 556 |
 | After moving the pop-up keys to `BaseModalPopUp` | 548 |
+| Before Stage 1 items 3, 4, 6, 7 (two calls came with bug fixes) | 550 |
+| After Stage 1 items 3, 4, 6, 7 | 527 |
 
 A CI check on this number was proposed, and the user decided to skip it (2026-12-18).
 
@@ -96,21 +99,22 @@ Paths are relative to `sources/Editor/Windows/`.
       entry), `CheckBox`, `Button`. The scene name must be renamed only when editing ends, so it
       waits for `TextInput::onCommit`. The tooltips wait for `Widget::setTooltip`. Keep
       `ScenePropertiesWindowTests.cpp` green.
-- [ ] **3. `Scenes/SceneTreeWindow.cpp`, `processTopBarButtons()`**: a `HorizontalLayout` with two
-      `Button`s.
-- [ ] **4. `AssetsExplorer/AssetsManagerWindow.cpp`, `drawExplorerTree()`**: `Button` for "Create
-      Blueprint", `Spacer` for the `Dummy` calls.
+- [x] **3. `Scenes/SceneTreeWindow.cpp`**: the top bar is a `HorizontalLayout` with two `Button`s.
+      Subscriptions that must survive closing the window are in `_permanentSubscriptions`.
+- [x] **4. `AssetsExplorer/AssetsManagerWindow.cpp`**: "Create Blueprint" is a `Button` in
+      `_treeHeader`, whose paddings replace the `Dummy` calls. The `Dummy` below the tree stays until
+      `TreeView`.
 - [x] **5. `AssetsExplorer/RenamePopUpWindow.cpp`**: derives from `BaseModalPopUp` and shows the
       error in a `Label`. Use it as the example for the other pop-ups:
       - Ask `isConfirmedByKey()` and `isCancelledByKey()` after the layout is ticked. Never check
         Enter or Escape directly: Enter also presses the focused button.
       - Keep the error label in the layout all the time. A pop-up gets its height when it opens, so
         a text added later is cut off.
-- [ ] **6. `ModalPopUp`, `ModalECSSearchPopUp`, `ModalAssetsSearchPopUp`, `ModalCreateBlueprint`,
-      `SceneDeleteConfirmation`**: `Spacer`, `Separator` or paddings instead of raw `Dummy` and
-      `Separator`. In the three search pop-ups, see the window-filling note above first.
-- [ ] **7. `ShaderManager.cpp`, `createGui()`**: turn the 8 hand-built label rows into `LabelRow`.
-      The `.vert` and `.frag` rows also have an "Edit" button, added to the same row.
+- [x] **6. `ModalPopUp`, `ModalECSSearchPopUp`, `ModalAssetsSearchPopUp`, `ModalCreateBlueprint`,
+      `SceneDeleteConfirmation`**: no raw `Dummy` or `Separator` is left. The one in the three search
+      pop-ups did nothing and was removed.
+- [x] **7. `ShaderManager.cpp`, `createGui()`**: the 8 rows are `LabelRow`s. `addPathRow()` adds the
+      "Edit" button of the `.vert` and `.frag` rows.
 - [ ] **8. `WorldSettings.cpp`, `onOpen()`**: turn the 6 hand-built lighting rows into `LabelRow`.
 - [ ] **9. `ObjectPropertiesWindow.cpp`, `createGui()`** (no raw ImGui, so the lowest priority): 36
       rows are built with `attachChild()` and then found again with
