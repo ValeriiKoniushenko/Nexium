@@ -343,6 +343,7 @@ excludes JRM-generated files.
   with `python3 .gitea/check_commit_messages.py --base develop`.
 - clang-tidy must pass; don't introduce new suppressions without reason.
 - New ECS components: use the self-registration macro, don't hand-wire into a central list.
+- Try don't use C-style arrays
 
 ## Verification
 

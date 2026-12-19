@@ -6,8 +6,9 @@ instead of raw ImGui calls, and every component is covered by tests.
 Written 2026-12-18 on branch `ui-stabilizing`, checked against commit `d838307d`. Line numbers
 drift, so search for the named function if one is off. Tick the boxes as work lands.
 
-**Status:** Stage 0 is done. Stage 1 is in progress: item 5 is done. Next: the other small Stage 1
-items (3, 4, 6, 7).
+**Status:** Stage 0 is done. Of Stage 1 only item 5 is done. Both were verified again on 2026-12-19
+with mutation tests, sanitizers, a Release build and a scripted session in the real editor. Next:
+the other small Stage 1 items (3, 4, 6, 7).
 
 ## Before you start
 
@@ -62,7 +63,9 @@ Testing:
   that was drawn.
 - `EditorWindowFixture.h` is the same for whole windows, and fails on wrong ImGui usage.
   `RenamePopUpWindowTests.cpp` uses it to drive a pop-up with the keyboard and the mouse.
-- Test files are found by a glob: re-run the CMake configure step after adding one.
+- Test files are found by a glob: re-run the CMake configure step after adding or removing one.
+- Use `MakeTemporaryDirectory()` for files and `TakeLogs(text)` for log messages. Fixed folder names
+  clash when two test processes run, and other tests make GLFW log errors.
 
 ## Measuring progress
 
@@ -162,6 +165,12 @@ Later, one user each:
 
 Write the failing test first where the code can run headless.
 
+- [x] **7.** Debug builds aborted when an unfinished pattern such as `[` was typed into a "Regex filter"
+      field or the log filter. Fixed on 2026-12-19 in the Utils repository
+      (https://gitea.vakon.dev/Vakon/Utils/pulls/6), covered here by `ListFilterTests`.
+- [x] **6.** The Enter that chose "Delete" in a context menu also confirmed the dialog it opened, so
+      the file was deleted without a question. Fixed on 2026-12-19: pop-ups ignore the keys in their
+      first frame (`BaseModalPopUp::isWaitingForAnswer()`).
 - [x] **5.** Enter on the focused Cancel button still confirmed: it deleted the file, added the
       component or object, or overwrote the blueprint. Enter on OK confirmed twice. Fixed on
       2026-12-19 in all pop-ups, with `PopUpKeyboardTests.cpp`.

@@ -13,6 +13,7 @@
 
 #include "gtest/gtest.h"
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <type_traits>
 
@@ -157,6 +158,24 @@ namespace
         EXPECT_EQ(input.getInputtedData(), static_cast<TypeParam>(42));
     }
 
+    TYPED_TEST(NumInputTests, ShowsTheWholeRangeOfAnIntegerType)
+    {
+        if constexpr (std::is_integral_v<TypeParam>)
+        {
+            using Limits = std::numeric_limits<TypeParam>;
+            for (const TypeParam value : { Limits::min(), Limits::max() })
+            {
+                NumInput<TypeParam> input;
+                input.initialize();
+                input.setInputtedData(value);
+                EXPECT_NE(TestFixture::renderedText(input).find(std::to_string(value)),
+                          std::string::npos)
+                    << std::to_string(value);
+                EXPECT_EQ(input.getInputtedData(), value);
+            }
+        }
+    }
+
     TYPED_TEST(NumInputTests, DraggingChangesTheValueAndNotifies)
     {
         NumInput<TypeParam> input;
@@ -192,6 +211,20 @@ namespace
         TestFixture::drag(input, 50.f);
 
         EXPECT_EQ(input.getInputtedData(), static_cast<TypeParam>(12));
+    }
+
+    TYPED_TEST(NumInputTests, DraggingStopsAtTheMinimum)
+    {
+        NumInput<TypeParam> input;
+        input.initialize();
+        input.setStep(static_cast<TypeParam>(1));
+        input.setMin(static_cast<TypeParam>(8));
+        input.setMax(static_cast<TypeParam>(100));
+        input.setInputtedData(static_cast<TypeParam>(10));
+
+        TestFixture::drag(input, -50.f);
+
+        EXPECT_EQ(input.getInputtedData(), static_cast<TypeParam>(8));
     }
 
     TYPED_TEST(NumInputTests, DrawingAloneDoesNotNotify)
@@ -341,6 +374,38 @@ namespace
 
         EXPECT_EQ(input.getInputtedData(), "text");
         EXPECT_EQ(notifications, 0);
+    }
+
+    TEST_F(InputTests, BecomingWritableDoesNotTakeTheFocusFromAnotherInput)
+    {
+        TextInput focused;
+        focused.initialize();
+        TextInput other;
+        other.initialize();
+        other.setReadOnly(true);
+        focused.requestFocus();
+        const auto drawBoth = [&]
+        {
+            focused.tick(0.f);
+            const bool isActive = ImGui::IsItemActive();
+            other.tick(0.f);
+            nextFrame();
+            return isActive;
+        };
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            drawBoth();
+        }
+        ASSERT_TRUE(drawBoth());
+
+        other.setReadOnly(false);
+
+        EXPECT_TRUE(drawBoth());
+        ImGui::GetIO().AddInputCharacter('a');
+        EXPECT_TRUE(drawBoth());
+        EXPECT_TRUE(drawBoth());
+        EXPECT_EQ(focused.getInputtedData(), "a");
+        EXPECT_EQ(other.getInputtedData(), "");
     }
 
     TEST_F(InputTests, AFocusedInputCanBecomeReadOnlyAndKeepsItsText)

@@ -156,6 +156,28 @@ namespace
     }
 
     template<class WidgetT>
+    class ListFilterTests : public ListSelectionTests<WidgetT>
+    {
+    };
+
+    using FilteredWidgets = ::testing::Types<ListView, ListModelBased>;
+    TYPED_TEST_SUITE(ListFilterTests, FilteredWidgets);
+
+    // The filter is typed by hand, so every unfinished state of a pattern is drawn.
+    TYPED_TEST(ListFilterTests, AnUnfinishedPatternIsHarmless)
+    {
+        this->selector.setCount(3);
+        for (const char* pattern : { "[", "(", "item [", "*", "(?i", "\\", "item 1", "" })
+        {
+            SCOPED_TRACE(pattern);
+            this->selector.widget.setRegexFilter(pattern);
+            EXPECT_NO_THROW(this->selector.widget.tick(0.f));
+            this->nextFrame();
+        }
+        EXPECT_EQ(this->selector.selected(), "item 0");
+    }
+
+    template<class WidgetT>
     class ModelSelectionTests : public ListSelectionTests<WidgetT>
     {
     };

@@ -9,7 +9,6 @@
 
 #include "Editor/Windows/AssetsExplorer/RenamePopUpWindow.h"
 #include "EditorWindowFixture.h"
-#include "Foundation/BaseLog.h"
 
 #include "gtest/gtest.h"
 #include <filesystem>
@@ -32,10 +31,7 @@ namespace
             EditorWindowTest::SetUp();
             ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // as in the editor
 
-            const auto* test = ::testing::UnitTest::GetInstance()->current_test_info();
-            _directory = fs::temp_directory_path() / (std::string("nexium-") + test->name());
-            fs::remove_all(_directory);
-            fs::create_directories(_directory);
+            _directory = EditorTestUtils::MakeTemporaryDirectory();
             _popup = NX::RenamePopUpWindow::Create();
             std::ignore = takeErrorLogs();
         }
@@ -110,16 +106,10 @@ namespace
             return text;
         }
 
-        /// How many errors were logged since the last call.
+        /// How many failed renames were logged since the last call.
         [[nodiscard]] static int takeErrorLogs()
         {
-            auto& queue = Foundation::LogQueue::Instance();
-            int count = 0;
-            while (!queue.isEmpty())
-            {
-                count += queue.frontAndPop().level == spdlog::level::err ? 1 : 0;
-            }
-            return count;
+            return EditorTestUtils::TakeLogs("Can't rename file");
         }
 
         void expectRenamedOnce(const std::string& from, const std::string& to)
@@ -349,6 +339,69 @@ namespace
         const auto text = shownText();
         EXPECT_NE(text.find("second.txt"), std::string::npos) << text;
         EXPECT_EQ(text.find("invalid"), std::string::npos) << text;
+    }
+
+    TEST_F(RenamePopUpWindowTests, TheEnterThatOpensItDoesNotCloseIt)
+    {
+        createFile("old.txt");
+        ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, true);
+        nextFrame();
+        _popup->open(gCaption, path("old.txt"), {});
+        tick(*_popup);
+        frames(3);
+
+        EXPECT_TRUE(_popup->isEnabled());
+        EXPECT_TRUE(ImGui::IsPopupOpen(gCaption));
+    }
+
+    TEST_F(RenamePopUpWindowTests, ASecondRequestInTheSameFrameIsIgnored)
+    {
+        createFile("first.txt");
+        createFile("second.txt");
+        _popup->open(gCaption, path("first.txt"), {});
+        _popup->open(gCaption, path("second.txt"), {});
+        frames(4);
+        type("new.txt");
+        press(ImGuiKey_Enter);
+
+        EXPECT_FALSE(fs::exists(path("first.txt")));
+        EXPECT_TRUE(fs::exists(path("second.txt")));
+        EXPECT_TRUE(fs::exists(path("new.txt")));
+    }
+
+    TEST_F(RenamePopUpWindowTests, OpeningItAgainWhileOpenStartsOver)
+    {
+        createFile("first.txt");
+        createFile("second.txt");
+        open("first.txt");
+        type("a?b");
+        press(ImGuiKey_KeypadEnter);
+        ASSERT_NE(shownText().find("invalid"), std::string::npos);
+
+        open("second.txt");
+        EXPECT_EQ(shownText().find("invalid"), std::string::npos);
+        type("new.txt");
+        press(ImGuiKey_KeypadEnter);
+
+        EXPECT_TRUE(fs::exists(path("first.txt")));
+        EXPECT_FALSE(fs::exists(path("second.txt")));
+        EXPECT_TRUE(fs::exists(path("new.txt")));
+    }
+
+    // Without this ImGui blocks the windows below for one more frame.
+    TEST_F(RenamePopUpWindowTests, ClosesImGuisPopupInTheSameFrame)
+    {
+        createFile("old.txt");
+        for (const auto key : { ImGuiKey_Escape, ImGuiKey_KeypadEnter })
+        {
+            open("old.txt");
+            ASSERT_TRUE(ImGui::IsPopupOpen(gCaption));
+            ImGui::GetIO().AddKeyEvent(key, true);
+            frames(1);
+            EXPECT_FALSE(ImGui::IsPopupOpen(gCaption));
+            ImGui::GetIO().AddKeyEvent(key, false);
+            frames(2);
+        }
     }
 
     TEST_F(RenamePopUpWindowTests, KeepsItsWidth)

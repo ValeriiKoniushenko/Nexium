@@ -17,7 +17,6 @@
 #include "Editor/Windows/ModalPopUp.h"
 #include "Editor/Windows/Scenes/SceneTabs/SceneDeleteConfirmation.h"
 #include "EditorWindowFixture.h"
-#include "Foundation/BaseLog.h"
 
 #include "gtest/gtest.h"
 #include <filesystem>
@@ -108,13 +107,7 @@ namespace
         /// There are no assets in the test, so every confirmation logs that its asset is missing.
         [[nodiscard]] long confirmations() const
         {
-            auto& queue = Foundation::LogQueue::Instance();
-            long count = 0;
-            while (!queue.isEmpty())
-            {
-                count += queue.frontAndPop().level == spdlog::level::critical ? 1 : 0;
-            }
-            return count;
+            return EditorTestUtils::TakeLogs("Impossible to create a scene object");
         }
 
     protected:
@@ -200,9 +193,7 @@ namespace
         void SetUp() override
         {
             PopUpTest::SetUp();
-            _directory = fs::temp_directory_path() / "nexium-PopUpKeyboardTests";
-            fs::remove_all(_directory);
-            fs::create_directories(_directory);
+            _directory = EditorTestUtils::MakeTemporaryDirectory();
             _popup.emplace();
             _popup->start(_directory);
             frames(*_popup, 4);
@@ -304,6 +295,26 @@ namespace
         this->expect(0);
     }
 
+    // A menu item chosen with Enter opens the pop-up in the same frame, when its window ticks
+    // later.
+    TYPED_TEST(PopUpKeyboardTests, TheEnterThatOpensThePopUpDoesNotConfirmIt)
+    {
+        this->press(ImGuiKey_Escape);
+        this->frames(*this->_popup, 2);
+        const long before = this->_popup->confirmations();
+
+        ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, true);
+        this->nextFrame();
+        this->_popup->start(this->_directory);
+        this->tick(*this->_popup);
+        this->frames(*this->_popup, 3);
+        ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, false);
+        this->frames(*this->_popup, 2);
+
+        EXPECT_EQ(this->_popup->confirmations(), before);
+        EXPECT_TRUE(this->_popup->isEnabled());
+    }
+
     // ===================== The delete dialogs =====================
 
     using DeleteDialogTests = PopUpKeyboardTests<DeleteDialog>;
@@ -327,6 +338,68 @@ namespace
         ASSERT_NO_FATAL_FAILURE(focus(_popup->ok));
         press(ImGuiKey_Escape);
         EXPECT_EQ(_popup->answers, std::vector<bool>{ false });
+    }
+
+    // The same with a real ImGui menu, the way the asset explorer opens the dialog.
+    class DeleteFromMenuTests : public PopUpTest
+    {
+    };
+
+    TEST_F(DeleteFromMenuTests, ChoosingDeleteWithEnterAsksFirst)
+    {
+        DeleteDialog dialog;
+        dialog.closeWindow();
+        bool isMenuRequested = true;
+        int chosen = 0;
+        const auto frame = [&]
+        {
+            nextFrame();
+            ImGui::Begin("Assets");
+            if (isMenuRequested)
+            {
+                ImGui::OpenPopup("menu");
+                isMenuRequested = false;
+            }
+            if (ImGui::BeginPopup("menu"))
+            {
+                ImGui::MenuItem("Open");
+                if (ImGui::MenuItem("Delete"))
+                {
+                    ++chosen;
+                    dialog.start({});
+                }
+                ImGui::EndPopup();
+            }
+            ImGui::End();
+            tick(dialog);
+        };
+        const auto pressKey = [&](ImGuiKey key)
+        {
+            ImGui::GetIO().AddKeyEvent(key, true);
+            frame();
+            ImGui::GetIO().AddKeyEvent(key, false);
+            frame();
+        };
+        for (int i = 0; i < 4; ++i)
+        {
+            frame();
+        }
+
+        for (int i = 0; i < 3 && chosen == 0; ++i)
+        {
+            pressKey(ImGuiKey_DownArrow);
+            const auto& g = *ImGui::GetCurrentContext();
+            if (g.NavId == ImGui::GetCurrentContext()->NavWindow->GetID("Delete"))
+            {
+                pressKey(ImGuiKey_Enter);
+            }
+        }
+
+        ASSERT_EQ(chosen, 1);
+        EXPECT_TRUE(dialog.answers.empty());
+        EXPECT_TRUE(dialog.isEnabled());
+        pressKey(ImGuiKey_Enter);
+        EXPECT_EQ(dialog.answers, std::vector<bool>{ true });
     }
 
     class SceneDeleteDialogTests : public PopUpTest

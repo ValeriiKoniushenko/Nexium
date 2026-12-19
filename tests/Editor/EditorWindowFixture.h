@@ -10,6 +10,7 @@
 #pragma once
 
 #include "Editor/Windows/BaseWindow.h"
+#include "Foundation/BaseLog.h"
 #include "ImGui/imgui.h"
 #include "ImGui/imgui_internal.h"
 #include "NxWorld/Framework/GameInstance.h"
@@ -17,12 +18,38 @@
 
 #include "gtest/gtest.h"
 #include <array>
+#include <chrono>
+#include <filesystem>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace EditorTestUtils
 {
+    /// Creates an empty directory that no other test or test process uses.
+    [[nodiscard]] inline std::filesystem::path MakeTemporaryDirectory()
+    {
+        const auto uniquePart = std::chrono::steady_clock::now().time_since_epoch().count();
+        auto path = std::filesystem::temp_directory_path()
+                    / ("nexium_editor_tests_" + std::to_string(uniquePart));
+        std::filesystem::create_directories(path);
+        return path;
+    }
+
+    /// How many messages with this text were logged since the last call. Other messages are
+    /// dropped: GLFW, for one, logs errors when a graphics test ran earlier in the process.
+    [[nodiscard]] inline int TakeLogs(std::string_view text)
+    {
+        auto& queue = Foundation::LogQueue::Instance();
+        int count = 0;
+        while (!queue.isEmpty())
+        {
+            count += queue.frontAndPop().message.toStdStringView().contains(text) ? 1 : 0;
+        }
+        return count;
+    }
+
     /// A game instance and a headless ImGui context (no GL) for testing whole editor windows.
     /// A test fails when a window uses ImGui wrongly.
     class EditorWindowTest : public ::testing::Test

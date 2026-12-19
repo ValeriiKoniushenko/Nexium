@@ -295,14 +295,19 @@ namespace NX
 
     bool BaseModalPopUp::isConfirmedByKey() const
     {
-        return !_hasCloseRequest
+        return isWaitingForAnswer()
                && (ImGui::IsKeyPressed(ImGuiKey_Enter, false)
                    || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
     }
 
     bool BaseModalPopUp::isCancelledByKey() const
     {
-        return !_hasCloseRequest && ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+        return isWaitingForAnswer() && ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+    }
+
+    bool BaseModalPopUp::isWaitingForAnswer() const
+    {
+        return !_hasCloseRequest && !ImGui::IsWindowAppearing();
     }
 
     void BaseModalPopUp::onClose()

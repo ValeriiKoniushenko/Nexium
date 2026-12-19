@@ -159,6 +159,14 @@ namespace
                   std::string(ICON_FA_TRASH) + "..");
     }
 
+    TEST_F(LabelTests, AZeroByteInsideTheTextDoesNotHang)
+    {
+        ImGui::GetStyle().ItemSpacing.x = 100; // makes the truncation run past the zero byte
+        const std::string text = std::string("before") + '\0' + "after";
+        const auto shown = truncated(text, 20);
+        EXPECT_TRUE(shown.starts_with("before"));
+    }
+
     TEST_F(LabelTests, BrokenUtf8DoesNotHangOrReadPastTheEnd)
     {
         for (const std::string_view text :

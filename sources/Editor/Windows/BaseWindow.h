@@ -193,6 +193,10 @@ namespace NX
         /// Escape. Ask after ticking the buttons, like isConfirmedByKey().
         [[nodiscard]] bool isCancelledByKey() const;
 
+        /// False when a button has closed the pop-up, and in its first frame: a key pressed then
+        /// is the one that opened it, e.g. Enter on a menu item.
+        [[nodiscard]] bool isWaitingForAnswer() const;
+
         StringAtom _caption;
 
         bool _hasOpenRequest = false;

@@ -159,6 +159,93 @@ namespace
         EXPECT_TRUE(_errors.empty());
     }
 
+    // A minimized application has a display of size 0: ImGui does not draw, but the popup is open.
+    TEST_F(ModalPopUpTests, MinimizingTheApplicationDoesNotCloseThePopup)
+    {
+        TestModal modal;
+        modal.open("Modal"_atom);
+        tick(modal);
+
+        ImGui::GetIO().DisplaySize = glm::vec2(0);
+        for (int frame = 0; frame < 5; ++frame)
+        {
+            nextFrame();
+            tick(modal);
+        }
+        EXPECT_TRUE(modal.isEnabled());
+        EXPECT_EQ(modal.closes, 0);
+
+        ImGui::GetIO().DisplaySize = glm::vec2(800, 600);
+        const int draws = modal.draws;
+        nextFrame();
+        tick(modal);
+        nextFrame();
+        tick(modal);
+        EXPECT_TRUE(modal.isEnabled());
+        EXPECT_GT(modal.draws, draws);
+        EXPECT_TRUE(ImGui::IsPopupOpen("Modal"));
+    }
+
+    // BeginPopupModal() also returns false for an open popup that can't be seen now.
+    TEST_F(ModalPopUpTests, AHiddenPopupStaysOpen)
+    {
+        TestModal modal;
+        modal.open("Modal"_atom);
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            tick(modal);
+            nextFrame();
+        }
+        const int draws = modal.draws;
+
+        ImGui::GetStyle().Alpha = 0.f;
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            tick(modal);
+            nextFrame();
+        }
+        ASSERT_LT(modal.draws, draws + 3); // it really was not drawn
+        EXPECT_TRUE(modal.isEnabled());
+        EXPECT_TRUE(ImGui::IsPopupOpen("Modal"));
+
+        ImGui::GetStyle().Alpha = 1.f;
+        const int hiddenDraws = modal.draws;
+        for (int frame = 0; frame < 3; ++frame)
+        {
+            tick(modal);
+            nextFrame();
+        }
+        EXPECT_GT(modal.draws, hiddenDraws);
+        EXPECT_EQ(modal.closes, 0);
+    }
+
+    // Opening a window focuses it, and ImGui then closes the popups above it.
+    TEST_F(ModalPopUpTests, FocusingAnotherWindowLeavesNoHalfOpenPopup)
+    {
+        TestModal modal;
+        modal.open("Modal"_atom);
+        for (int frame = 0; frame < 4; ++frame)
+        {
+            nextFrame();
+            ImGui::Begin("Other");
+            ImGui::End();
+            if (frame == 2)
+            {
+                ImGui::SetWindowFocus("Other");
+            }
+            tick(modal);
+        }
+
+        EXPECT_EQ(modal.isEnabled(), ImGui::IsPopupOpen("Modal"));
+        EXPECT_EQ(modal.closes, modal.isEnabled() ? 0 : 1);
+
+        nextFrame();
+        modal.open("Modal"_atom);
+        tick(modal);
+        EXPECT_TRUE(modal.isEnabled());
+        EXPECT_TRUE(ImGui::IsPopupOpen("Modal"));
+    }
+
     // The editor saves which windows are open, pop-ups included, and enables them on the next
     // start.
     TEST_F(ModalPopUpTests, APopupEnabledWithoutBeingOpenedClosesItself)
