@@ -39,11 +39,12 @@ using namespace NX;
 
 namespace
 {
-    [[maybe_unused]] bool IsSubpath(const std::filesystem::path& original,
-                                    const std::filesystem::path& sub)
+    /// Whether `path` is somewhere below `folder`.
+    bool IsInside(const std::filesystem::path& path, const std::filesystem::path& folder)
     {
-        const auto rel = std::filesystem::relative(original, sub);
-        return !rel.empty() && rel.native()[0] != '.';
+        std::error_code ec;
+        const auto rel = std::filesystem::relative(path, folder, ec);
+        return !rel.empty() && rel != "." && *rel.begin() != "..";
     }
 
 } // namespace
@@ -316,19 +317,19 @@ namespace NX
         _selectedPath = path;
     }
 
-    void AssetsManagerWindowEWC::pasteTo(std::filesystem::path path)
+    void AssetsManagerWindowEWC::pasteTo(const std::filesystem::path& path)
     {
-        std::error_code er;
-
-        if (_selectedPath.has_filename())
+        // Always a new name: copying a folder to an existing one merges their contents.
+        const auto target = getExclusiveFileName(path / _selectedPath.filename());
+        if (IsInside(target, _selectedPath))
         {
-            if (std::filesystem::exists(path / _selectedPath.filename()))
-            {
-                path = getExclusiveFileName(_selectedPath);
-            }
+            // It would copy the copy, and so on until the path is too long.
+            errorLog("Can't paste a folder into itself: " + _selectedPath.generic_string());
+            return;
         }
 
-        std::filesystem::copy(_selectedPath, path, std::filesystem::copy_options::recursive, er);
+        std::error_code er;
+        std::filesystem::copy(_selectedPath, target, std::filesystem::copy_options::recursive, er);
 
         if (er)
         {

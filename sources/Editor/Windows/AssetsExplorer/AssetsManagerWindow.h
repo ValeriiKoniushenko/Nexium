@@ -55,7 +55,8 @@ namespace NX
 
         void copyFrom(const std::filesystem::path& path);
         void cutFrom(const std::filesystem::path& path);
-        void pasteTo(std::filesystem::path path);
+        /// Pastes the copied or cut file or folder into the folder `path`, under a free name.
+        void pasteTo(const std::filesystem::path& path);
         void deleteAt(const std::filesystem::path& path);
         void createFolder(const std::filesystem::path& path);
         void createFolderAutoName(const std::filesystem::path& basePath);

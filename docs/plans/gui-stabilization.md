@@ -185,9 +185,10 @@ Write the failing test first where the code can run headless.
 - [x] **4.** The second "Create a folder" did nothing, because `createFolderAutoName()` picked a taken
       name. Fixed on 2026-12-19. Tests for 2-4: `AssetsManagerWindowTests.cpp` and
       `ObjectPropertiesWindowTests.cpp`.
-- [ ] **8.** `AssetsManagerWindow::pasteTo()`: when the name is taken in the target folder, the copy
-      lands next to the original instead, because `getExclusiveFileName()` gets the source path.
-      Found by reading the code, not reproduced yet.
+- [x] **8.** Pasting in the asset explorer (`pasteTo()`): with a taken name the copy landed next to the
+      original, a folder spilled its contents into the target instead of being pasted as a folder,
+      and a folder pasted into its own subfolder nested itself until the path was too long. Fixed on
+      2026-12-19, with `PasteTests` in `AssetsManagerWindowTests.cpp`.
 
 ### Work done on every frame
 
