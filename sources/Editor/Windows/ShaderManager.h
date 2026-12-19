@@ -33,6 +33,9 @@ namespace NX
     protected:
         void createGui();
 
+        /// Adds a row with a read-only path and a button that opens it in the text editor.
+        Gui::TextInput* addPathRow(const StringAtom& label, float labelWidth);
+
         void onInitialize() override;
         void onOpen() override;
         void onClose() override;

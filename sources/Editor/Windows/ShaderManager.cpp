@@ -12,9 +12,9 @@
 #include "Editor/EditorIntegration.h"
 #include "Editor/GuiComponents/Button.h"
 #include "Editor/GuiComponents/Combo.h"
-#include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/Label.h"
+#include "Editor/GuiComponents/LabelRow.h"
 #include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/Spacer.h"
 #include "Editor/IconsFontAwesome.h"
@@ -47,118 +47,47 @@ namespace NX
 
     void ShaderManagerEWC::createGui()
     {
-        constexpr float defaultLabelWidth = 140.0f;
+        constexpr float labelWidth = 140.0f;
 
         // ================ HEAD LAYOUT ======================
-        {
-            // Count of valid
-            {
-                auto* l = _headLayout.addChildComponent<HorizontalLayout>();
-                l->setFlex(Flex::FlexWidth);
+        _totalShaders
+            = _headLayout.addChildComponent<LabelRow<IntInput>>("Total shaders", labelWidth)->input;
+        _totalShaders->disableWidget(true);
+        _totalShaders->setFlex(Flex::FlexWidth);
 
-                auto* label = l->addChildComponent<Label>();
-                label->setText("Total shaders");
-                label->setWidth(defaultLabelWidth);
+        _failedShaders
+            = _headLayout.addChildComponent<LabelRow<IntInput>>("With errors", labelWidth)->input;
+        _failedShaders->disableWidget(true);
+        _failedShaders->setFlex(Flex::FlexWidth);
 
-                _totalShaders = l->addChildComponent<IntInput>();
-                _totalShaders->disableWidget(true);
-                _totalShaders->setFlex(Flex::FlexWidth);
-            }
+        _validExtensions
+            = _headLayout.addChildComponent<LabelRow<TextInput>>("Valid extensions", labelWidth)
+                  ->input;
+        _validExtensions->setReadOnly(true);
+        _validExtensions->setFlex(Flex::FlexWidth);
 
-            // Count of invalid
-            {
-                auto* l = _headLayout.addChildComponent<HorizontalLayout>();
-                l->setFlex(Flex::FlexWidth);
+        auto* rootDir
+            = _headLayout.addChildComponent<LabelRow<TextInput>>("Root shader dir", labelWidth)
+                  ->input;
+        rootDir->setReadOnly(true);
+        rootDir->setFlex(Flex::FlexWidth);
+        rootDir->setInputtedData(GetShaderManager().getInputDir().generic_string());
 
-                auto* label = l->addChildComponent<Label>();
-                label->setText("With errors");
-                label->setWidth(defaultLabelWidth);
-
-                _failedShaders = l->addChildComponent<IntInput>();
-                _failedShaders->disableWidget(true);
-                _failedShaders->setFlex(Flex::FlexWidth);
-            }
-        }
-        {
-            auto* ext = _headLayout.addChildComponent<HorizontalLayout>();
-            auto* label = ext->addChildComponent<Label>();
-            label->setText("Valid extensions");
-            label->setWidth(defaultLabelWidth);
-
-            _validExtensions = ext->addChildComponent<TextInput>();
-            _validExtensions->setReadOnly(true);
-            _validExtensions->setFlex(Flex::FlexWidth);
-        }
-        {
-            auto* ext = _headLayout.addChildComponent<HorizontalLayout>();
-            auto* label = ext->addChildComponent<Label>();
-            label->setText("Root shader dir");
-            label->setWidth(defaultLabelWidth);
-
-            auto* input = ext->addChildComponent<TextInput>();
-            input->setReadOnly(true);
-            input->setFlex(Flex::FlexWidth);
-            input->setInputtedData(GetShaderManager().getInputDir().generic_string());
-        }
-        {
-            auto* shaderSelect = _headLayout.addChildComponent<HorizontalLayout>();
-            auto* label = shaderSelect->addChildComponent<Label>("Shader");
-            label->setWidth(defaultLabelWidth);
-
-            _comboView = shaderSelect->addChildComponent<ComboView>();
-            _comboView->setFlex(Flex::FlexWidth);
-            _subscriptionPool << _comboView->onSelect->subscribeAndGetID([this](StringAtom key)
-                                                                         { selectShader(key); });
-        }
+        _comboView
+            = _headLayout.addChildComponent<LabelRow<ComboView>>("Shader", labelWidth)->input;
+        _comboView->setFlex(Flex::FlexWidth);
+        _subscriptionPool << _comboView->onSelect->subscribeAndGetID([this](const StringAtom& key)
+                                                                     { selectShader(key); });
 
         // ================ SELECTED SHADER ======================
-        {
-            auto* name = _selectedShaderLayout.addChildComponent<HorizontalLayout>();
-            auto* label = name->addChildComponent<Label>("Shader name");
-            label->setWidth(defaultLabelWidth);
+        _shaderName = _selectedShaderLayout
+                          .addChildComponent<LabelRow<TextInput>>("Shader name", labelWidth)
+                          ->input;
+        _shaderName->setReadOnly(true);
+        _shaderName->setFlex(Flex::FlexWidth);
 
-            _shaderName = name->addChildComponent<TextInput>();
-            _shaderName->setReadOnly(true);
-            _shaderName->setFlex(Flex::FlexWidth);
-        }
-        {
-            auto* path = _selectedShaderLayout.addChildComponent<HorizontalLayout>();
-            auto* label = path->addChildComponent<Label>("Path to .vert");
-            label->setWidth(defaultLabelWidth);
-
-            _vertPath = path->addChildComponent<TextInput>();
-            _vertPath->setReadOnly(true);
-            _vertPath->setFlex(Flex::FlexWidth);
-
-            auto* edit = path->addChildComponent<Button>("Edit");
-            _subscriptionPool << edit->onClick->subscribeAndGetID(
-                [this]()
-                {
-                    if (_vertPath)
-                    {
-                        openEditor(_vertPath->getInputtedData());
-                    }
-                });
-        }
-        {
-            auto* path = _selectedShaderLayout.addChildComponent<HorizontalLayout>();
-            auto* label = path->addChildComponent<Label>("Path to .frag");
-            label->setWidth(defaultLabelWidth);
-
-            _fragPath = path->addChildComponent<TextInput>();
-            _fragPath->setReadOnly(true);
-            _fragPath->setFlex(Flex::FlexWidth);
-
-            auto* edit = path->addChildComponent<Button>("Edit");
-            _subscriptionPool << edit->onClick->subscribeAndGetID(
-                [this]()
-                {
-                    if (_fragPath)
-                    {
-                        openEditor(_fragPath->getInputtedData());
-                    }
-                });
-        }
+        _vertPath = addPathRow("Path to .vert"_atom, labelWidth);
+        _fragPath = addPathRow("Path to .frag"_atom, labelWidth);
 
         _selectedShaderLayout.addChildComponent<Spacer>();
         {
@@ -171,6 +100,19 @@ namespace NX
             _recompileResult->setFlex(Flex::FlexWidth);
             _recompileResult->setText("");
         }
+    }
+
+    TextInput* ShaderManagerEWC::addPathRow(const StringAtom& label, float labelWidth)
+    {
+        auto* row = _selectedShaderLayout.addChildComponent<LabelRow<TextInput>>(label, labelWidth);
+        auto* path = row->input;
+        path->setReadOnly(true);
+        path->setFlex(Flex::FlexWidth);
+
+        auto* edit = row->addChildComponent<Button>("Edit");
+        _subscriptionPool << edit->onClick->subscribeAndGetID(
+            [this, path] { openEditor(path->getInputtedData()); });
+        return path;
     }
 
     void ShaderManagerEWC::onInitialize()
