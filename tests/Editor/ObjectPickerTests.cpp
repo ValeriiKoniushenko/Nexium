@@ -220,6 +220,9 @@ namespace
         void SetUp() override
         {
             ObjectPickerTests::SetUp();
+#ifdef NEXIUM_ENABLE_3D_MODULE
+            GTEST_SKIP() << "A click in a 3D build also picks meshes, which needs OpenGL.";
+#endif
             NX::GetInputSystem().resetInput();
             _runtime.emplace(*gGameInstance);
             _integration.emplace(*_runtime);

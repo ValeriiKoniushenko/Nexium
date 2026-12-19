@@ -497,7 +497,11 @@ namespace
             column.initialize();
             std::feclearexcept(FE_ALL_EXCEPT);
             const float origin = draw(column);
+#if !defined(__clang__) || !defined(__OPTIMIZE__)
+            // An optimizing Clang divides before the check that guards the division and drops the
+            // result. That raises the flags too, so there they tell nothing.
             EXPECT_EQ(std::fetestexcept(FE_DIVBYZERO | FE_INVALID), 0);
+#endif
             EXPECT_TRUE(std::isfinite(ImGui::GetCursorPosY()));
             return origin;
         }

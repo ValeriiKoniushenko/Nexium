@@ -28,7 +28,14 @@ namespace
             NX::GetInputSystem().resetInput();
         }
 
-        void TearDown() override { NX::GetInputSystem().resetInput(); }
+        void TearDown() override
+        {
+            // A press without a release would leave the global drag and drop active.
+            NX::MouseButtonEvent release;
+            release.setState(NX::InputState::Released);
+            Platform::GetWindow().onMouseKeyPressed->trigger(release);
+            NX::GetInputSystem().resetInput();
+        }
     };
 } // namespace
 
