@@ -179,6 +179,15 @@ namespace NX
             },
         };
 
+        // Folder tree
+        const auto treeGap = ImGui::GetStyle().ItemSpacing;
+        _treeHeader.setPaddings(treeGap.x, treeGap.x, treeGap.y, treeGap.y);
+
+        auto* createBlueprint = _treeHeader.addChildComponent<Gui::Button>("Create Blueprint");
+        createBlueprint->setFlex(Gui::Flex::FlexWidth);
+        _subscriptionPool << createBlueprint->onClick->subscribeAndGetID(
+            [] { ModalCreateBlueprintEWC::Open("Create Blueprint"); });
+
         const auto gap = ImGui::GetStyle().WindowPadding.x;
 
         // Structure
@@ -242,6 +251,7 @@ namespace NX
     void AssetsManagerWindowEWC::onClose()
     {
         BaseFloatEWC::onClose();
+        _treeHeader.removeAllChildren();
         _toolbarLayout.removeAllChildren();
         _refreshButton = nullptr;
         _homeButton = nullptr;
@@ -821,18 +831,7 @@ namespace NX
     {
         if (ImGui::BeginChild("Explorer tree", glm::vec2(200.0f, 0), ImGuiChildFlags_ResizeX))
         {
-            ImGui::Dummy({});
-            ImGui::Dummy({});
-            ImGui::SameLine();
-
-            float const w
-                = ImGui::GetContentRegionAvail().x - (ImGui::GetStyle().ItemSpacing.x * 1.f);
-
-            if (ImGui::Button("Create Blueprint", glm::vec2(w, 0)))
-            {
-                ModalCreateBlueprintEWC::Open("Create Blueprint");
-            }
-            ImGui::Dummy({});
+            _treeHeader.tick(GetWorld()->getTimeDelta());
 
             bool isSelected = false;
             drawOneLevel(_rootCacheNode, isSelected);

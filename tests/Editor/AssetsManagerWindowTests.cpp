@@ -7,12 +7,16 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "Editor/EditorIntegration.h"
 #include "Editor/Windows/AssetsExplorer/AssetsManagerWindow.h"
+#include "Editor/Windows/ModalCreateBlueprint.h"
 #include "EditorWindowFixture.h"
+#include "NxRuntime/Runtime.h"
 
 #include "gtest/gtest.h"
 #include <filesystem>
 #include <iterator>
+#include <memory>
 #include <string_view>
 
 namespace
@@ -20,6 +24,8 @@ namespace
     class TestAssetsManagerWindow : public NX::AssetsManagerWindowEWC
     {
     public:
+        using AssetsManagerWindowEWC::AssetsManagerWindowEWC;
+
         using AssetsManagerWindowEWC::createFolderAutoName;
         using AssetsManagerWindowEWC::onDraw;
     };
@@ -108,5 +114,94 @@ namespace
         const auto* explorer = findChild("Explorer");
         ASSERT_NE(explorer, nullptr);
         EXPECT_TRUE(explorer->SkipItems); // otherwise this test checks nothing
+    }
+
+    /// The opened window with an editor around it, which owns the pop-up of the tree's button.
+    class CreateBlueprintButtonTests : public AssetsManagerWindowTests
+    {
+    protected:
+        void SetUp() override
+        {
+            AssetsManagerWindowTests::SetUp();
+            _runtime = std::make_unique<NX::Runtime>(*gGameInstance);
+            _integration = std::make_unique<NX::EditorIntegration>(*_runtime);
+            auto& editor = _integration->getEditor();
+            _popup = editor.registerNewWindow<NX::ModalCreateBlueprintEWC>().get();
+            // Its own name, so the window is not restored from the cache in data/.
+            _assets = new TestAssetsManagerWindow("CreateBlueprintButtonTests"_atom);
+            editor.registerNewWindow(Core::IntrusivePtr<NX::BaseEWC>(_assets), true);
+            // Empty: thumbnails need textures, and there is no OpenGL here.
+            _assets->tryOpenPath(_directory);
+            frames(2);
+        }
+
+        void TearDown() override
+        {
+            _integration.reset();
+            _runtime.reset();
+            AssetsManagerWindowTests::TearDown();
+        }
+
+        void frames(int count)
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                nextFrame();
+                ImGui::SetNextWindowSize(glm::vec2(700, 400));
+                tick(*_assets);
+            }
+        }
+
+        /// Clicks the line of the button, `x` pixels from the left edge of the folder tree.
+        void click(float x)
+        {
+            const float y = ImGui::GetStyle().ItemSpacing.y + ImGui::GetFrameHeight() / 2.f;
+            const glm::vec2 position = glm::vec2(findChild("Explorer tree")->Pos) + glm::vec2(x, y);
+            auto& io = ImGui::GetIO();
+            io.AddMousePosEvent(position.x, position.y);
+            frames(2);
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+            frames(1);
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            frames(1);
+        }
+
+        [[nodiscard]] static float treeWidth() { return findChild("Explorer tree")->Size.x; }
+        [[nodiscard]] static float gap() { return ImGui::GetStyle().ItemSpacing.x; }
+
+        std::unique_ptr<NX::Runtime> _runtime;
+        std::unique_ptr<NX::EditorIntegration> _integration;
+        TestAssetsManagerWindow* _assets = nullptr;
+        NX::ModalCreateBlueprintEWC* _popup = nullptr;
+    };
+
+    TEST_F(CreateBlueprintButtonTests, TheButtonStartsAfterAGap)
+    {
+        click(gap() - 2.f);
+        EXPECT_FALSE(_popup->isEnabled());
+
+        click(gap() + 2.f);
+        EXPECT_TRUE(_popup->isEnabled());
+    }
+
+    TEST_F(CreateBlueprintButtonTests, TheButtonEndsWithAGap)
+    {
+        click(treeWidth() - gap() + 2.f);
+        EXPECT_FALSE(_popup->isEnabled());
+
+        click(treeWidth() - gap() - 2.f);
+        EXPECT_TRUE(_popup->isEnabled());
+    }
+
+    TEST_F(CreateBlueprintButtonTests, TheButtonWorksAfterReopening)
+    {
+        _assets->closeWindow();
+        _assets->openWindow();
+        _assets->tryOpenPath(_directory);
+        frames(2);
+
+        click(treeWidth() / 2.f);
+
+        EXPECT_TRUE(_popup->isEnabled());
     }
 } // namespace

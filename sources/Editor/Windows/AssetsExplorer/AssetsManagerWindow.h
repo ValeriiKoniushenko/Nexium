@@ -76,6 +76,7 @@ namespace NX
     protected:
         std::unordered_map<NX::AssetsManager::NodeType, NX::NXTexture> _nodeTypesData;
 
+        Gui::HorizontalLayout _treeHeader;
         Gui::HorizontalLayout _toolbarLayout;
         Gui::Button* _refreshButton = nullptr;
         Gui::Button* _homeButton = nullptr;
