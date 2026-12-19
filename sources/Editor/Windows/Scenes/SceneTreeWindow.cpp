@@ -10,6 +10,7 @@
 #include "SceneTreeWindow.h"
 
 #include "Editor/EditorIntegration.h"
+#include "Editor/GuiComponents/Button.h"
 #include "Editor/IconsFontAwesome.h"
 #include "Editor/Windows/AssetsExplorer/AssetsManagerWindow.h"
 #include "Editor/Windows/ModalAssetsSearchPopUp.h"
@@ -19,6 +20,8 @@
 #include "NxWorld/Entities/Actor.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
+#include "NxWorld/Framework/World.h"
 #include "NxWorld/Scene/Scene.h"
 
 using namespace NX;
@@ -56,7 +59,7 @@ namespace NX
         NX_LATENCY_POINT("Scene tree initialization - start");
         BaseFloatEWC::onInitialize();
         setScene(gGameInstance->scenes.getCurrentScene());
-        _subscriptionPool << GetSceneManager()->onSceneChanged->subscribeAndGetID(
+        _permanentSubscriptions << GetSceneManager()->onSceneChanged->subscribeAndGetID(
             [this](Scene* scene)
             {
                 selectedObject = nullptr;
@@ -65,7 +68,7 @@ namespace NX
                 setScene(scene);
             });
 
-        _subscriptionPool << GetObjectSelectorManager()->onChange->subscribeAndGetID(
+        _permanentSubscriptions << GetObjectSelectorManager()->onChange->subscribeAndGetID(
             [this](BaseComponent* comp, bool newValue)
             {
                 if (newValue)
@@ -80,9 +83,21 @@ namespace NX
         NX_LATENCY_POINT("Scene tree initialization - end");
     }
 
+    void SceneTreeWindowEWC::onOpen()
+    {
+        BaseFloatEWC::onOpen();
+        createTopBar();
+    }
+
+    void SceneTreeWindowEWC::onClose()
+    {
+        BaseFloatEWC::onClose();
+        _topBar.removeAllChildren();
+    }
+
     void SceneTreeWindowEWC::onDraw()
     {
-        processTopBarButtons();
+        _topBar.tick(GetWorld()->getTimeDelta());
 
         if (!_scene)
         {
@@ -292,21 +307,22 @@ namespace NX
         ImGui::PopID();
     }
 
-    void SceneTreeWindowEWC::processTopBarButtons()
+    void SceneTreeWindowEWC::createTopBar()
     {
-        if (ImGui::Button(ICON_FA_PLUS, { ImGui::GetFrameHeight(), ImGui::GetFrameHeight() }))
-        {
-            ModalAssetsSearchPopUpEWC::Open("Choose a scene asset"_dyn);
-        }
+        auto* addObject = _topBar.addChildComponent<Gui::Button>(ICON_FA_PLUS);
+        addObject->setWidth(addObject->getHeight());
+        _subscriptionPool << addObject->onClick->subscribeAndGetID(
+            [] { ModalAssetsSearchPopUpEWC::Open("Choose a scene asset"_dyn); });
 
-        ImGui::SameLine();
-
-        if (ImGui::Button(ICON_FA_LIST_ALT, { ImGui::GetFrameHeight(), ImGui::GetFrameHeight() }))
-        {
-            if (auto* editor = GetEditor())
+        auto* sceneProperties = _topBar.addChildComponent<Gui::Button>(ICON_FA_LIST_ALT);
+        sceneProperties->setWidth(sceneProperties->getHeight());
+        _subscriptionPool << sceneProperties->onClick->subscribeAndGetID(
+            []
             {
-                editor->tryToOpenWindow<ScenePropertiesWindowEWC>();
-            }
-        }
+                if (auto* editor = GetEditor())
+                {
+                    editor->tryToOpenWindow<ScenePropertiesWindowEWC>();
+                }
+            });
     }
 } // namespace NX

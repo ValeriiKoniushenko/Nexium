@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/Windows/BaseWindow.h"
 
 namespace NX
@@ -43,15 +44,20 @@ namespace NX
 
     protected:
         void onInitialize() override;
+        void onOpen() override;
+        void onClose() override;
         void onDraw() override;
         void onUpdate() override;
 
     private:
         void drawTreeNode(NX::BaseComponent* n, int32_t id, bool isInSelectedSubtree = false);
-        void processTopBarButtons();
+        void createTopBar();
 
     protected:
-        DelegateSubscriberPoolGuard _subscriptionPool;
+        /// Subscriptions that stay while the window is closed, unlike those in _subscriptionPool.
+        DelegateSubscriberPoolGuard _permanentSubscriptions;
+
+        Gui::HorizontalLayout _topBar;
 
         NX::Scene* _scene = nullptr;
         int _commonTreeFlags = 0;
