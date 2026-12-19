@@ -11,6 +11,9 @@
 
 #include "Editor/EditorIntegration.h"
 #include "Editor/GuiComponents/Button.h"
+#include "Editor/GuiComponents/HorizontalLayout.h"
+#include "Editor/GuiComponents/Separator.h"
+#include "Editor/GuiComponents/Spacer.h"
 #include "Editor/IconsFontAwesome.h"
 #include "ImGui/imgui.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
@@ -53,13 +56,17 @@ namespace NX
     {
         BaseModalPopUp::onOpen();
 
-        _okButton = _layout.addChildComponent<Gui::Button>("OK");
-        _cancelButton = _layout.addChildComponent<Gui::Button>("Cancel");
+        _footer.addChildComponent<Gui::Spacer>();
+        _footer.addChildComponent<Gui::Separator>();
+        _footer.addChildComponent<Gui::Spacer>();
+
+        auto* buttons = _footer.addChildComponent<Gui::HorizontalLayout>();
+        buttons->setHorizontalAlign(Gui::Align::Center);
+        _okButton = buttons->addChildComponent<Gui::Button>("OK");
+        _cancelButton = buttons->addChildComponent<Gui::Button>("Cancel");
 
         _okButton->setWidth(120.f);
         _cancelButton->setWidth(120.f);
-
-        _layout.setHorizontalAlign(Gui::Align::Center);
 
         _subscriptionPool << _okButton->onClick->subscribeAndGetID([this]() { okButton(); });
         _subscriptionPool << _cancelButton->onClick->subscribeAndGetID([this]()
@@ -69,7 +76,7 @@ namespace NX
     void ModalPopUp::onClose()
     {
         BaseModalPopUp::onClose();
-        _layout.removeAllChildren();
+        _footer.removeAllChildren();
         _okButton = nullptr;
         _cancelButton = nullptr;
         _okOrCancelCallback = {};
@@ -109,13 +116,7 @@ namespace NX
         ImGui::TextWrapped("%s", _text.c_str());
         ImGui::PopTextWrapPos();
 
-        ImGui::Dummy({});
-        ImGui::Separator();
-        ImGui::Dummy({});
-
-        _layout.tick(GetWorld()->getTimeDelta());
-
-        ImGui::Dummy({});
+        _footer.tick(GetWorld()->getTimeDelta());
 
         if (ImGui::IsWindowFocused())
         {

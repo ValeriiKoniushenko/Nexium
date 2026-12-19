@@ -9,6 +9,8 @@
 
 #include "SceneDeleteConfirmation.h"
 
+#include "Editor/GuiComponents/HorizontalLayout.h"
+#include "Editor/GuiComponents/Spacer.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Scene/SceneManager.h"
 
@@ -42,20 +44,28 @@ namespace NX
     void SceneDeleteConfirmation::onOpen()
     {
         BaseModalPopUp::onOpen();
-        _message.setWidth(360.f);
-        _message.setHorizontalAlign(Gui::Align::Center);
-        _message.setTruncateLongText(false);
-        _message.initialize();
+        constexpr float width = 360.f;
+        _layout.setHorizontalAlign(Gui::Align::Left);
 
-        _warning.setText("This cannot be undone."_atom);
-        _warning.setWidth(360.f);
-        _warning.setHorizontalAlign(Gui::Align::Center);
-        _warning.setTextColor(Core::Color4_Gray);
-        _warning.initialize();
+        _message = _layout.addChildComponent<Gui::Label>();
+        _message->setWidth(width);
+        _message->setHorizontalAlign(Gui::Align::Center);
+        _message->setTruncateLongText(false);
 
-        _buttons.setWidth(360.f);
-        _buttons.setHorizontalAlign(Gui::Align::Center);
-        _deleteButton = _buttons.addChildComponent<Gui::Button>("Delete"_atom);
+        _layout.addChildComponent<Gui::Spacer>()->setHeight(8.f);
+
+        auto* warning = _layout.addChildComponent<Gui::Label>("This cannot be undone."_atom);
+        warning->setWidth(width);
+        warning->setHorizontalAlign(Gui::Align::Center);
+        warning->setTextColor(Core::Color4_Gray);
+
+        _layout.addChildComponent<Gui::Spacer>()->setHeight(12.f);
+
+        auto* buttons = _layout.addChildComponent<Gui::HorizontalLayout>();
+        buttons->setFlex(Gui::Flex::Fixed);
+        buttons->setWidth(width);
+        buttons->setHorizontalAlign(Gui::Align::Center);
+        _deleteButton = buttons->addChildComponent<Gui::Button>("Delete"_atom);
         _deleteButton->setWidth(110.f);
         _deleteButton->setButtonColor(Core::Color4(116, 52, 58, 255));
         _deleteButton->setButtonHoverColor(Core::Color4(160, 64, 70, 255));
@@ -70,11 +80,10 @@ namespace NX
                 closeConfirmation();
             });
 
-        _cancelButton = _buttons.addChildComponent<Gui::Button>("Cancel"_atom);
+        _cancelButton = buttons->addChildComponent<Gui::Button>("Cancel"_atom);
         _cancelButton->setWidth(110.f);
         _subscriptionPool << _cancelButton->onClick->subscribeAndGetID([this]
                                                                        { closeConfirmation(); });
-        _buttons.initialize();
     }
 
     void SceneDeleteConfirmation::onClose()
@@ -82,7 +91,8 @@ namespace NX
         BaseModalPopUp::onClose();
         _pendingScene.reset();
         _hasOpenRequest = false;
-        _buttons.removeAllChildren();
+        _layout.removeAllChildren();
+        _message = nullptr;
         _deleteButton = nullptr;
         _cancelButton = nullptr;
     }
@@ -104,14 +114,9 @@ namespace NX
             return;
         }
 
-        _message.setText("Delete scene '"_atom + pendingScene->getSceneName()
-                         + "' and all its objects?"_atom);
-        _message.tick(0.f);
-        ImGui::Dummy(glm::vec2(0.f, 8.f));
-        _warning.tick(0.f);
-        ImGui::Dummy(glm::vec2(0.f, 12.f));
+        _message->setText("Delete scene '"_atom + pendingScene->getSceneName()
+                          + "' and all its objects?"_atom);
         _deleteButton->disableWidget(scenes.getScenes().size() == 1);
-        _buttons.tick(0.f);
-        ImGui::Dummy(glm::vec2(0.f, 0.f));
+        _layout.tick(0.f);
     }
 } // namespace NX

@@ -13,7 +13,7 @@
 
 #include "BaseWindow.h"
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/HorizontalLayout.h"
+#include "Editor/GuiComponents/VerticalLayout.h"
 
 namespace NX
 {
@@ -39,7 +39,7 @@ namespace NX
         void cancelButton();
 
     protected:
-        Gui::HorizontalLayout _layout;
+        Gui::VerticalLayout _footer;
         Gui::Button* _okButton = nullptr;
         Gui::Button* _cancelButton = nullptr;
 

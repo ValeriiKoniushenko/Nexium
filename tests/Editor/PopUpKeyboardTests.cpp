@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -194,7 +195,7 @@ namespace
         {
             PopUpTest::SetUp();
             _directory = EditorTestUtils::MakeTemporaryDirectory();
-            _popup.emplace();
+            _popup = std::make_unique<PopUpT>();
             _popup->start(_directory);
             frames(*_popup, 4);
             if (_popup->input)
@@ -248,7 +249,7 @@ namespace
             EXPECT_FALSE(_popup->isEnabled());
         }
 
-        std::optional<PopUpT> _popup;
+        std::unique_ptr<PopUpT> _popup;
         fs::path _directory;
     };
 
@@ -315,6 +316,29 @@ namespace
         EXPECT_TRUE(this->_popup->isEnabled());
     }
 
+    // ===================== The place of the buttons =====================
+
+    /// The pop-ups whose list takes all the height that is left.
+    template<class PopUpT>
+    class SearchPopUpLayoutTests : public PopUpKeyboardTests<PopUpT>
+    {
+    };
+
+    using SearchPopUps = ::testing::Types<AddComponent, AddObject, CreateBlueprint>;
+    TYPED_TEST_SUITE(SearchPopUpLayoutTests, SearchPopUps);
+
+    TYPED_TEST(SearchPopUpLayoutTests, TheButtonsAreAtTheBottomWithoutAScrollbar)
+    {
+        const auto* window = ImGui::GetCurrentContext()->OpenPopupStack.back().Window;
+
+        EXPECT_EQ(window->ScrollMax.y, 0.f);
+        // VerticalLayout counts a bit more height than its separators and spacers take.
+        const float tolerance = ImGui::GetStyle().ItemSpacing.y + 1.f;
+        const float bottom = window->ContentRegionRect.Max.y;
+        EXPECT_NEAR(this->_popup->ok.bottomRight.y, bottom, tolerance);
+        EXPECT_NEAR(this->_popup->cancel.bottomRight.y, bottom, tolerance);
+    }
+
     // ===================== The delete dialogs =====================
 
     using DeleteDialogTests = PopUpKeyboardTests<DeleteDialog>;
@@ -338,6 +362,26 @@ namespace
         ASSERT_NO_FATAL_FAILURE(focus(_popup->ok));
         press(ImGuiKey_Escape);
         EXPECT_EQ(_popup->answers, std::vector<bool>{ false });
+    }
+
+    TEST_F(DeleteDialogTests, ASeparatorIsBetweenTheTextAndTheButtons)
+    {
+        nextFrame();
+        ImGui::LogToBuffer();
+        tick(*_popup);
+        const std::string text = ImGui::GetCurrentContext()->LogBuffer.c_str();
+        ImGui::LogFinish();
+
+        const auto separator = text.find("---");
+        ASSERT_NE(separator, std::string::npos) << text;
+        EXPECT_LT(text.find("Delete the file?"), separator) << text;
+        EXPECT_GT(text.find("[ OK ] [ Cancel ]"), separator) << text;
+
+        // One line of text, a gap, the separator, and a gap, with ImGui's spacing between them.
+        const auto* window = ImGui::GetCurrentContext()->OpenPopupStack.back().Window;
+        EXPECT_FLOAT_EQ(_popup->ok.topLeft.y, window->ContentRegionRect.Min.y
+                                                  + ImGui::GetTextLineHeight()
+                                                  + 4.f * ImGui::GetStyle().ItemSpacing.y);
     }
 
     // The same with a real ImGui menu, the way the asset explorer opens the dialog.
@@ -433,5 +477,27 @@ namespace
     TEST_F(SceneDeleteDialogTests, EnterOnTheCancelButtonKeepsTheScene)
     {
         EXPECT_TRUE(isSceneKeptAfterEnter(2));
+    }
+
+    TEST_F(SceneDeleteDialogTests, TheButtonsAreBelowBothLines)
+    {
+        auto& scene = gGameInstance->scenes.createNewScene();
+        NX::SceneDeleteConfirmation dialog;
+        dialog.open(&scene);
+        frames(dialog, 4);
+        press(dialog, ImGuiKey_Tab);
+
+        auto* window = ImGui::GetCurrentContext()->NavWindow;
+        ASSERT_NE(window, nullptr);
+        const auto button
+            = ImGui::WindowRectRelToAbs(window, window->NavRectRel[ImGuiNavLayer_Main]);
+        const auto content = window->ContentRegionRect;
+        const auto spacing = ImGui::GetStyle().ItemSpacing;
+
+        // Two lines of text, the gaps of 8 and 12 pixels, and ImGui's spacing between all of them.
+        EXPECT_FLOAT_EQ(button.Min.y - content.Min.y,
+                        2.f * ImGui::GetTextLineHeight() + 20.f + 6.f * spacing.y);
+        // Both buttons are centered in 360 pixels.
+        EXPECT_FLOAT_EQ(button.Min.x - content.Min.x, (360.f - 2.f * 110.f - spacing.x) / 2.f);
     }
 } // namespace
