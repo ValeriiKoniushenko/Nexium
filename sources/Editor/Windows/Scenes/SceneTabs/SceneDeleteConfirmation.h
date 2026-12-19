@@ -12,8 +12,8 @@
 #pragma once
 
 #include "Editor/GuiComponents/Button.h"
-#include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/GuiComponents/Label.h"
+#include "Editor/GuiComponents/VerticalLayout.h"
 #include "Editor/Windows/BaseWindow.h"
 #include "NxWorld/Scene/Scene.h"
 
@@ -41,11 +41,10 @@ namespace NX
         void closeConfirmation();
 
     private:
-        Gui::HorizontalLayout _buttons;
+        Gui::VerticalLayout _layout;
+        Gui::Label* _message = nullptr;
         Gui::Button* _deleteButton = nullptr;
         Gui::Button* _cancelButton = nullptr;
-        Gui::Label _message;
-        Gui::Label _warning;
         Core::WeakPtr<Scene> _pendingScene;
     };
 } // namespace NX

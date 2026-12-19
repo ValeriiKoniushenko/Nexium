@@ -165,8 +165,6 @@ namespace NX
     {
         _layout.tick(GetWorld()->getTimeDelta());
 
-        ImGui::Dummy({});
-
         if (isCancelledByKey())
         {
             closeWindow();
