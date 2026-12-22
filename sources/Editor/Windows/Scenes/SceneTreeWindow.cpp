@@ -280,14 +280,17 @@ namespace NX
             }
 
             const auto* sceneObj = dynamic_cast<SceneObject*>(n);
-            if (sceneObj && sceneObj->hasReferencedAsset() && ImGui::MenuItem("Show derived .nx"))
+            if (sceneObj && sceneObj->hasReferencedAsset())
             {
-                auto* wnd = GetEditor()->getWindow<AssetsManagerWindowEWC>();
-                if (wnd)
+                // Empty when the asset's file was renamed or deleted.
+                const auto asset = GetAssetsManager()->getEcsAsset(sceneObj->getReferencedAsset());
+                if (ImGui::MenuItem("Show derived .nx", nullptr, false, asset.isValid()))
                 {
-                    wnd->requestFocus();
-                    auto asset = GetAssetsManager()->getEcsAsset(sceneObj->getReferencedAsset());
-                    wnd->tryOpenPath(asset->getMeta().pathToSource);
+                    if (auto* wnd = GetEditor()->getWindow<AssetsManagerWindowEWC>())
+                    {
+                        wnd->openWindow();
+                        wnd->tryOpenPath(asset->getMeta().pathToSource);
+                    }
                 }
             }
 
