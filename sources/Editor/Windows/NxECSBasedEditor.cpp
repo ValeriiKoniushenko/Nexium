@@ -228,16 +228,22 @@ namespace NX
     {
         NxEditorBaseEditorEWC::onTreeContextMenuBehavior();
 
-        if (ImGui::MenuItem(ICON_FA_PLUS " Add new component"))
+        if (ImGui::MenuItem(ICON_FA_PLUS " Add new component", nullptr, false, hasTarget()))
         {
-            ModalECSSearchPopUpEWC::Open("Choose new component",
-                                         [this](BaseComponent::Ptr newComp)
-                                         {
-                                             _targetAsset->getData()->attachChild(newComp);
-                                             updateGuiBasedOnAsset();
-                                             makeDirty();
-                                         });
+            pickNewComponentFor(_targetAsset->getData());
         }
+    }
+
+    void NxECSBasedEditorEWC::pickNewComponentFor(BaseComponent::Ptr parent)
+    {
+        ModalECSSearchPopUpEWC::Open(
+            "Choose new component",
+            [this, parent = std::move(parent)](const BaseComponent::Ptr& newComp) mutable
+            {
+                parent->attachChild(newComp);
+                updateGuiBasedOnAsset();
+                makeDirty();
+            });
     }
 
     void NxECSBasedEditorEWC::onSave()
@@ -435,13 +441,7 @@ namespace NX
         {
             if (ImGui::MenuItem(ICON_FA_PLUS " Add new component"))
             {
-                ModalECSSearchPopUpEWC::Open("Choose new component",
-                                             [this](BaseComponent::Ptr newComp)
-                                             {
-                                                 _targetComponent->attachChild(newComp);
-                                                 updateGuiBasedOnAsset();
-                                                 makeDirty();
-                                             });
+                pickNewComponentFor(comp);
             }
 
             if (comp->hasParent() && ImGui::MenuItem(ICON_FA_TRASH " Delete"))

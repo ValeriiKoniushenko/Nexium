@@ -86,7 +86,8 @@ namespace NX
         Gui::TextInput* _filterInput = nullptr;
 
         CacheNode _rootCacheNode;
-        std::filesystem::path _selectedPath;
+        /// What Copy or Cut chose, until it is pasted.
+        std::filesystem::path _clipboardPath;
         std::vector<std::filesystem::path> _selectedPaths;
 
         glm::vec2 _thumbnailSize = glm::vec2(70, 70);
@@ -94,6 +95,9 @@ namespace NX
         bool _renderFilesInTreeView = false;
 
         void refresh(bool skipRefreshFSScan = false);
+
+        /// What a click on a thumbnail does; `additive` adds it to the selection or removes it.
+        void selectPath(const std::filesystem::path& path, bool additive);
 
     private:
         [[nodiscard]] bool isFiltered(const std::filesystem::path& p) const;
@@ -108,7 +112,6 @@ namespace NX
         void deleteSelectedFiles();
         void deleteSelectedFilesWithPopUp();
         void toggleSelection(const std::filesystem::path& path);
-        void selectPath(const std::filesystem::path& path, bool additive);
 
         void drawExplorerContextMenu();
 

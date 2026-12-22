@@ -35,8 +35,13 @@ namespace NX
 
         void createGui();
         void resetGUI();
-        void performBlueprintCreation(const std::string& type, const std::string& name,
-                                      const std::string& path);
+        /// Shows the error and returns false if the file was not written.
+        [[nodiscard]] bool performBlueprintCreation(const std::string& type);
+
+        /// The typed name without the spaces around it.
+        [[nodiscard]] StringAtom getTypedName() const;
+        /// The file that will be created, or replaced.
+        [[nodiscard]] std::filesystem::path getTargetFile() const;
         void tryToDetectReplacingOfExistingFile();
 
         void okButtonClicked();

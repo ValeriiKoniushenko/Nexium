@@ -8,13 +8,20 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 #include "Editor/EditorIntegration.h"
+#include "Editor/GuiComponents/Input.h"
+#include "Editor/Windows/AssetsExplorer/AssetsManagerWindow.h"
 #include "Editor/Windows/ModalAssetsSearchPopUp.h"
 #include "Editor/Windows/Scenes/ScenePropertiesWindow.h"
 #include "Editor/Windows/Scenes/SceneTreeWindow.h"
 #include "EditorWindowFixture.h"
+#include "Foundation/Configs.h"
 #include "NxRuntime/Runtime.h"
+#include "NxSubsystems/AssetsManager/AssetsManager.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
+#include "NxWorld/Scene/Scene.h"
 
 #include "gtest/gtest.h"
+#include <filesystem>
 #include <memory>
 
 namespace
@@ -77,12 +84,17 @@ namespace
             const glm::vec2 center = glm::vec2(window->ContentRegionRect.Min)
                                      + glm::vec2(size / 2.f)
                                      + glm::vec2(step * static_cast<float>(index), 0.f);
+            click(center, ImGuiMouseButton_Left);
+        }
+
+        void click(glm::vec2 position, ImGuiMouseButton button)
+        {
             auto& io = ImGui::GetIO();
-            io.AddMousePosEvent(center.x, center.y);
+            io.AddMousePosEvent(position.x, position.y);
             frames(2);
-            io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+            io.AddMouseButtonEvent(button, true);
             frames(1);
-            io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            io.AddMouseButtonEvent(button, false);
             frames(1);
         }
 
@@ -132,5 +144,66 @@ namespace
         ASSERT_TRUE(gGameInstance->scenes.setCurrentScene(&next));
 
         EXPECT_EQ(_tree->getScene(), &next);
+    }
+
+    /// Without thumbnails: their textures need OpenGL.
+    class TestAssetsWindow : public NX::AssetsManagerWindowEWC
+    {
+    public:
+        using AssetsManagerWindowEWC::AssetsManagerWindowEWC;
+
+    protected:
+        void onOpen() override
+        {
+            BaseFloatEWC::onOpen();
+            _pathInput = _toolbarLayout.addChildComponent<NX::Gui::TextInput>();
+        }
+    };
+
+    /// The menu of an object that was placed from an asset. The Assets window is closed.
+    class ShowDerivedAssetTests : public SceneTreeTopBarTests
+    {
+    protected:
+        void SetUp() override
+        {
+            SceneTreeTopBarTests::SetUp();
+            NX::GetAssetsManager()->refreshFilesSystem();
+            _explorer = new TestAssetsWindow("ShowDerivedAssetTests"_atom);
+            _integration->getEditor().registerNewWindow(
+                Core::IntrusivePtr<NX::BaseEWC>(_explorer)); // owned by the editor
+        }
+
+        /// Adds an object made from `asset` and chooses "Show derived .nx" in its menu.
+        void showAssetOf(const Core::StringAtom& asset)
+        {
+            auto object = NX::SceneObject::Create();
+            object->_setReferencedAsset(asset);
+            gGameInstance->scenes.getCurrentScene()->addObjectToScene(std::move(object));
+            frames(2);
+
+            const auto* window = ImGui::FindWindowByName(_tree->getWindowTitleWithIcon().c_str());
+            const float line = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y;
+            click(glm::vec2(window->ContentRegionRect.Min) + glm::vec2(90.f, line * 1.4f),
+                  ImGuiMouseButton_Right);
+            click(menuItem(2), ImGuiMouseButton_Left);
+        }
+
+        TestAssetsWindow* _explorer = nullptr;
+    };
+
+    TEST_F(ShowDerivedAssetTests, OpensTheClosedAssetsWindowInTheFolderOfTheAsset)
+    {
+        showAssetOf("data/assets/2DCamera.nx"_atom);
+
+        EXPECT_TRUE(_explorer->isEnabled());
+        EXPECT_TRUE(std::filesystem::equivalent(_explorer->getOpenedPath(),
+                                                Foundation::Config::Path::assets));
+    }
+
+    TEST_F(ShowDerivedAssetTests, DoesNothingForARenamedOrDeletedAsset)
+    {
+        showAssetOf("data/assets/ThisAssetWasRenamed.nx"_atom);
+
+        EXPECT_FALSE(_explorer->isEnabled());
     }
 } // namespace

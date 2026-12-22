@@ -261,7 +261,7 @@ namespace NX
         _filterInput = nullptr;
         _nodeTypesData.clear();
         _rootCacheNode = {};
-        _selectedPath.clear();
+        _clipboardPath.clear();
         _selectedPaths.clear();
     }
 
@@ -308,28 +308,28 @@ namespace NX
     void AssetsManagerWindowEWC::copyFrom(const std::filesystem::path& path)
     {
         _isCopy = true;
-        _selectedPath = path;
+        _clipboardPath = path;
     }
 
     void AssetsManagerWindowEWC::cutFrom(const std::filesystem::path& path)
     {
         _isCopy = false;
-        _selectedPath = path;
+        _clipboardPath = path;
     }
 
     void AssetsManagerWindowEWC::pasteTo(const std::filesystem::path& path)
     {
         // Always a new name: copying a folder to an existing one merges their contents.
-        const auto target = getExclusiveFileName(path / _selectedPath.filename());
-        if (IsInside(target, _selectedPath))
+        const auto target = getExclusiveFileName(path / _clipboardPath.filename());
+        if (IsInside(target, _clipboardPath))
         {
             // It would copy the copy, and so on until the path is too long.
-            errorLog("Can't paste a folder into itself: " + _selectedPath.generic_string());
+            errorLog("Can't paste a folder into itself: " + _clipboardPath.generic_string());
             return;
         }
 
         std::error_code er;
-        std::filesystem::copy(_selectedPath, target, std::filesystem::copy_options::recursive, er);
+        std::filesystem::copy(_clipboardPath, target, std::filesystem::copy_options::recursive, er);
 
         if (er)
         {
@@ -337,10 +337,10 @@ namespace NX
         }
         else if (!_isCopy)
         {
-            deleteAt(_selectedPath);
+            deleteAt(_clipboardPath);
         }
 
-        _selectedPath.clear();
+        _clipboardPath.clear();
         refresh();
     }
 
@@ -356,9 +356,9 @@ namespace NX
 
         const auto normalizedPath = Normalize(path);
 
-        if (!_selectedPath.empty() && Normalize(_selectedPath) == normalizedPath)
+        if (!_clipboardPath.empty() && Normalize(_clipboardPath) == normalizedPath)
         {
-            _selectedPath.clear();
+            _clipboardPath.clear();
         }
 
         std::erase_if(
@@ -499,9 +499,9 @@ namespace NX
         const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
     {
         const auto normOld = Normalize(oldPath);
-        if (Normalize(_selectedPath) == normOld)
+        if (Normalize(_clipboardPath) == normOld)
         {
-            _selectedPath = newPath;
+            _clipboardPath = newPath;
         }
         for (auto& p : _selectedPaths)
         {
@@ -704,8 +704,6 @@ namespace NX
 
     void AssetsManagerWindowEWC::selectPath(const std::filesystem::path& path, const bool additive)
     {
-        _selectedPath = path;
-
         if (additive)
         {
             toggleSelection(path);
@@ -726,7 +724,7 @@ namespace NX
             {
                 tryOpenParentDir();
             }
-            if (!_selectedPath.empty() && ImGui::MenuItem(ICON_FA_ARROW_DOWN " Paste"))
+            if (!_clipboardPath.empty() && ImGui::MenuItem(ICON_FA_ARROW_DOWN " Paste"))
             {
                 pasteTo(_openedPath);
             }
@@ -776,7 +774,7 @@ namespace NX
             {
                 cutFrom(path);
             }
-            if (!_selectedPath.empty() && entry.is_directory()
+            if (!_clipboardPath.empty() && entry.is_directory()
                 && ImGui::MenuItem(ICON_FA_ARROW_DOWN " Paste"))
             {
                 pasteTo(path);
@@ -902,7 +900,7 @@ namespace NX
             const ImTextureID texture = _nodeTypesData[fileFormat]->getData().getTextureId();
 
             ThumbnailFile thumbnail(actions, texture, entry, isSelected(path),
-                                    !_selectedPath.empty());
+                                    !_clipboardPath.empty());
 
             thumbnail.draw();
 

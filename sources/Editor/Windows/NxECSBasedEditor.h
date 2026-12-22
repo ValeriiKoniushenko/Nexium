@@ -87,6 +87,9 @@ namespace NX
 
         void removeCurrentComponent(BaseComponent* component);
 
+        /// Opens the pop-up that picks a new component for `parent`.
+        void pickNewComponentFor(BaseComponent::Ptr parent);
+
     protected:
         /// Shortcuts of this window; enabled only while the window is focused.
         InputController::Ptr _inputController;

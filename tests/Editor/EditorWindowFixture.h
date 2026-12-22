@@ -104,6 +104,21 @@ namespace EditorTestUtils
             EXPECT_EQ(g.BeginPopupStack.Size, popups);
         }
 
+        /// The middle of an item of the open menu. The menu must have no separators.
+        [[nodiscard]] static glm::vec2 menuItem(int index)
+        {
+            const auto& stack = ImGui::GetCurrentContext()->OpenPopupStack;
+            if (stack.empty() || !stack.back().Window)
+            {
+                ADD_FAILURE() << "No menu is open";
+                return {};
+            }
+            const float line = ImGui::GetTextLineHeight();
+            const float step = line + ImGui::GetStyle().ItemSpacing.y;
+            return glm::vec2(stack.back().Window->ContentRegionRect.Min)
+                   + glm::vec2(20.f, line / 2.f + step * static_cast<float>(index));
+        }
+
         /// What ImGui does when another popup is opened at the same level.
         static void closeEveryPopup() { ImGui::ClosePopupToLevel(0, false); }
 

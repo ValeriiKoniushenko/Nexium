@@ -19,12 +19,15 @@
 #include "Editor/GuiComponents/List.h"
 #include "Editor/GuiComponents/Separator.h"
 #include "Foundation/Configs.h"
+#include "NxFundamental/ResourceManagement/AtomicFile.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <string_view>
+#include <system_error>
 
 using namespace NX;
 
@@ -219,61 +222,62 @@ namespace NX
         }
     }
 
-    void ModalCreateBlueprintEWC::performBlueprintCreation(const std::string& type,
-                                                           const std::string& _name,
-                                                           const std::string& path)
+    StringAtom ModalCreateBlueprintEWC::getTypedName() const
     {
-        namespace fs = std::filesystem;
+        StringAtom name(_nameField->input->getInputtedData());
+        name.trim();
+        return name;
+    }
 
+    std::filesystem::path ModalCreateBlueprintEWC::getTargetFile() const
+    {
+        return std::filesystem::path(_pathField->input->getInputtedData())
+               / (getTypedName().toStdString() + ".nx");
+    }
+
+    bool ModalCreateBlueprintEWC::performBlueprintCreation(const std::string& type)
+    {
         BaseComponent::Ptr tmp = GetGlobalComponentFactory().create(StringAtom::Intern(type));
         if (!tmp) [[unlikely]]
         {
             criticalLog("ECS issue. Can't create component of type: {}"_f << type);
-            return;
+            _errorOutput->setText("Can't create a component of this type");
+            return false;
         }
 
-        auto name = StringAtom(_name);
-        name.trim();
-
-        tmp->setComponentName(name);
+        tmp->setComponentName(getTypedName());
 
         ECSAsset asset(""_atom);
         ECSAsset::PackObjectToAsset(asset, tmp.get());
-        auto&& j = asset.toJson().dump(4);
 
-        auto namePath = fs::path(name.toStdString() + ".nx");
-        auto pathPath = fs::path(path);
-        auto finalPath = pathPath / namePath;
-
-        std::ofstream file(finalPath);
-        if (!file.is_open()) [[unlikely]]
+        try
         {
-            criticalLog("Impossible to create or open a file: {}"_f << finalPath.generic_string());
-            return;
+            WriteFileAtomically(getTargetFile(), asset.toJson().dump(4));
         }
-
-        file.write(j.c_str(), static_cast<std::streamsize>(j.size()));
+        catch (const std::filesystem::filesystem_error& e)
+        {
+            criticalLog("Impossible to create a blueprint: {}"_f << e.what());
+            _errorOutput->setText("Can't write the file: {}"_f << e.code().message());
+            return false;
+        }
+        return true;
     }
 
     void ModalCreateBlueprintEWC::tryToDetectReplacingOfExistingFile()
     {
-        namespace fs = std::filesystem;
-
-        auto name = fs::path(_nameField->input->getInputtedData() + ".nx");
-        auto path = fs::path(_pathField->input->getInputtedData());
-        auto finalPath = path / name;
-
-        if (fs::exists(finalPath))
+        std::error_code error;
+        if (std::filesystem::exists(getTargetFile(), error))
         {
             _errorOutput->setText("Such file already exists! After creation it will be replaced!");
         }
-        else if (hasUnsupportedFileNameCharacters(name.generic_string()))
+        else if (hasUnsupportedFileNameCharacters(getTypedName().toStdStringView()))
         {
             _errorOutput->setText("Filename is not valid. Don't use spec. characters");
         }
         else
         {
-            _errorOutput->setText("");
+            // Nothing, unless the file can't even be looked for, e.g. in a folder without access.
+            _errorOutput->setText(error ? error.message().c_str() : "");
         }
     }
 
@@ -303,12 +307,13 @@ namespace NX
         _typeField->input->resetBorderColor();
         _pathField->input->resetBorderColor();
 
-        if (_nameField->input->getInputtedData().empty())
+        const auto name = getTypedName();
+        if (name.isEmpty())
         {
             _nameField->input->setBorderColor(Color4_Red);
             error = "Name is empty";
         }
-        else if (hasUnsupportedFileNameCharacters(_nameField->input->getInputtedData()))
+        else if (hasUnsupportedFileNameCharacters(name.toStdStringView()))
         {
             _nameField->input->setBorderColor(Color4_Red);
             error = "Name contains symbols not supported by Linux or Windows filenames";
@@ -326,7 +331,8 @@ namespace NX
             error = "Type is not recognized in ECS system";
         }
 
-        if (!std::filesystem::exists(_pathField->input->getInputtedData()))
+        std::error_code pathError;
+        if (!std::filesystem::is_directory(_pathField->input->getInputtedData(), pathError))
         {
             error = "Provided path doesn't exist or incorrect";
             _pathField->input->setBorderColor(Color4_Red);
@@ -338,9 +344,10 @@ namespace NX
             return;
         }
 
-        performBlueprintCreation(_typeField->input->getInputtedData(),
-                                 _nameField->input->getInputtedData(),
-                                 _pathField->input->getInputtedData());
+        if (!performBlueprintCreation(_typeField->input->getInputtedData()))
+        {
+            return;
+        }
 
         closeWindow();
         GetAssetsManager()->refreshFilesSystem();

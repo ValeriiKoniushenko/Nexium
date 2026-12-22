@@ -34,6 +34,7 @@ namespace
         using AssetsManagerWindowEWC::cutFrom;
         using AssetsManagerWindowEWC::onDraw;
         using AssetsManagerWindowEWC::pasteTo;
+        using AssetsManagerWindowEWC::selectPath;
     };
 
     class AssetsManagerWindowTests : public EditorTestUtils::EditorWindowTest
@@ -278,6 +279,40 @@ namespace
 
         EXPECT_EQ(entriesOf(_source),
                   (Entries{ "file", "folder", "folder/inner", "1_folder", "1_folder/inner" }));
+    }
+
+    // A click selects; only Copy and Cut choose what is pasted.
+    TEST_F(PasteTests, ClickingAnotherFileAfterCutPastesTheCutOne)
+    {
+        write(_source / "clicked", "clicked");
+
+        _window.cutFrom(_file);
+        _window.selectPath(_source / "clicked", false);
+        _window.pasteTo(_target);
+
+        EXPECT_EQ(entriesOf(_target), Entries{ "file" });
+        EXPECT_EQ(read(_target / "file"), "original");
+        EXPECT_EQ(entriesOf(_source), (Entries{ "clicked", "folder", "folder/inner" }));
+    }
+
+    // A right click selects the folder whose menu has "Paste".
+    TEST_F(PasteTests, PasteFromTheMenuOfAFolderPastesIntoIt)
+    {
+        _window.copyFrom(_file);
+        _window.selectPath(_target, false);
+        _window.pasteTo(_target);
+
+        EXPECT_EQ(entriesOf(_target), Entries{ "file" });
+    }
+
+    TEST_F(PasteTests, ASelectedFileIsNotPasted)
+    {
+        _window.selectPath(_file, false);
+        _window.selectPath(_folder, true);
+        _window.pasteTo(_target);
+
+        EXPECT_TRUE(entriesOf(_target).empty());
+        EXPECT_EQ(entriesOf(_source), _everything);
     }
 
     /// The opened window with an editor around it, which owns the pop-up of the tree's button.
