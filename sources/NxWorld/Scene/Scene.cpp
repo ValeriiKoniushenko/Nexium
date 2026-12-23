@@ -104,13 +104,6 @@ namespace NX
             }
         }
 
-        if (!_isFaceRequested)
-        {
-            _isFaceRequested = true;
-            nxFace = GetAssetsManager()->getFontFace(
-                "data/assets/fonts/Inter/Inter_18px-Black.nxfface"_atom);
-        }
-
         auto* activeCamera = getActiveCamera();
         if (!activeCamera)
         {
@@ -172,11 +165,6 @@ namespace NX
         if (skybox && camera.getType() == CameraType::Perspective && skyboxShader)
         {
             skybox->draw(camera, *skyboxShader);
-        }
-
-        if (nxFace)
-        {
-            nxFace->getData().drawText("Hello world", glm::vec2(0.f), camera);
         }
     }
 

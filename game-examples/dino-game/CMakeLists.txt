@@ -13,5 +13,5 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 nexium_configure_target(${TARGET_NAME})
 nexium_configure_application(${TARGET_NAME}
     APPLICATION_ID nexium
-    DISPLAY_NAME "Nexium Engine"
+    DISPLAY_NAME "Dino Game"
 )

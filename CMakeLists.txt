@@ -105,5 +105,4 @@ if(NEXIUM_ENABLE_LAYER_CHECKS)
     include("${CMAKE_CURRENT_SOURCE_DIR}/tests/cmake/CheckLayers.cmake")
 endif()
 
-# TODO: in the future it must be removed
-add_subdirectory(game-example)
+add_subdirectory(game-examples)

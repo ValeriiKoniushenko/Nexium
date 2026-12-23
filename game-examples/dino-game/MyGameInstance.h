@@ -7,18 +7,17 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
-// Module: TemplateGame
+// Module: MyGame
 
 #pragma once
 
 #include "NxWorld/Framework/GameInstance.h"
 
-class TemplateGameInstance : public NX::GameInstance
+class MyGameInstance : public NX::GameInstance
 {
 public:
-    TemplateGameInstance(int argc, char** argv);
+    MyGameInstance(int argc, char** argv);
 
 protected:
-    /// Test game only: makes sure the current scene has a Player to drive with the input system.
     void onInitializeReadCache() override;
 };

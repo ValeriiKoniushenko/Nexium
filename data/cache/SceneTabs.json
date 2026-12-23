@@ -1,8 +1,7 @@
 {
-    "current": "GameScene",
+    "current": "DinoScene",
     "formatVersion": 1,
     "open": [
-        "GameScene",
-        "TestScene"
+        "DinoScene"
     ]
 }

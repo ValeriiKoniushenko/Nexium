@@ -7,20 +7,20 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
-#include "TemplateGameInstance.h"
+#include "MyGameInstance.h"
 
-#include "Player.h"
+#include "Dino.h"
 
 #include <algorithm>
 
 using namespace NX;
 
-TemplateGameInstance::TemplateGameInstance(int argc, char** argv)
+MyGameInstance::MyGameInstance(int argc, char** argv)
     : GameInstance(argc, argv)
 {
 }
 
-void TemplateGameInstance::onInitializeReadCache()
+void MyGameInstance::onInitializeReadCache()
 {
     auto* scene = scenes.getCurrentScene();
     if (!scene)

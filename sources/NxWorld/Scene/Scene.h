@@ -178,9 +178,6 @@ namespace NX
         // Saved with the scene; a scene file without it keeps the defaults.
         LightningProps lightning;
 
-        NXFFace nxFace;
-        bool _isFaceRequested = false;
-
         Core::Delegate<void(SceneObject*)>::Ptr onObjectAdded
             = Core::Delegate<void(SceneObject*)>::Create();
 

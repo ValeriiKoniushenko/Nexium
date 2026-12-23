@@ -1,12 +1,12 @@
 {
     "_children": null,
     "_innerPosition": [
-        0.0,
-        0.0
+        760.0,
+        467.0
     ],
     "_innerSize": {
-        "height": 0.0,
-        "width": 0.0
+        "height": 134.0,
+        "width": 400.0
     },
     "_isEnabled": false,
     "_isFitContent": false,
@@ -17,16 +17,16 @@
     "_name": "",
     "_noTick": false,
     "_oldSize": {
-        "height": -1.0,
-        "width": -1.0
+        "height": 180.0,
+        "width": 420.0
     },
     "_position": [
-        0.0,
-        0.0
+        750.0,
+        431.0
     ],
     "_size": {
-        "height": 0.0,
-        "width": 0.0
+        "height": 180.0,
+        "width": 420.0
     },
     "_type": "NX::SceneDeleteConfirmation"
 }

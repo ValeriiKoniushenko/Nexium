@@ -8,14 +8,12 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 #include "Editor/EditorIntegration.h"
+#include "MyGameInstance.h"
 #include "NxRuntime/Runtime.h"
-#include "TemplateGameInstance.h"
-
-#include <iostream>
 
 int main(int argc, char** argv)
 {
-    gGameInstance = std::make_unique<TemplateGameInstance>(argc, argv);
+    gGameInstance = std::make_unique<MyGameInstance>(argc, argv);
 
     {
         NX::Runtime runtime{ *gGameInstance };
