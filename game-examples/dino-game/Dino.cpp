@@ -9,6 +9,8 @@
 
 #include "Dino.h"
 
+ECS_IMPL(Dino);
+
 void Dino::onInitialize()
 {
     NX::SceneObj::RectangleAnimated::onInitialize();

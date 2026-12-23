@@ -133,13 +133,6 @@ namespace NX
         openWindow();
     }
 
-    std::size_t ScenePropertiesWindowEWC::CountObjects(const Scene& scene)
-    {
-        std::size_t count = 0;
-        ForEachObject(scene, [&count](const BaseComponent*) { ++count; });
-        return count;
-    }
-
     std::vector<BaseCamera*> ScenePropertiesWindowEWC::FindCameras(Scene& scene)
     {
         std::vector<BaseCamera*> cameras;
@@ -276,8 +269,6 @@ namespace NX
     void ScenePropertiesWindowEWC::drawObjectsCount(const Scene& scene)
     {
         BeginRow("Objects");
-        ImGui::Text("%zu", CountObjects(scene));
-        ImGui::SetItemTooltip("Every object on the scene, children included. Top-level: %zu.",
-                              scene.getObjects().size());
+        ImGui::Text("%zu", scene.getObjects().size());
     }
 } // namespace NX

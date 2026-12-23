@@ -18,6 +18,7 @@ Also, this project is trying to be totally non-AI. To develop own skills by manu
 1. The main guideline for all of us - TDD. If you're not sure, put a test, dive deeper, and after that look at the code.
 2. If you do commit, totally never include your collaboration message. Commit message should be clear, short, and without any mentions about collaborations. After that, push it.
 3. If you have gitea-mcp connection -> use it. Create a PR, if this is a new branch, and this branch doesn't have some new PR. If you don't have Gitea MCP - ask use to install it, just in term of recomendations.
+4. If the user asks to create a task/issue/bug -> use the `create-issue` skill. It goes to YouTrack, project Nexium (NEX).
 
 ## Architecture
 
@@ -136,7 +137,8 @@ lag behind, so when they disagree with the code, trust the code.
 ## Project Workflows
 
 The skills in `.agents/skills/<name>/SKILL.md` are shared and repository-independent: they
-hold the general procedure and rules. The sections below match the skill names and hold only
+hold the general procedure and rules. The exception is `create-issue`, which is
+Nexium-only and has no section here. The sections below match the skill names and hold only
 the Nexium-specific values. Read both, and where they differ, this file wins.
 
 ### Shared configuration
