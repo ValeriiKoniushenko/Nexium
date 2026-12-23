@@ -9,16 +9,19 @@
 
 #pragma once
 
-#include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
+#include "NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h"
 
 CLASS();
-class Dino : public NX::SceneObj::RectangleAnimated
+class Dino : public NX::SceneObj::Rectangle
 {
-    ECS_DECL(Dino, NX::SceneObj::RectangleAnimated);
+    ECS_DECL(Dino, NX::SceneObj::Rectangle);
 
 protected:
     void onInitialize() override;
     void onTick(float delta) override;
+
+private:
+    void doJump();
 
 private:
     float _movementSpeed = 200.f;

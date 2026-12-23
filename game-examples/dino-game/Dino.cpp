@@ -9,14 +9,28 @@
 
 #include "Dino.h"
 
+#include "NxWorld/Framework/Input/InputController.h"
+
+using namespace NX;
+
 ECS_IMPL(Dino);
 
 void Dino::onInitialize()
 {
-    NX::SceneObj::RectangleAnimated::onInitialize();
+    NX::SceneObj::Rectangle::onInitialize();
+
+    auto* input = getOrAddChildComponent<InputController>("Input"_atom);
+
+    using Key = Platform::Keyboard::Key;
+    input->addAction("Jump"_atom, { InputBinding::Key(Key::Space) }, [this]() { doJump(); });
 }
 
 void Dino::onTick(float delta)
 {
-    NX::SceneObj::RectangleAnimated::onTick(delta);
+    NX::SceneObj::Rectangle::onTick(delta);
+}
+
+void Dino::doJump()
+{
+    infoLog("Jump");
 }

@@ -63,7 +63,7 @@ struct R<Dino>
     template<class V>
     static void ForEachBase([[maybe_unused]] V&& visitor)
     {
-		visitor(std::type_identity<NX::SceneObj::RectangleAnimated>{});
+		visitor(std::type_identity<NX::SceneObj::Rectangle>{});
 
     }
 
@@ -75,7 +75,7 @@ struct R<Dino>
             _RTryCallPreSerialize<Dino>(obj);
         }
 
-		s.write(R<NX::SceneObj::RectangleAnimated>::Serialize<RImpl>(obj).getData());
+		s.write(R<NX::SceneObj::Rectangle>::Serialize<RImpl>(obj).getData());
         if (!noSignals)
         {
             _RTryCallPostSerialize<Dino>(obj, s.logs());
@@ -98,7 +98,7 @@ struct R<Dino>
             _RTryCallPreDeserialize<Dino>(obj);
         }
 
-		R<NX::SceneObj::RectangleAnimated>::Deserialize<RImpl>(s, obj, true);
+		R<NX::SceneObj::Rectangle>::Deserialize<RImpl>(s, obj, true);
         if (!noSignals)
         {
             _RTryCallPostDeserialize<Dino>(obj, s.logs());
