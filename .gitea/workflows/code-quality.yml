@@ -118,15 +118,15 @@ jobs:
       - name: Build Clang Debug
         working-directory: cache/clang/debug
         run: sh scripts/ci/gitea/runners/build_variant.sh .gitea/ci-config.sh clang
-      - name: Capture TemplateGame UI
+      - name: Capture DinoGame UI
         working-directory: cache/gcc/debug
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
           GITEA_AUTH_SCHEME: Bearer
         run: |
           sh scripts/ci/gitea/runners/run_ci_check.sh .gitea/ci-config.sh capture-ui
-          echo '## TemplateGame UI' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Captured and published `template-game-ui.png`.' >> "$GITHUB_STEP_SUMMARY"
+          echo '## DinoGame UI' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Captured and published `dino-game-ui.png`.' >> "$GITHUB_STEP_SUMMARY"
       - name: Unit tests
         working-directory: cache/gcc/debug
         run: sh scripts/ci/gitea/runners/run_ci_check.sh .gitea/ci-config.sh tests

@@ -137,19 +137,6 @@ namespace NX
         }
     }
 
-    /*void AssetsManagerWindowEWC::ioFieldsUpdate(DataStream& out)
-    {
-        BaseFloatEWC::ioFieldsUpdate(out);
-
-        auto stream = out.dedicatedNesting("AssetsManagerWindowEWC");
-
-        stream.field("openedPath", _openedPath);
-        if (stream.getMode() == DataStream::Mode::Input && !std::filesystem::exists(_openedPath))
-        {
-            _openedPath = Foundation::Config::Path::projectAbsPath;
-        }
-    }*/
-
     void AssetsManagerWindowEWC::onPreInitialize()
     {
         BaseFloatEWC::onPreInitialize();
@@ -236,14 +223,7 @@ namespace NX
         BaseFloatEWC::onOpen();
         createGui();
 
-        if (_openedPath.empty())
-        {
-            openPath(Foundation::Config::Path::assets);
-        }
-        else
-        {
-            openPath(_openedPath);
-        }
+        openPath(getFolderToOpen());
 
         // passed 'true' to ignore scan of already scanned filesystem on the Engine start.
         refresh(true);
@@ -295,7 +275,11 @@ namespace NX
             selectPath(path, false);
         }
 
+        const auto& project = Foundation::Config::Path::projectAbsPath;
         _openedPath = finalPath;
+        _openedPathInProject = IsInside(finalPath, project)
+                                   ? std::filesystem::relative(finalPath, project)
+                                   : std::filesystem::path{};
         auto str = finalPath.generic_string();
         if (!str.empty() && (str.back() == '/' || str.back() == '\\'))
         {
@@ -303,6 +287,18 @@ namespace NX
         }
 
         _pathInput->setInputtedData(str);
+    }
+
+    std::filesystem::path AssetsManagerWindowEWC::getFolderToOpen() const
+    {
+        const auto& project = Foundation::Config::Path::projectAbsPath;
+        // _openedPath is set only when the window is reopened.
+        const auto folder = !_openedPath.empty()           ? _openedPath
+                            : _openedPathInProject.empty() ? project
+                                                           : project / _openedPathInProject;
+
+        std::error_code ec;
+        return std::filesystem::is_directory(folder, ec) ? folder : project;
     }
 
     void AssetsManagerWindowEWC::copyFrom(const std::filesystem::path& path)
@@ -806,14 +802,6 @@ namespace NX
                                  });
 
                 invalidate = true;
-            }
-
-            if (IsImageFileExtension(path.extension()))
-            {
-                if (ImGui::MenuItem(ICON_FA_CODE_FORK " Inherit to .nxtex"))
-                {
-                    TextureAsset::InheritImageToTexture(path);
-                }
             }
 
             if (ImGui::MenuItem("Open in explorer"))

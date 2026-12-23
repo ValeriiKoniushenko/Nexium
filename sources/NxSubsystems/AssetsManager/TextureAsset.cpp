@@ -28,7 +28,7 @@ namespace NX
             return;
         }
 
-        // TextureAsset temp;
+        TextureAsset temp(BaseAsset::CreateLogicAssetPath(imagePath, fileExtension));
     }
 
     void TextureAsset::setFilePath(const std::filesystem::path& value)

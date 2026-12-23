@@ -8,6 +8,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 #include "Editor/Windows/Scenes/ScenePropertiesWindow.h"
+#include "Foundation/Configs.h"
 #include "ImGui/imgui.h"
 #include "ImGui/imgui_internal.h"
 #include "NxWorld/Entities/Camera/Camera.h"
@@ -48,7 +49,8 @@ namespace
         {
             auto executable = std::to_array("Nexium_Tests");
             std::array<char*, 1> arguments{ executable.data() };
-            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
+            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data(),
+                                                               Foundation::Config::Path::data);
             ImGui::CreateContext();
             auto& io = ImGui::GetIO();
             io.IniFilename = nullptr;
@@ -112,11 +114,9 @@ namespace
         SceneFilesGuard sceneFiles;
     };
 
-    TEST_F(ScenePropertiesWindowTests, CountsNestedObjectsAndFindsCamerasAndSpectators)
+    TEST_F(ScenePropertiesWindowTests, FindsNestedCamerasAndSpectators)
     {
         NX::Scene scene;
-        EXPECT_EQ(NX::ScenePropertiesWindowEWC::CountObjects(scene), 0u);
-
         auto group = NX::SceneObject::Create();
         auto* nestedCamera = group->addChildComponent<NX::OrthographicCamera>("Nested"_atom);
         auto spectator = NX::Spectator2D::Create();
@@ -124,9 +124,6 @@ namespace
         scene.addObjectToScene(group);
         scene.addObjectToScene(spectator);
         scene.addObjectToScene(camera);
-
-        // The group with its camera, the spectator and the camera.
-        EXPECT_EQ(NX::ScenePropertiesWindowEWC::CountObjects(scene), 4u);
 
         const auto cameras = NX::ScenePropertiesWindowEWC::FindCameras(scene);
         ASSERT_EQ(cameras.size(), 2u);

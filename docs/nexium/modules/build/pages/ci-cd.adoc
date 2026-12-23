@@ -30,7 +30,7 @@ repository-local helpers are `.gitea/check_commit_messages.py`,
 |Clang-tidy |`tidy` against the GCC build directory with `--fail-on error`, under a 10-minute step timeout. Only when `CPP_CHANGED`.
 |Build GCC Debug |`build_variant.sh ... gcc`.
 |Prepare/Configure/Build Clang Debug |The same steps against the second checkout.
-|Capture TemplateGame UI |`capture-ui` runs the built game headless and publishes `template-game-ui.png`.
+|Capture DinoGame UI |`capture-ui` runs the built game headless and publishes `dino-game-ui.png`.
 |Unit tests |`tests` runs `bin/Nexium_Tests` directly.
 |Coverage |`configure_coverage.sh`, then the `coverage` check builds the `Nexium_Coverage` target; `publish-coverage` posts the report and the job summary quotes `summary.txt`. Only when `CPP_CHANGED`.
 |Unit tests under Valgrind |`valgrind-tests`. Only when `CPP_CHANGED`.

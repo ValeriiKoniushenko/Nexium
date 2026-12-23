@@ -8,6 +8,7 @@
 //     http://www.apache.org/licenses/LICENSE-2.0
 
 #include "Editor/Windows/Scenes/SceneTabs/SceneDeleteConfirmation.h"
+#include "Foundation/Configs.h"
 #include "NxWorld/Framework/GameInstance.h"
 #include "Runtime/SceneFilesGuard.h"
 
@@ -25,7 +26,8 @@ namespace
         {
             auto executable = std::to_array("Nexium_Tests");
             std::array<char*, 1> arguments{ executable.data() };
-            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
+            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data(),
+                                                               Foundation::Config::Path::data);
             ImGui::CreateContext();
             auto& io = ImGui::GetIO();
             io.IniFilename = nullptr;

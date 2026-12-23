@@ -29,7 +29,7 @@ Run these commands from the repository root after entering the checkout.
 Use a fresh build directory when changing compiler or generator.
 Initialize all submodules, including `.agents/Agents`; a source ZIP alone is insufficient.
 
-The executable is `build/bin/TemplateGame`. The build generates reflection metadata automatically.
+The executable is `build/bin/DinoGame`. The build generates reflection metadata automatically.
 Tests, benchmarks, coverage, and optional 3D support are disabled by default; enable them
 through the options in xref:build:cmake-structure.adoc[CMake Infrastructure].
 On Linux the build also writes a `nexium.desktop` launcher next to the executable.

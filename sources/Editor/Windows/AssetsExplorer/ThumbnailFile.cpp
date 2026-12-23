@@ -277,6 +277,14 @@ namespace NX
                 _actions.rename(_path);
             }
 
+            if (IsImageFileExtension(_path))
+            {
+                if (ImGui::MenuItem(ICON_FA_CODE_FORK " Inherit to .nxtex"))
+                {
+                    TextureAsset::InheritImageToTexture(_path);
+                }
+            }
+
             if (ImGui::MenuItem(ICON_FA_TRASH " Delete selected file[s]"))
             {
                 deleteSelectedFileOrFiles();

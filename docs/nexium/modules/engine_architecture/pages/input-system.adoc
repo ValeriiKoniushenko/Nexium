@@ -488,7 +488,7 @@ component is safe.
 
 === Player
 
-`game-example/Player` follows the spectator pattern: it reuses or adds a child controller named
+`game-examples/dino-game/Player` follows the spectator pattern: it reuses or adds a child controller named
 `Input` and registers one `Move` action from W/A/S/D and the arrow keys, using `negated()` and
 `swizzled()` to build a 2D value. `onTick()` clamps it to `[-1, 1]`, because two keys for one
 direction add up. See xref:gameplay:scripting.adoc[Gameplay Hooks].
@@ -505,7 +505,7 @@ Implementation: `Platform/Input/Events/*.h`, `Platform/Input/{Window,Glfw,Cursor
 `NxWorld/Framework/InputSystem.{h,cpp}`,
 `NxWorld/Framework/Input/{InputController,InputActionTypes}.{h,cpp}`,
 `Editor/GameEditor.cpp`, `Editor/Windows/{NxECSBasedEditor,EditorSettings}.cpp`,
-`NxWorld/Scene/SceneObjects/Spectator/Spectator.cpp`, and `game-example/Player.cpp`.
+`NxWorld/Scene/SceneObjects/Spectator/Spectator.cpp`, and `game-examples/dino-game/Player.cpp`.
 Checks: `tests/Runtime/InputEventsTests.cpp`, `tests/ECSTests/InputControllerTests.cpp`,
 `tests/ECSTests/InputActionStateTests.cpp`, `tests/ECSTests/InputRoutingTests.cpp`, and
 `tests/Runtime/SceneInputTests.cpp`.

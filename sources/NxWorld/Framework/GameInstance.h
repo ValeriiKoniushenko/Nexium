@@ -66,7 +66,7 @@ namespace NX
         [[nodiscard]] Core::ISize2 getRenderSize() const;
         [[nodiscard]] float getTimeout() const noexcept { return _timeout; }
 
-        [[nodiscard]] std::filesystem::path getProjectWideAssetsPath() const;
+        [[nodiscard]] const std::filesystem::path& getProjectWideAssetsPath() const;
 
         void resetCamera();
 

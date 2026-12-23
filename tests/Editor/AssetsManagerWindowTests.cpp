@@ -11,6 +11,7 @@
 #include "Editor/Windows/AssetsExplorer/AssetsManagerWindow.h"
 #include "Editor/Windows/ModalCreateBlueprint.h"
 #include "EditorWindowFixture.h"
+#include "Foundation/Configs.h"
 #include "NxRuntime/Runtime.h"
 
 #include "gtest/gtest.h"
@@ -120,6 +121,72 @@ namespace
         const auto* explorer = findChild("Explorer");
         ASSERT_NE(explorer, nullptr);
         EXPECT_TRUE(explorer->SkipItems); // otherwise this test checks nothing
+    }
+
+    /// The window's saved state is committed with data/, so it must work on every machine.
+    class OpenedFolderTests : public AssetsManagerWindowTests
+    {
+    protected:
+        /// Its own name, so the window is not restored from the cache in data/.
+        static constexpr const char* name = "OpenedFolderTests";
+
+        /// Saves a window that shows `folder`.
+        [[nodiscard]] static nlohmann::json saveWith(const std::filesystem::path& folder)
+        {
+            TestAssetsManagerWindow window{ Core::StringAtom(name) };
+            window.openWindow();
+            window.tryOpenPath(folder);
+            EXPECT_EQ(window.getOpenedPath(), folder);
+            return window.serialize();
+        }
+
+        /// The folder shown by a window restored from `saved`.
+        [[nodiscard]] static std::filesystem::path restoreFrom(const nlohmann::json& saved)
+        {
+            TestAssetsManagerWindow window{ Core::StringAtom(name) };
+            RResourceStream<RJsonResourceStream> stream(saved);
+            window.deserialize(stream);
+            return window.getOpenedPath();
+        }
+
+        const std::filesystem::path _project = Foundation::Config::Path::projectAbsPath;
+    };
+
+    TEST_F(OpenedFolderTests, AFolderOfTheProjectIsRestoredWithoutSavingWhereTheProjectIs)
+    {
+        const auto folder = _project / "data" / "assets";
+
+        const auto saved = saveWith(folder);
+
+        EXPECT_FALSE(saved.dump().contains(_project.generic_string())) << saved.dump(4);
+        EXPECT_EQ(restoreFrom(saved), folder);
+    }
+
+    TEST_F(OpenedFolderTests, AFolderOutsideTheProjectIsNotSaved)
+    {
+        const auto saved = saveWith(_directory);
+
+        EXPECT_FALSE(saved.dump().contains(_directory.filename().generic_string()))
+            << saved.dump(4);
+        EXPECT_EQ(restoreFrom(saved), _project);
+    }
+
+    TEST_F(OpenedFolderTests, AMissingFolderIsReplacedWithTheProject)
+    {
+        const auto folder = _project / "data" / _directory.filename();
+        std::filesystem::create_directory(folder);
+        const auto saved = saveWith(folder);
+        std::filesystem::remove(folder);
+
+        EXPECT_EQ(restoreFrom(saved), _project);
+    }
+
+    TEST_F(OpenedFolderTests, ANewWindowShowsTheProject)
+    {
+        TestAssetsManagerWindow window{ Core::StringAtom(name) };
+        window.openWindow();
+
+        EXPECT_EQ(window.getOpenedPath(), _project);
     }
 
     /// The test's directory holds source/file, source/folder/inner and an empty target/.

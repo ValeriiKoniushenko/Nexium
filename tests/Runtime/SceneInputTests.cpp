@@ -7,6 +7,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "Foundation/Configs.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
 #include "NxWorld/Framework/InputSystem.h"
@@ -52,7 +53,8 @@ namespace
             NX::GetInputSystem().resetInput();
             auto executableName = std::to_array("Nexium_Tests");
             std::array<char*, 1> arguments{ executableName.data() };
-            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
+            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data(),
+                                                               Foundation::Config::Path::data);
             gGameInstance->setApplicationIntegration(&viewport);
             // Makes a wheel step move a spectator by a measurable amount.
             gGameInstance->world.internal_UpdateTimeDelta(1.f);

@@ -99,7 +99,7 @@ sudo apt install mold
 
 Take into account, due to active development, the real game & engine were not divided. So, now you can write your own
 game as a part of the engine. It will be fixed in the nearest future. Also, you can find a Demo Game in the root of the
-project under the name 'game-example'. After successfully building
-you can run it by the next path: ```<build_dir>/bin/TemplateGame```.
+project under the name 'game-examples/dino-game'. After successfully building
+you can run it by the next path: ```<build_dir>/bin/DinoGame```.
 
 About documentation: the same reason. After the first beta version, all documentation will be added here.

@@ -70,8 +70,8 @@ Known layering violation: `Subsystem::Graphics` (`Font.cpp`) includes
 No target name is also a prefix of another target: each module's root-folder library is named `<Module>::Base` (`Foundation`, `World`, `Runtime`, `Editor`) next to its nested libraries,
 and there is no combined `Nexium::RawBackend` or `Nexium::Fundamental` target.
 
-The application chain is `TemplateGame -> Editor -> Runtime -> World`.
-TemplateGame retains Editor with WHOLE_ARCHIVE.
+The application chain is `DinoGame -> Editor -> Runtime -> World`.
+DinoGame retains Editor with WHOLE_ARCHIVE.
 WHOLE_ARCHIVE retains otherwise unreferenced component registrations in these static libraries.
 
 == Runtime ownership

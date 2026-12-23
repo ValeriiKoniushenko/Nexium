@@ -13,12 +13,12 @@ To change scenes from gameplay code, use `GetSceneManager()->requestCurrentScene
 `request*` calls; the immediate calls are refused during a tick. See xref:scenes.adoc[Scenes].
 
 The hooks are declared in `NxWorld/Framework/GameInstance.h`.
-`game-example/TemplateGameInstance` currently inherits their default behavior without overrides,
+`game-examples/dino-game/MyGameInstance` currently adds no behavior of its own in them,
 so all example behavior lives in components instead.
 
 == The worked example
 
-`game-example/Player` is the pattern to copy for gameplay behavior. It derives from
+`game-examples/dino-game/Player` is the pattern to copy for gameplay behavior. It derives from
 `RectangleAnimated`.
 
 * `onInitialize()` reuses or adds a child `InputController` named `Input` and registers one

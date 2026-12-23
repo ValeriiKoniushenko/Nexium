@@ -247,6 +247,11 @@ namespace NX
         onSaveAll();
     }
 
+    const std::filesystem::path& GameInstance::getProjectWideAssetsPath() const
+    {
+        return _projectWideAssetsPath;
+    }
+
     void GameInstance::resetCamera()
     {
         if (auto* scene = scenes.getCurrentScene())

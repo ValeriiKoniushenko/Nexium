@@ -10,6 +10,7 @@
 #include "Editor/EditorIntegration.h"
 #include "Editor/ObjectPicker.h"
 #include "Editor/Windows/GameViewport.h"
+#include "Foundation/Configs.h"
 #include "NxRuntime/Runtime.h"
 #include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstance.h"
@@ -71,7 +72,8 @@ namespace
     protected:
         void SetUp() override
         {
-            gGameInstance = std::make_unique<NX::GameInstance>(1, _arguments.data());
+            gGameInstance = std::make_unique<NX::GameInstance>(1, _arguments.data(),
+                                                               Foundation::Config::Path::data);
             gGameInstance->setApplicationIntegration(&_viewport);
         }
 

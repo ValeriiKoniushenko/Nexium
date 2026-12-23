@@ -28,7 +28,7 @@ namespace
     public:
         void useOnlyAssetPath(const fs::path& path)
         {
-            _registeredPaths.clear();
+            _lookUpPaths.clear();
             registerNewAssetPath(path);
         }
 
@@ -199,7 +199,7 @@ TEST_F(AssetsManagerTest, ConstructorRegistersDataPathAndCreatesDefaultAtlas)
 {
     TestAssetsManager manager;
 
-    ASSERT_TRUE(manager.getRegisteredPaths().contains(Foundation::Config::Path::data));
+    ASSERT_TRUE(manager.getLookUpPaths().contains(Foundation::Config::Path::data));
     ASSERT_EQ(1u, manager.getAtlasesCount());
     ASSERT_EQ(&manager.getTextureAtlas(), &manager.getAtlas("default"_atom));
     ASSERT_EQ((std::vector<StringAtom>{ "default"_atom }), manager.getAtlasesAsVector());
@@ -207,7 +207,7 @@ TEST_F(AssetsManagerTest, ConstructorRegistersDataPathAndCreatesDefaultAtlas)
 
     manager.registerNewAssetPath(root);
     manager.registerNewAssetPath(root);
-    ASSERT_EQ(2u, manager.getRegisteredPaths().size());
+    ASSERT_EQ(2u, manager.getLookUpPaths().size());
 }
 
 TEST_F(AssetsManagerTest, NodeTypeRecognizesFoldersCodeImagesAndNxAssets)

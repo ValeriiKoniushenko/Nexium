@@ -1,6 +1,6 @@
 = Getting Started
 
-Complete xref:installation.adoc[Installation], then run `build/bin/TemplateGame` from the repository root.
+Complete xref:installation.adoc[Installation], then run `build/bin/DinoGame` from the repository root.
 This opens the editor and loads the saved scenes, open scene tabs, and window layout from `data/`.
 Keep the checkout available: resource paths are based on the project location recorded at build time.
 
@@ -70,8 +70,8 @@ Check Logs after saving; the current success notification does not verify every 
 
 == Next steps
 
-For a brief launch check, run `build/bin/TemplateGame --timeout 5`; it still requires graphics and saves on exit.
+For a brief launch check, run `build/bin/DinoGame --timeout 5`; it still requires graphics and saves on exit.
 Without a display, `NEXIUM_HEADLESS_GL=1` under Xvfb requests a 4.5 context, which is how CI runs it.
-To change gameplay, start with `game-example/TemplateGameInstance` and registered C++ components,
+To change gameplay, start with `game-examples/dino-game/MyGameInstance` and registered C++ components,
 then rebuild. See xref:gameplay:scripting.adoc[Gameplay Hooks] and
 xref:gameplay:scenes.adoc[Scenes] for update and persistence behavior.

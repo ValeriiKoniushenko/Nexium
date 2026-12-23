@@ -52,6 +52,8 @@ namespace NX
         void onUpdate() override;
         void createGui();
         void openPath(const std::filesystem::path& path);
+        /// The folder to show when the window opens: the last one, or the project if it is gone.
+        [[nodiscard]] std::filesystem::path getFolderToOpen() const;
 
         void copyFrom(const std::filesystem::path& path);
         void cutFrom(const std::filesystem::path& path);
@@ -140,8 +142,11 @@ namespace NX
         }
 
     private:
-        FIELD();
         std::filesystem::path _openedPath;
+        // What is saved of _openedPath: its path from the project folder, so that the saved window
+        // works on every machine. Empty for the project folder itself and for folders outside it.
+        FIELD();
+        std::filesystem::path _openedPathInProject;
         bool _isCopy = true;
     };
 } // namespace NX

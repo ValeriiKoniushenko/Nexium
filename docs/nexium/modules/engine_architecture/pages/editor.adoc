@@ -39,7 +39,7 @@ adding a tagged component type; there is no central window list to edit.
 `registerNewWindow()` records the type, appends the instance, and opens or closes it according
 to the requested initial state. Windows are looked up by type, optionally filtered by a regex
 over the window title: `getWindow<T>()`, `showWindow<T>()`, `tryToOpenWindow<T>()`.
-`TemplateGame` links Editor with `WHOLE_ARCHIVE` so these registrations survive linking.
+`DinoGame` links Editor with `WHOLE_ARCHIVE` so these registrations survive linking.
 
 Current windows include the root dock, menu bar, scene tree, object properties, assets
 explorer, game viewport, logs, world settings, editor settings, a shader inspector, an image

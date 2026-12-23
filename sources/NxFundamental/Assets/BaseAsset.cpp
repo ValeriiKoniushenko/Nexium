@@ -29,9 +29,10 @@ namespace NX
             return {};
         }
 
-        return StringAtom::Intern(
-            (assetPath.parent_path() / (assetPath.stem().generic_string() + newExtension.data()))
-                .generic_string());
+        auto adjustedPath
+            = assetPath.parent_path() / (assetPath.stem().generic_string() + newExtension.data());
+
+        return StringAtom::Intern((adjustedPath).generic_string());
     }
 
     void BaseAsset::loadRequest()

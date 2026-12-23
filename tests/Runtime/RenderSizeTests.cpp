@@ -7,6 +7,7 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
+#include "Foundation/Configs.h"
 #include "Graphics/GLContextTest.h"
 #include "NxWorld/Framework/GameInstance.h"
 #include "Platform/Input/Window.h"
@@ -34,7 +35,7 @@ TEST_F(RenderSizeTests, GameOnlyRenderSizeMatchesTheFramebufferTheViewportUses)
 
     auto executableName = std::to_array("Nexium_Tests");
     std::array<char*, 1> arguments{ executableName.data() };
-    NX::GameInstance gameInstance{ 1, arguments.data() };
+    NX::GameInstance gameInstance{ 1, arguments.data(), Foundation::Config::Path::data };
     gameInstance.window = &window;
     gameInstance.renderMode = NX::GameInstance::RenderMode::GameOnly;
 

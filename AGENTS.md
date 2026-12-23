@@ -46,7 +46,7 @@ lag behind, so when they disagree with the code, trust the code.
   `ApplicationIntegration` interface, never directly. The one known violation is `NxSubsystems/Graphics/Font.cpp`,
   which includes `Camera.h` from `NxWorld`; don't add more.
 - Each layer is split into small CMake targets with names like `Nexium::World::Base`. Add new sources and public headers
-  to the module's `CMakeLists.txt`, unless it uses a glob, as `Editor` and `game-example` do.
+  to the module's `CMakeLists.txt`, unless it uses a glob, as `Editor` and `game-examples/dino-game` do.
 - `Core::` types such as `StringAtom`, `IntrusivePtr`, and `Delegate` come from `dependencies/Utils`.
 
 ### Components (ECS)
@@ -64,8 +64,8 @@ lag behind, so when they disagree with the code, trust the code.
 
 ### Runtime and scenes
 
-- `game-example/main.cpp` creates the global `gGameInstance`, then `Runtime` and `EditorIntegration`. The editor is
-  always linked in; F1 switches between it and the plain game view.
+- `game-examples/dino-game/main.cpp` creates the global `gGameInstance`, then `Runtime` and `EditorIntegration`. The
+  editor is always linked in; F1 switches between it and the plain game view.
 - `GameInstance` owns `World` (time and start scene), `SceneManager`, and `AssetsManager`. Reach them through the
   functions in `NxWorld/Framework/GameInstanceAccess.h`, such as `GetWorld()` and `GetCurrentCamera()`. `ShaderManager`,
   `InputSystem`, and `CacheSystem` are singletons with similar `Get...()` functions.
@@ -114,8 +114,8 @@ lag behind, so when they disagree with the code, trust the code.
   `"data/assets/Player.nx"_atom`, so moving or renaming a file breaks references to it.
 - `InputSystem` queues window and gamepad events and offers them to `InputController` components in priority order. By
   default, a controller that has a binding for an event consumes it. Gameplay code adds actions to a controller and
-  reads their values; see `game-example/Player.cpp`.
-- `GetCacheSystem()` saves JSON under `data/`, and that path is compiled in. Running `TemplateGame` from any directory
+  reads their values; see `game-examples/dino-game/Player.cpp`.
+- `GetCacheSystem()` saves JSON under `data/`, and that path is compiled in. Running `DinoGame` from any directory
   rewrites tracked files there on exit: scenes, the world, and editor windows. Compare `git status` before and after a
   run, and don't commit changes you didn't intend.
 
@@ -170,7 +170,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DNEXIUM_DISABLE_TESTS=OFF
 cmake --build build --parallel
 ```
 
-The all-target build runs `CodeGenerator` and builds `TemplateGame`, plus `Nexium_Tests` and
+The all-target build runs `CodeGenerator` and builds `DinoGame`, plus `Nexium_Tests` and
 `Nexium_ECS_Benchmarks` when enabled. Current Linux CI (`cpp-ci` image, Debian 13) uses
 Clang 22 and GCC 14; no Windows job is configured.
 
@@ -194,10 +194,10 @@ Both commands must exit successfully:
 
 ```sh
 build/bin/Nexium_Tests
-build/bin/TemplateGame --timeout 2
+build/bin/DinoGame --timeout 2
 ```
 
-`TemplateGame` needs a working graphical/OpenGL environment.
+`DinoGame` needs a working graphical/OpenGL environment.
 
 ### `codegen`
 
@@ -268,7 +268,7 @@ CI also checks the game in a headless Xvfb environment:
 
 ```sh
 python3 .gitea/run_game_valgrind.py \
-  --executable build/bin/TemplateGame --timeout 5 \
+  --executable build/bin/DinoGame --timeout 5 \
   --suppressions valgrind.supp \
   --window-cache data/cache/RootWindow.json \
   --environment NEXIUM_HEADLESS_GL=1 --no-gitea

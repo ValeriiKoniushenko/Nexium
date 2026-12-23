@@ -1,6 +1,6 @@
 = Application Lifecycle
 
-`game-example/main.cpp` creates `gGameInstance`, then a `Runtime` and `EditorIntegration`.
+`game-examples/dino-game/main.cpp` creates `gGameInstance`, then a `Runtime` and `EditorIntegration`.
 Runtime borrows the instance; the integration attaches editor hooks through `ApplicationIntegration`.
 
 == Startup
