@@ -6,13 +6,13 @@
     ],
     "_innerSize": {
         "height": 256.0,
-        "width": 1880.0
+        "width": 1489.0
     },
     "_isEnabled": true,
     "_isFitContent": false,
     "_levelFilter": [
         {
-            "isActive": false,
+            "isActive": true,
             "level": "trace"
         },
         {
@@ -20,7 +20,7 @@
             "level": "debug"
         },
         {
-            "isActive": false,
+            "isActive": true,
             "level": "info"
         },
         {
@@ -45,7 +45,7 @@
     "_noTick": false,
     "_oldSize": {
         "height": 302.0,
-        "width": 1900.0
+        "width": 1509.0
     },
     "_position": [
         10.0,
@@ -53,7 +53,7 @@
     ],
     "_size": {
         "height": 302.0,
-        "width": 1900.0
+        "width": 1509.0
     },
     "_type": "NX::LogsWindowEWC"
 }

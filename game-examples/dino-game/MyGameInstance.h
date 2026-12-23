@@ -19,5 +19,7 @@ public:
     MyGameInstance(int argc, char** argv);
 
 protected:
+    void onPreInitialize() override;
+
     void onInitializeReadCache() override;
 };

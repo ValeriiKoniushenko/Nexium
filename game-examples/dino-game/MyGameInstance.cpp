@@ -10,6 +10,7 @@
 #include "MyGameInstance.h"
 
 #include "Dino.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
 
 #include <algorithm>
 
@@ -18,6 +19,11 @@ using namespace NX;
 MyGameInstance::MyGameInstance(int argc, char** argv)
     : GameInstance(argc, argv)
 {
+}
+
+void MyGameInstance::onPreInitialize()
+{
+    GetAssetsManager()->registerNewAssetPath(DINO_GAME_DIR / std::filesystem::path("assets"));
 }
 
 void MyGameInstance::onInitializeReadCache()

@@ -105,7 +105,7 @@ namespace NX
         std::unordered_set<Core::StringAtom> foundSkyboxes;
         bool scanCompleted = true;
 
-        for (const auto& registeredPath : _registeredPaths)
+        for (const auto& registeredPath : _lookUpPaths)
         {
             try
             {
@@ -300,7 +300,7 @@ namespace NX
     void AssetsManager::registerNewAssetPath(fs::path path)
     {
         infoLog("Registered new asset path: " + path.generic_string());
-        _registeredPaths.emplace(std::move(path));
+        _lookUpPaths.emplace(std::move(path));
     }
 
     NXECSAsset AssetsManager::getEcsAsset(const Core::StringAtom& logicPath)
@@ -422,9 +422,9 @@ namespace NX
         return count;
     }
 
-    const std::set<fs::path>& AssetsManager::getRegisteredPaths() const noexcept
+    const std::set<fs::path>& AssetsManager::getLookUpPaths() const noexcept
     {
-        return _registeredPaths;
+        return _lookUpPaths;
     }
 
     Core::StringAtom AssetsManager::OpenFileSelectionDialog(const std::vector<std::string>& filter)

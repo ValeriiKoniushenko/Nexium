@@ -106,7 +106,7 @@ namespace NX
         void unloadAllResources();
 
         // ====== Path registration ======
-        [[nodiscard]] const std::set<std::filesystem::path>& getRegisteredPaths() const noexcept;
+        [[nodiscard]] const std::set<std::filesystem::path>& getLookUpPaths() const noexcept;
         void registerNewAssetPath(std::filesystem::path path);
         [[nodiscard]] bool validatePath(const Core::StringAtom& logicPath, const char* requiredExt);
 
@@ -218,7 +218,7 @@ namespace NX
             findAssetByPath(const std::filesystem::path& path);
 
     protected:
-        std::set<std::filesystem::path> _registeredPaths;
+        std::set<std::filesystem::path> _lookUpPaths;
         std::unordered_map<Core::StringAtom, NX::TextureAtlas> _textureAtlases;
         std::unordered_map<Core::StringAtom, NX::NXECSAsset> _ecsAssets;
         std::unordered_map<Core::StringAtom, NX::AssetRef<NX::BaseAsset>> _textures;

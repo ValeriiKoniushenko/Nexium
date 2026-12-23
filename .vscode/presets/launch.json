@@ -2,10 +2,10 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "TemplateGame (GDB)",
+            "name": "DinoGame (GDB)",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/build/bin/TemplateGame",
+            "program": "${workspaceFolder}/build/bin/DinoGame",
             "args": [],
             "cwd": "${workspaceFolder}",
             "MIMode": "gdb",

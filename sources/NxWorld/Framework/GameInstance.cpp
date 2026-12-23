@@ -156,7 +156,11 @@ namespace NX
         std::cout << std::fixed << std::setprecision(15);
         spdlog::set_pattern(Foundation::Config::spdlogPattern);
 
-        NX_LATENCY_POINT("start");
+        NX_LATENCY_POINT("onPreInitialize");
+
+        onPreInitialize();
+
+        NX_LATENCY_POINT("Window creation");
         //-------------------- WINDOW ---------------------
         window = &Platform::GetWindow();
         window->create(Foundation::Config::defaultWindowName,
@@ -165,12 +169,12 @@ namespace NX
         _subscriptionPool << window->onFramebufferResize->subscribeAndGetID([this](Core::ISize2)
                                                                             { updateViewport(); });
 
-        NX_LATENCY_POINT("Window - inited");
+        NX_LATENCY_POINT("Assets manager");
 
         //-------------------- ASSETS MANAGER ---------------------
         GetAssetsManager()->initScanFileSystem();
 
-        NX_LATENCY_POINT("AssetsManager - inited");
+        NX_LATENCY_POINT("Shader manager");
 
         //-------------------- SHADER MANAGER ---------------------
         GetShaderManager().loadShaders(Foundation::Config::Path::shaders);
@@ -184,7 +188,7 @@ namespace NX
         }
         initializeShaders();
 
-        NX_LATENCY_POINT("ShaderManager - inited");
+        NX_LATENCY_POINT("ECS");
 
         //-------------------- ECS ---------------------
         if (_applicationIntegration)
@@ -197,15 +201,19 @@ namespace NX
             _applicationIntegration->initialize();
         }
 
-        NX_LATENCY_POINT("ECS - inited");
-        NX_LATENCY_POINT("Scene - inited");
+        NX_LATENCY_POINT("Start up read cache");
 
         startUpReadCache();
+
+        NX_LATENCY_POINT("Load core resources");
+
         loadCoreResources();
 
-        NX_LATENCY_POINT("Resources - inited");
+        NX_LATENCY_POINT("Post initialize");
 
-        NX_LATENCY_POINT("end");
+        onPostInitialize();
+
+        NX_LATENCY_POINT("Game instance initialized");
     }
 
     void GameInstance::startUpReadCache()

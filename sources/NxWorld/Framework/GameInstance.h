@@ -84,6 +84,8 @@ namespace NX
         virtual void onLoadShaders() {}
         virtual void onLoadCoreResources() {}
         virtual void onInitializeReadCache() {}
+        virtual void onPreInitialize() {}
+        virtual void onPostInitialize() {}
 
     protected:
         Core::DelegateSubscriberPoolGuard _subscriptionPool;
