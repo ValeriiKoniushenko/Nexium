@@ -1,12 +1,12 @@
 {
     "_children": null,
     "_innerPosition": [
-        70.0,
-        96.0
+        351.0,
+        72.0
     ],
     "_innerSize": {
-        "height": 154.0,
-        "width": 180.0
+        "height": 647.0,
+        "width": 1158.0
     },
     "_isEnabled": false,
     "_isFitContent": false,
@@ -17,16 +17,16 @@
     "_name": "Image viewer",
     "_noTick": false,
     "_oldSize": {
-        "height": 200.0,
-        "width": 200.0
+        "height": 693.0,
+        "width": 1178.0
     },
     "_position": [
-        60.0,
-        60.0
+        341.0,
+        36.0
     ],
     "_size": {
-        "height": 200.0,
-        "width": 200.0
+        "height": 693.0,
+        "width": 1178.0
     },
     "_type": "NX::ImageViewerEWC"
 }
