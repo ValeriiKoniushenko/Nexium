@@ -87,7 +87,8 @@ namespace NX
         gGameInstance->saveAllToCache();
     }
 
-    GameInstance::GameInstance(int argc, char** argv)
+    GameInstance::GameInstance(int argc, char** argv, std::filesystem::path projectWideAssetsPath)
+        : _projectWideAssetsPath(std::move(projectWideAssetsPath))
     {
         NX_LATENCY_POINT("Game start");
 
@@ -172,6 +173,7 @@ namespace NX
         NX_LATENCY_POINT("Assets manager");
 
         //-------------------- ASSETS MANAGER ---------------------
+        GetAssetsManager()->registerNewAssetPath(_projectWideAssetsPath);
         GetAssetsManager()->initScanFileSystem();
 
         NX_LATENCY_POINT("Shader manager");

@@ -9,6 +9,8 @@
 
 #include "Dino.h"
 
+#include "NxSubsystems/AssetsManager/AssetsManager.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/Input/InputController.h"
 
 using namespace NX;
@@ -19,10 +21,14 @@ void Dino::onInitialize()
 {
     NX::SceneObj::Rectangle::onInitialize();
 
+    // Working with input
     auto* input = getOrAddChildComponent<InputController>("Input"_atom);
-
     using Key = Platform::Keyboard::Key;
     input->addAction("Jump"_atom, { InputBinding::Key(Key::Space) }, [this]() { doJump(); });
+
+    // Working with this class
+    // auto&& t = GetAssetsManager()->getTexture("T-Rex.png"_atom);
+    // this->setTexture();
 }
 
 void Dino::onTick(float delta)

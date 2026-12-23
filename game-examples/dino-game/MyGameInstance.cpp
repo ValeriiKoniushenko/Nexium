@@ -17,15 +17,8 @@
 using namespace NX;
 
 MyGameInstance::MyGameInstance(int argc, char** argv)
-    : GameInstance(argc, argv)
+    : GameInstance(argc, argv, DINO_GAME_DIR)
 {
-}
-
-void MyGameInstance::onPreInitialize()
-{
-    // We must register the assets path before the assets manager is initialized.
-    // It will point to a new assets dir exactly for this project/game.
-    GetAssetsManager()->registerNewAssetPath(DINO_GAME_DIR / std::filesystem::path("assets"));
 }
 
 void MyGameInstance::onInitializeReadCache()

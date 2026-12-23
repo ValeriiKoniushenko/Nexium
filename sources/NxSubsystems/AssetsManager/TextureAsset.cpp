@@ -10,6 +10,7 @@
 #include "TextureAsset.h"
 
 #include "Foundation/Configs.h"
+#include "NxSubsystems/AssetsManager/AssetsManager.h"
 
 using namespace RawBackend;
 using namespace Foundation;
@@ -17,6 +18,18 @@ using namespace Foundation;
 namespace NX
 {
     R_FRIEND_IMPL(TextureAsset);
+
+    void TextureAsset::InheritImageToTexture(const std::filesystem::path& imagePath)
+    {
+        if (!IsImageFileExtension(imagePath))
+        {
+            gGlobalLog.errorLog(
+                "TextureAsset: Can't inherit the image to texture. The path is not an image.");
+            return;
+        }
+
+        // TextureAsset temp;
+    }
 
     void TextureAsset::setFilePath(const std::filesystem::path& value)
     {

@@ -35,7 +35,7 @@ namespace NX
         };
 
     public:
-        GameInstance(int argc, char** argv);
+        GameInstance(int argc, char** argv, std::filesystem::path projectWideAssetsPath);
         GameInstance(const GameInstance&) = delete;
         GameInstance(GameInstance&&) = delete;
         GameInstance& operator=(const GameInstance&) = delete;
@@ -66,17 +66,20 @@ namespace NX
         [[nodiscard]] Core::ISize2 getRenderSize() const;
         [[nodiscard]] float getTimeout() const noexcept { return _timeout; }
 
+        [[nodiscard]] std::filesystem::path getProjectWideAssetsPath() const;
+
+        void resetCamera();
+
+        [[nodiscard]] Core::StringAtom getCacheHash() const override;
+
     public:
         World world;
         SceneManager scenes{ &world };
         AssetsManager assets;
         UserInterface userInterface;
 
-        void resetCamera();
         RenderMode renderMode = RenderMode::Editor;
         Platform::Window* window = nullptr;
-
-        [[nodiscard]] Core::StringAtom getCacheHash() const override;
 
     protected:
         virtual void onSaveAll() {}
@@ -98,6 +101,8 @@ namespace NX
     private:
         ApplicationIntegration* _applicationIntegration = nullptr;
 
+        const std::filesystem::path _projectWideAssetsPath;
+
         // Timeout in seconds. 0 - no timeout
         float _timeout = 0;
     };
@@ -105,4 +110,5 @@ namespace NX
 } // namespace NX
 
 extern std::unique_ptr<NX::GameInstance> gGameInstance;
+
 #include "GameInstance.generated.h" // added by the code generator. Better don't move it.

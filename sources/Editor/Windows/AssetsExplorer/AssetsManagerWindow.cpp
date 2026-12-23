@@ -808,7 +808,13 @@ namespace NX
                 invalidate = true;
             }
 
-            ImGui::Separator();
+            if (IsImageFileExtension(path.extension()))
+            {
+                if (ImGui::MenuItem(ICON_FA_CODE_FORK " Inherit to .nxtex"))
+                {
+                    TextureAsset::InheritImageToTexture(path);
+                }
+            }
 
             if (ImGui::MenuItem("Open in explorer"))
             {

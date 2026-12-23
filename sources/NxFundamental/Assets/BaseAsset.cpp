@@ -21,6 +21,19 @@ using namespace Core;
 namespace NX
 {
 
+    Core::StringAtom BaseAsset::CreateLogicAssetPath(const std::filesystem::path& assetPath,
+                                                     std::string_view newExtension)
+    {
+        if (assetPath.empty() || newExtension.empty() || !assetPath.has_extension()) [[unlikely]]
+        {
+            return {};
+        }
+
+        return StringAtom::Intern(
+            (assetPath.parent_path() / (assetPath.stem().generic_string() + newExtension.data()))
+                .generic_string());
+    }
+
     void BaseAsset::loadRequest()
     {
         traceLog("Loading of: {}"_f << _assetPath.string());

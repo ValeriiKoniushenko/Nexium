@@ -137,16 +137,26 @@ namespace NX
         // ====================================================
         //                     Textures
         // ====================================================
+
+        /// @brief Get a texture by its logical path
+        /// @param logicPath Logical path to the texture with registered texture file (*.nxtex)
         [[nodiscard]] NXTexture getTexture(const Core::StringAtom& logicPath);
 
         // ====================================================
         //                      Font faces
         // ====================================================
+
+        /// @brief Get a font face by its logical path
+        /// @param logicPath Logical path to the font face with registered font face file
+        /// (*.nxfface)
         [[nodiscard]] NXFFace getFontFace(const Core::StringAtom& logicPath);
 
         // ====================================================
         //                      Skyboxes
         // ====================================================
+
+        /// @brief Get a skybox by its logical path
+        /// @param logicPath Logical path to the skybox with registered skybox file (*.nxsky)
         [[nodiscard]] NX::AssetRef<NX::BaseAsset> getSkybox(const Core::StringAtom& logicPath);
 
         // ====================================================
@@ -154,7 +164,7 @@ namespace NX
         // ====================================================
         /// @brief Get an asset by its logical path. Will load the asset if it wasn't loaded
         /// previously.
-        /// @param logicPath Logical path to the asset
+        /// @param logicPath Logical path to the asset with registered asset file (*.nx)
         /// @return Strong reference to the asset
         [[nodiscard]] NX::NXECSAsset getEcsAsset(const Core::StringAtom& logicPath);
 
@@ -225,6 +235,9 @@ namespace NX
         std::unordered_map<Core::StringAtom, NX::AssetRef<NX::BaseAsset>> _fontFaces;
         std::unordered_map<Core::StringAtom, NX::AssetRef<NX::BaseAsset>> _skyboxes;
     };
+
+    [[nodiscard]] bool IsImageFileExtension(const std::filesystem::path& path);
+
 } // namespace NX
 
 #include "AssetsManager.generated.h" // added by the code generator. Better don't move it.

@@ -644,4 +644,11 @@ namespace NX
 
         return _ecsAssets.find(ToLogicPath(path));
     }
+
+    bool IsImageFileExtension(const std::filesystem::path& path)
+    {
+        auto ext = path.extension().generic_string();
+        return ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".bmp" || ext == ".tga"
+               || ext == ".psd" || ext == ".gif" || ext == ".hdr" || ext == ".pic";
+    }
 } // namespace NX

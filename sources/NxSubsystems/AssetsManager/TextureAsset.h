@@ -27,6 +27,8 @@ namespace NX
     public:
         inline static const char* fileExtension = ".nxtex";
 
+        static void InheritImageToTexture(const std::filesystem::path& imagePath);
+
     public:
         explicit TextureAsset(const Core::StringAtom& logicPath)
             : BaseAsset(logicPath)

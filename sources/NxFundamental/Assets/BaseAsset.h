@@ -27,6 +27,10 @@ namespace NX
         R_FRIEND(BaseAsset);
 
     public:
+        [[nodiscard]] static Core::StringAtom CreateLogicAssetPath(
+            const std::filesystem::path& assetPath, std::string_view newExtension);
+
+    public:
         explicit BaseAsset(Core::StringAtom logicPath)
             : _logicPath(std::move(logicPath))
         {

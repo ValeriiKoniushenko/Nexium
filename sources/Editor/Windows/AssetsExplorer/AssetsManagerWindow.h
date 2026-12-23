@@ -140,6 +140,7 @@ namespace NX
         }
 
     private:
+        FIELD();
         std::filesystem::path _openedPath;
         bool _isCopy = true;
     };
