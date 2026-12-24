@@ -54,7 +54,7 @@
         {
             "assetType": "Dino",
             "name": "DinoPlayer",
-            "referenceAsset": "game-examples/dino-game/assets/DinoPlayer.nx",
+            "referenceAsset": "assets/DinoPlayer.nx",
             "trans": {
                 "_origin": [
                     0.0,

@@ -32,7 +32,7 @@ namespace NX
         auto adjustedPath
             = assetPath.parent_path() / (assetPath.stem().generic_string() + newExtension.data());
 
-        return StringAtom::Intern((adjustedPath).generic_string());
+        return StringAtom::Intern(adjustedPath.generic_string());
     }
 
     void BaseAsset::loadRequest()

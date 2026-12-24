@@ -210,6 +210,25 @@ TEST_F(AssetsManagerTest, ConstructorRegistersDataPathAndCreatesDefaultAtlas)
     ASSERT_EQ(2u, manager.getLookUpPaths().size());
 }
 
+// The layout of a game with its own project folder: its assets next to a link to the engine's
+// data/.
+TEST_F(AssetsManagerTest, AssetsBehindALinkAreIndexedOnceUnderThePathOfTheLink)
+{
+    const auto game = root / "game";
+    writeEcsAsset(root / "engine/data/Shared.nx", "Shared");
+    writeEcsAsset(game / "assets/Own.nx", "Own");
+    fs::create_directory_symlink("../engine/data", game / "data");
+
+    TestAssetsManager manager;
+    manager.useOnlyAssetPath(game / "data");
+    manager.registerNewAssetPath(game);
+    manager.initScanFileSystem();
+
+    EXPECT_EQ(manager.ecsAssetCount(), 2u);
+    EXPECT_TRUE(manager.getEcsAssetByPath(game / "data/Shared.nx").isValid());
+    EXPECT_TRUE(manager.getEcsAssetByPath(game / "assets/Own.nx").isValid());
+}
+
 TEST_F(AssetsManagerTest, NodeTypeRecognizesFoldersCodeImagesAndNxAssets)
 {
     const auto folder = root / "folder";

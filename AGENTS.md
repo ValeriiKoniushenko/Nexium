@@ -110,8 +110,11 @@ lag behind, so when they disagree with the code, trust the code.
 ### Assets, input, and saving
 
 - `AssetsManager` scans `data/` at startup for `.nx` (component templates, called Blueprints in the editor), `.nxtex`
-  (textures), and `.nxfface` (fonts). An asset's ID is its path from the repository root, such as
+  (textures), and `.nxfface` (fonts). An asset's ID is its path from the project folder, such as
   `"data/assets/Player.nx"_atom`, so moving or renaming a file breaks references to it.
+- The project folder is compiled in. By default it is the repository root; a game sets its own by calling
+  `nexium_set_project_dir()` in its `CMakeLists.txt`. `DinoGame` uses `game-examples/dino-game/`, where `data` is a
+  symlink to the root `data/`, so its own assets have IDs like `"assets/DinoPlayer.nx"_atom`.
 - `InputSystem` queues window and gamepad events and offers them to `InputController` components in priority order. By
   default, a controller that has a binding for an event consumes it. Gameplay code adds actions to a controller and
   reads their values; see `game-examples/dino-game/Player.cpp`.

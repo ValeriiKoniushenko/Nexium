@@ -277,9 +277,13 @@ namespace NX
 
         const auto& project = Foundation::Config::Path::projectAbsPath;
         _openedPath = finalPath;
-        _openedPathInProject = IsInside(finalPath, project)
-                                   ? std::filesystem::relative(finalPath, project)
-                                   : std::filesystem::path{};
+        // Links are not followed: a folder behind a game's linked data/ is still in the project.
+        _openedPathInProject = finalPath.lexically_normal().lexically_relative(project);
+        if (!_openedPathInProject.empty()
+            && (_openedPathInProject == "." || *_openedPathInProject.begin() == ".."))
+        {
+            _openedPathInProject.clear();
+        }
         auto str = finalPath.generic_string();
         if (!str.empty() && (str.back() == '/' || str.back() == '\\'))
         {

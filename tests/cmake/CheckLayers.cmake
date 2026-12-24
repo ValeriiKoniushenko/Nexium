@@ -18,8 +18,8 @@ int main() { return GL_NO_ERROR != 0; }
     file(WRITE "${_directory}/Input.cpp" [=[
 #include "Foundation/Configs.h"
 #include "Platform/Input/Window.h"
-#include "Platform/Input/Keyboard.h"
-#include "Platform/Input/Mouse.h"
+#include "Platform/Input/InputDevices/Keyboard.h"
+#include "Platform/Input/InputDevices/Mouse.h"
 int main() {
     return Foundation::Config::Path::projectAbsPath.empty()
         || !RInternal::GetClassFieldsAsMap({}).empty();
@@ -34,13 +34,25 @@ int main() {
 }
 ]=])
 
-    foreach(_layer IN ITEMS Foundation Graphics Input RawBackend)
+    file(WRITE "${_directory}/ProjectDir.cpp" [=[
+#include "Foundation/Configs.h"
+int main() {
+    const std::filesystem::path expected = CHECK_PROJECT_DIR;
+    return Foundation::Config::Path::projectAbsPath != expected
+        || Foundation::Config::Path::data != expected / "data";
+}
+]=])
+
+    foreach(_layer IN ITEMS Foundation Graphics Input RawBackend ProjectDir)
         add_executable(Nexium_Check${_layer} EXCLUDE_FROM_ALL "${_directory}/${_layer}.cpp")
     endforeach()
     target_link_libraries(Nexium_CheckFoundation PRIVATE Nexium::Foundation::Base)
     target_link_libraries(Nexium_CheckGraphics PRIVATE Nexium::Platform::Graphics)
     target_link_libraries(Nexium_CheckInput PRIVATE Nexium::Platform::Input)
     target_link_libraries(Nexium_CheckRawBackend PRIVATE Nexium::RawBackend::Common)
+    target_link_libraries(Nexium_CheckProjectDir PRIVATE Nexium::Foundation::Base)
+    target_compile_definitions(Nexium_CheckProjectDir PRIVATE CHECK_PROJECT_DIR="${_directory}")
+    nexium_set_project_dir(Nexium_CheckProjectDir "${_directory}")
 
     add_custom_target(Nexium_CheckGeneratedHeaders
         COMMAND "${CMAKE_COMMAND}"
@@ -55,7 +67,9 @@ int main() {
         COMMAND "$<TARGET_FILE:Nexium_CheckGraphics>"
         COMMAND "$<TARGET_FILE:Nexium_CheckInput>"
         COMMAND "$<TARGET_FILE:Nexium_CheckRawBackend>"
+        COMMAND "$<TARGET_FILE:Nexium_CheckProjectDir>"
         DEPENDS Nexium_CheckFoundation Nexium_CheckGraphics Nexium_CheckInput Nexium_CheckRawBackend
+        Nexium_CheckProjectDir
         Nexium_CheckGeneratedHeaders
         COMMENT "Checking public layer dependencies and runtime linkage"
         VERBATIM

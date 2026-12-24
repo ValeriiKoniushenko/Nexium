@@ -171,6 +171,18 @@ namespace
         EXPECT_EQ(restoreFrom(saved), _project);
     }
 
+    // A game links the engine's data/ into its own folder.
+    TEST_F(OpenedFolderTests, AFolderLinkedIntoTheProjectIsRestored)
+    {
+        const auto link = _project / "data" / _directory.filename();
+        std::filesystem::create_directory_symlink(_directory, link);
+
+        const auto restored = restoreFrom(saveWith(link));
+        std::filesystem::remove(link);
+
+        EXPECT_EQ(restored, link);
+    }
+
     TEST_F(OpenedFolderTests, AMissingFolderIsReplacedWithTheProject)
     {
         const auto folder = _project / "data" / _directory.filename();

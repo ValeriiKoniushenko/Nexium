@@ -10,6 +10,7 @@
 #include "MyGameInstance.h"
 
 #include "Dino.h"
+#include "Foundation/Configs.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 
 #include <algorithm>
@@ -17,7 +18,7 @@
 using namespace NX;
 
 MyGameInstance::MyGameInstance(int argc, char** argv)
-    : GameInstance(argc, argv, DINO_GAME_DIR)
+    : GameInstance(argc, argv, Foundation::Config::Path::projectAbsPath)
 {
 }
 

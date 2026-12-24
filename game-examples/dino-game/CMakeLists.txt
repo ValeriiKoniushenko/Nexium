@@ -12,4 +12,5 @@ target_link_libraries(DinoGame PRIVATE
     "$<LINK_LIBRARY:WHOLE_ARCHIVE,Nexium::Editor::Base>"
 )
 
-target_compile_definitions(DinoGame PRIVATE -DDINO_GAME_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+# The game's own assets are in assets/; data/ is a link to the engine's data/.
+nexium_set_project_dir(DinoGame "${CMAKE_CURRENT_SOURCE_DIR}")

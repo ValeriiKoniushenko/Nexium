@@ -16,6 +16,7 @@
 #include "Editor/Windows/ModalPopUp.h"
 #include "ImGui/imgui.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
+#include "NxWorld/Framework/GameInstance.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Scene/Scene.h"
 
@@ -281,7 +282,8 @@ namespace NX
             {
                 if (ImGui::MenuItem(ICON_FA_CODE_FORK " Inherit to .nxtex"))
                 {
-                    TextureAsset::InheritImageToTexture(_path);
+                    TextureAsset::InheritImageToTexture(_path,
+                                                        gGameInstance->getProjectWideAssetsPath());
                 }
             }
 

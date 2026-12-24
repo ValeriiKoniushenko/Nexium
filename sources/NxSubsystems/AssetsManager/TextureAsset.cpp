@@ -19,7 +19,8 @@ namespace NX
 {
     R_FRIEND_IMPL(TextureAsset);
 
-    void TextureAsset::InheritImageToTexture(const std::filesystem::path& imagePath)
+    void TextureAsset::InheritImageToTexture(const std::filesystem::path& imagePath,
+                                             const std::filesystem::path& basePath)
     {
         if (!IsImageFileExtension(imagePath))
         {
@@ -28,7 +29,16 @@ namespace NX
             return;
         }
 
-        TextureAsset temp(BaseAsset::CreateLogicAssetPath(imagePath, fileExtension));
+        auto filePath = imagePath;
+        if (filePath.is_absolute())
+        {
+            // Links are not followed, so an image behind a linked data/ keeps its project path.
+            filePath = filePath.lexically_normal().lexically_relative(basePath);
+        }
+
+        TextureAsset temp(BaseAsset::CreateLogicAssetPath(filePath, fileExtension));
+        temp.setFilePath(filePath);
+        temp.setFlipVertically(false);
     }
 
     void TextureAsset::setFilePath(const std::filesystem::path& value)

@@ -41,7 +41,9 @@ endif()
 
 # =========================================
 
-nexium_configure_target(Nexium_Foundation_Base PROJECT_DIR)
+nexium_configure_target(Nexium_Foundation_Base)
+# The default for every executable. A game overrides it by calling this for its own target.
+nexium_set_project_dir(Nexium_Foundation_Base "${PROJECT_SOURCE_DIR}")
 
 add_dependencies(Nexium_Foundation_Base CodeGenerator)
 

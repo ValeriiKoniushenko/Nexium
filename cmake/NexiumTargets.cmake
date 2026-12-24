@@ -1,15 +1,9 @@
 include_guard(GLOBAL)
 
 function(nexium_configure_target target)
-    cmake_parse_arguments(ARG "PROJECT_DIR" "" "" ${ARGN})
-
     target_compile_features(${target} PUBLIC cxx_std_26)
     set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
     target_compile_definitions(${target} PRIVATE "$<$<CONFIG:Debug>:NEXIUM_DEBUG=1>")
-
-    if(ARG_PROJECT_DIR)
-        target_compile_definitions(${target} PRIVATE NEXIUM_PROJECT_DIR="${PROJECT_SOURCE_DIR}")
-    endif()
 
     CoreAddCompileOptionsTo(${target})
 
@@ -24,6 +18,18 @@ function(nexium_configure_target target)
             set_property(TARGET ${target} PROPERTY VERIFY_INTERFACE_HEADER_SETS ON)
         endif()
     endif()
+endfunction()
+
+# Sets the folder that asset IDs start from and that holds data/. `dir` is an absolute path.
+#
+# Foundation has the repository root compiled in, and every executable links that same library. An
+# executable that calls this gets its own copy of ProjectDir.cpp, which the linker uses instead of
+# the one in the library.
+function(nexium_set_project_dir target dir)
+    target_sources(${target} PRIVATE
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../sources/Foundation/ProjectDir.cpp"
+    )
+    target_compile_definitions(${target} PRIVATE NEXIUM_PROJECT_DIR="${dir}")
 endfunction()
 
 function(nexium_add_public_headers target)

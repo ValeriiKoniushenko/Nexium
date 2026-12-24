@@ -9,11 +9,13 @@
 
 #include "Configs.h"
 
+#include "ProjectDir.h"
+
 namespace Foundation::Config
 {
     namespace Path
     {
-        const std::filesystem::path projectAbsPath = NEXIUM_PROJECT_DIR;
+        const std::filesystem::path projectAbsPath = projectDir;
 
         const std::filesystem::path gameConfigModel3DsDir = "model3ds";
         const std::filesystem::path configDir = "config";

@@ -22,7 +22,28 @@ Its “cache” includes persistent authored content.
 CacheSystem combines `Config::Path::data`, `getCacheDir()`, and a sanitized `getCacheHash()`
 with `.json`. `IDataIO::getCacheDir()` defaults to `cache`, so a type that does not override
 it lands in `data/cache/`. Non-alphanumeric characters other than `_` become `_`, so names can collide.
-Paths derive from `NEXIUM_PROJECT_DIR` compiled into Foundation.
+
+=== The project folder
+
+`Config::Path::projectAbsPath` is compiled in, and every other path and asset ID starts from it.
+The default is the repository root. A game that keeps its assets in its own folder overrides it in
+its `CMakeLists.txt`:
+
+[source,cmake]
+----
+nexium_set_project_dir(DinoGame "${CMAKE_CURRENT_SOURCE_DIR}")
+----
+
+The engine still expects its shaders, fonts, and icons in `data/` inside that folder, so link the
+shared one there, as `game-examples/dino-game/data` does:
+
+[source,sh]
+----
+ln -s ../../data game-examples/my-game/data
+----
+
+The game then finds shared assets as `data/assets/...` and its own as `assets/...`.
+Scenes, the world, and editor windows are saved through the link, into the shared `data/`.
 
 == Reads and failures
 
