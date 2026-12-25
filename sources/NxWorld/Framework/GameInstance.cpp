@@ -87,8 +87,7 @@ namespace NX
         gGameInstance->saveAllToCache();
     }
 
-    GameInstance::GameInstance(int argc, char** argv, std::filesystem::path projectWideAssetsPath)
-        : _projectWideAssetsPath(std::move(projectWideAssetsPath))
+    GameInstance::GameInstance(int argc, char** argv)
     {
         NX_LATENCY_POINT("Game start");
 
@@ -173,7 +172,7 @@ namespace NX
         NX_LATENCY_POINT("Assets manager");
 
         //-------------------- ASSETS MANAGER ---------------------
-        GetAssetsManager()->registerNewAssetPath(_projectWideAssetsPath);
+        GetAssetsManager()->registerNewAssetPath(Foundation::Config::Path::projectAbsPath);
         GetAssetsManager()->initScanFileSystem();
 
         NX_LATENCY_POINT("Shader manager");
@@ -245,11 +244,6 @@ namespace NX
         GetCacheSystem().write(Platform::GetWindow(), mode);
 
         onSaveAll();
-    }
-
-    const std::filesystem::path& GameInstance::getProjectWideAssetsPath() const
-    {
-        return _projectWideAssetsPath;
     }
 
     void GameInstance::resetCamera()

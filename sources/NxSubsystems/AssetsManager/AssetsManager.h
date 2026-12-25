@@ -140,7 +140,10 @@ namespace NX
 
         /// @brief Get a texture by its logical path
         /// @param logicPath Logical path to the texture with registered texture file (*.nxtex)
-        [[nodiscard]] NXTexture getTexture(const Core::StringAtom& logicPath);
+        /// @param tryToAdjustPath If true, the path will be adjusted to the project wide assets
+        /// path if the direct logical path won't work.
+        [[nodiscard]] NXTexture getTexture(const Core::StringAtom& logicPath,
+                                           bool tryToAdjustPath = false);
 
         // ====================================================
         //                      Font faces
@@ -237,6 +240,7 @@ namespace NX
     };
 
     [[nodiscard]] bool IsImageFileExtension(const std::filesystem::path& path);
+    [[nodiscard]] Core::StringAtom AbsPathToLogicPath(const std::filesystem::path& path);
 
 } // namespace NX
 

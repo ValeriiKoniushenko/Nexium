@@ -18,7 +18,7 @@
 using namespace NX;
 
 MyGameInstance::MyGameInstance(int argc, char** argv)
-    : GameInstance(argc, argv, Foundation::Config::Path::projectAbsPath)
+    : GameInstance(argc, argv)
 {
 }
 

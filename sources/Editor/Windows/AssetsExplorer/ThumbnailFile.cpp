@@ -12,8 +12,10 @@
 #include "AssetsManagerWindow.h"
 #include "Editor/EditorIntegration.h"
 #include "Editor/IconsFontAwesome.h"
+#include "Editor/ToastNotifications.h"
 #include "Editor/Windows/Editors/TextEditor.h"
 #include "Editor/Windows/ModalPopUp.h"
+#include "Foundation/Configs.h"
 #include "ImGui/imgui.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
 #include "NxWorld/Framework/GameInstance.h"
@@ -27,6 +29,7 @@
 #include <sstream>
 
 using namespace NX;
+using namespace Foundation;
 
 namespace
 {
@@ -81,7 +84,14 @@ namespace NX
 
             requestOpenSelectedPath();
 
-            drawContextMenu();
+            try
+            {
+                drawContextMenu();
+            }
+            catch (const std::exception& e)
+            {
+                Editor::NotificationPopUp::Error(e.what()).show();
+            }
 
             const auto labelStartX = ImGui::GetCursorPosX();
             const auto labelSize = ImGui::CalcTextSize(_fileName.c_str(), nullptr, false, _size.x);
@@ -282,8 +292,12 @@ namespace NX
             {
                 if (ImGui::MenuItem(ICON_FA_CODE_FORK " Inherit to .nxtex"))
                 {
-                    TextureAsset::InheritImageToTexture(_path,
-                                                        gGameInstance->getProjectWideAssetsPath());
+                    auto errorMessage
+                        = TextureAsset::InheritImageToTexture(_path, Config::Path::projectAbsPath);
+                    if (!errorMessage.empty())
+                    {
+                        Editor::NotificationPopUp::Error(errorMessage).show();
+                    }
                 }
             }
 

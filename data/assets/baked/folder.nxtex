@@ -1,6 +1,6 @@
 {
-  "AssetData": {
-    "_path": "data/assets/images/folder.png",
-    "_isFlipVertically": false
-  }
+    "assetData": {
+        "_path": "data/assets/images/folder.png",
+        "_isFlipVertically": false
+    }
 }

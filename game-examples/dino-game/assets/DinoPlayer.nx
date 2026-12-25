@@ -1,7 +1,37 @@
 {
     "data": {
         "_atlasName": "default",
-        "_children": null,
+        "_children": [
+            {
+                "_actions": [
+                    {
+                        "bindings": [
+                            {
+                                "alt": false,
+                                "code": 32,
+                                "control": false,
+                                "deadzone": 0.0,
+                                "modifierMatch": "AtLeast",
+                                "negate": false,
+                                "shift": false,
+                                "source": "Key",
+                                "super": false,
+                                "swizzleYX": false,
+                                "trigger": "Down"
+                            }
+                        ],
+                        "name": "Jump"
+                    }
+                ],
+                "_children": null,
+                "_consumesInput": true,
+                "_isEnabled": true,
+                "_name": "Input",
+                "_noTick": false,
+                "_priority": 0,
+                "_type": "NX::InputController"
+            }
+        ],
         "_isDrawOutline": false,
         "_isEnabled": true,
         "_isPostDraw": false,

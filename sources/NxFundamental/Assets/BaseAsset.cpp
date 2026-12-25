@@ -70,7 +70,7 @@ namespace NX
             stream.getData()
                 = nlohmann::json::parse(Utils::GetTextFileContentAs<std::string>(_assetPath));
 
-            auto assetData = stream.getData().find("AssetData");
+            auto assetData = stream.getData().find("assetData");
             if (assetData == stream.getData().end())
             {
                 throw std::runtime_error(

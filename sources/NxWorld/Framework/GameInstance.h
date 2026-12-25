@@ -35,7 +35,7 @@ namespace NX
         };
 
     public:
-        GameInstance(int argc, char** argv, std::filesystem::path projectWideAssetsPath);
+        GameInstance(int argc, char** argv);
         GameInstance(const GameInstance&) = delete;
         GameInstance(GameInstance&&) = delete;
         GameInstance& operator=(const GameInstance&) = delete;
@@ -65,8 +65,6 @@ namespace NX
         [[nodiscard]] bool isApplicationViewportHovered() const;
         [[nodiscard]] Core::ISize2 getRenderSize() const;
         [[nodiscard]] float getTimeout() const noexcept { return _timeout; }
-
-        [[nodiscard]] const std::filesystem::path& getProjectWideAssetsPath() const;
 
         void resetCamera();
 
@@ -100,8 +98,6 @@ namespace NX
 
     private:
         ApplicationIntegration* _applicationIntegration = nullptr;
-
-        const std::filesystem::path _projectWideAssetsPath;
 
         // Timeout in seconds. 0 - no timeout
         float _timeout = 0;

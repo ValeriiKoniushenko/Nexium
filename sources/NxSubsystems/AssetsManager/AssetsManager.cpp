@@ -9,6 +9,7 @@
 
 #include "AssetsManager.h"
 
+#include "Core/String.h"
 #include "Foundation/Configs.h"
 #include "NxSubsystems/PrivateModuleInfo.h"
 
@@ -27,13 +28,13 @@
 
 using namespace NX;
 using namespace Foundation;
-using namespace NX;
+using namespace Core;
 
 namespace fs = std::filesystem;
 
 namespace
 {
-    [[nodiscard]] Core::StringAtom ToLogicPath(const fs::path& path)
+    [[nodiscard]] StringAtom ToLogicPath(const fs::path& path)
     {
         auto normalized = path.lexically_normal();
         if (normalized.is_absolute())
@@ -47,12 +48,19 @@ namespace
             return {};
         }
 
-        return Core::StringAtom::Intern(normalized.generic_string());
+        return StringAtom::Intern(normalized.generic_string());
     }
 
+    /// @brief Get an asset by its logical path
+    /// @param manager The assets manager
+    /// @param logicPath Logical path to the asset with registered asset file
+    /// @param lookupContainer The container of the assets
+    /// @param tryToAdjustPath If true, the path will be adjusted to the project wide assets
+    /// path if the direct logical path won't work.
     template<class T>
-    T getAssetOf(AssetsManager& manager, const Core::StringAtom& logicPath,
-                 std::unordered_map<Core::StringAtom, AssetRef<BaseAsset>>& lookupContainer)
+    T getAssetOf(AssetsManager& manager, const StringAtom& logicPath,
+                 std::unordered_map<StringAtom, AssetRef<BaseAsset>>& lookupContainer,
+                 bool tryToAdjustPath = false)
     {
         if (!manager.validatePath(logicPath, T::AssetT::fileExtension))
         {
@@ -62,7 +70,7 @@ namespace
         auto it = lookupContainer.find(logicPath);
         if (it == lookupContainer.end())
         {
-            it = lookupContainer.find(ToLogicPath(fs::path(logicPath.data())));
+            it = lookupContainer.find(AbsPathToLogicPath(fs::path(logicPath.data())));
         }
 
         if (it == lookupContainer.end())
@@ -77,6 +85,25 @@ namespace
 
 namespace NX
 {
+    StringAtom AbsPathToLogicPath(const std::filesystem::path& path)
+    {
+        if (path.empty())
+        {
+            return {};
+        }
+
+        if (!path.is_absolute())
+        {
+            return StringAtom::Intern(path.generic_string());
+        }
+
+        const auto normalized = path.lexically_normal();
+        auto relativePath = std::filesystem::relative(
+            normalized, Config::Path::projectAbsPath.lexically_normal());
+
+        return StringAtom::Intern(relativePath.generic_string());
+    }
+
     AssetsManager::AssetsManager()
     {
         _textureAtlases.try_emplace("default"_atom);
@@ -99,10 +126,10 @@ namespace NX
 
     void AssetsManager::scanFileSystem(bool removeMissingAssets)
     {
-        std::unordered_set<Core::StringAtom> foundEcsAssets;
-        std::unordered_set<Core::StringAtom> foundTextures;
-        std::unordered_set<Core::StringAtom> foundFontFaces;
-        std::unordered_set<Core::StringAtom> foundSkyboxes;
+        std::unordered_set<StringAtom> foundEcsAssets;
+        std::unordered_set<StringAtom> foundTextures;
+        std::unordered_set<StringAtom> foundFontFaces;
+        std::unordered_set<StringAtom> foundSkyboxes;
         bool scanCompleted = true;
 
         for (const auto& registeredPath : _lookUpPaths)
@@ -198,13 +225,13 @@ namespace NX
         generateTextureAtlas("default"_atom, atlasFolder);
     }
 
-    void AssetsManager::generateTextureAtlas(const Core::StringAtom& atlasName,
+    void AssetsManager::generateTextureAtlas(const StringAtom& atlasName,
                                              const fs::path& atlasFolder)
     {
         _textureAtlases.try_emplace(atlasName).first->second.generateTextureAtlas(atlasFolder);
     }
 
-    TextureAtlas& AssetsManager::getAtlas(const Core::StringAtom& atlasName)
+    TextureAtlas& AssetsManager::getAtlas(const StringAtom& atlasName)
     {
         auto* atlas = findAtlas(atlasName);
         if (!atlas) [[unlikely]]
@@ -216,7 +243,7 @@ namespace NX
         return *atlas;
     }
 
-    const TextureAtlas& AssetsManager::getAtlas(const Core::StringAtom& atlasName) const
+    const TextureAtlas& AssetsManager::getAtlas(const StringAtom& atlasName) const
     {
         const auto* atlas = findAtlas(atlasName);
         if (!atlas) [[unlikely]]
@@ -228,21 +255,21 @@ namespace NX
         return *atlas;
     }
 
-    TextureAtlas* AssetsManager::findAtlas(const Core::StringAtom& atlasName) noexcept
+    TextureAtlas* AssetsManager::findAtlas(const StringAtom& atlasName) noexcept
     {
         const auto it = _textureAtlases.find(atlasName);
         return it == _textureAtlases.end() ? nullptr : &it->second;
     }
 
-    const TextureAtlas* AssetsManager::findAtlas(const Core::StringAtom& atlasName) const noexcept
+    const TextureAtlas* AssetsManager::findAtlas(const StringAtom& atlasName) const noexcept
     {
         const auto it = _textureAtlases.find(atlasName);
         return it == _textureAtlases.end() ? nullptr : &it->second;
     }
 
-    std::vector<Core::StringAtom> AssetsManager::getAtlasesAsVector() const
+    std::vector<StringAtom> AssetsManager::getAtlasesAsVector() const
     {
-        std::vector<Core::StringAtom> atlases;
+        std::vector<StringAtom> atlases;
         atlases.reserve(_textureAtlases.size());
         std::ranges::transform(_textureAtlases, std::back_inserter(atlases),
                                [](const auto& pair) { return pair.first; });
@@ -267,17 +294,18 @@ namespace NX
         return getAtlas("default"_atom);
     }
 
-    NXTexture AssetsManager::getTexture(const Core::StringAtom& logicPath)
+    NXTexture AssetsManager::getTexture(const StringAtom& logicPath,
+                                        bool tryToAdjustPath /*  = false */)
     {
-        return getAssetOf<NXTexture>(*this, logicPath, _textures);
+        return getAssetOf<NXTexture>(*this, logicPath, _textures, tryToAdjustPath);
     }
 
-    NXFFace AssetsManager::getFontFace(const Core::StringAtom& logicPath)
+    NXFFace AssetsManager::getFontFace(const StringAtom& logicPath)
     {
         return getAssetOf<NXFFace>(*this, logicPath, _fontFaces);
     }
 
-    NX::AssetRef<NX::BaseAsset> AssetsManager::getSkybox(const Core::StringAtom& logicPath)
+    NX::AssetRef<NX::BaseAsset> AssetsManager::getSkybox(const StringAtom& logicPath)
     {
         Assert(false, "Not implemented");
         return {};
@@ -303,13 +331,13 @@ namespace NX
         _lookUpPaths.emplace(std::move(path));
     }
 
-    NXECSAsset AssetsManager::getEcsAsset(const Core::StringAtom& logicPath)
+    NXECSAsset AssetsManager::getEcsAsset(const StringAtom& logicPath)
     {
         const auto it = _ecsAssets.find(logicPath);
         return it == _ecsAssets.end() ? NXECSAsset{} : it->second;
     }
 
-    BaseComponent::Ptr AssetsManager::getUniqueEcsAsset(const Core::StringAtom& logicPath)
+    BaseComponent::Ptr AssetsManager::getUniqueEcsAsset(const StringAtom& logicPath)
     {
         auto&& it = _ecsAssets.find(logicPath);
         if (it == _ecsAssets.end() || !Verify(it->second.isValid()))
@@ -320,7 +348,7 @@ namespace NX
         return it->second->uniqueLoad();
     }
 
-    WeakNXECSAsset AssetsManager::getWeakEcsAsset(const Core::StringAtom& logicPath)
+    WeakNXECSAsset AssetsManager::getWeakEcsAsset(const StringAtom& logicPath)
     {
         const auto it = _ecsAssets.find(logicPath);
         return it == _ecsAssets.end() ? WeakNXECSAsset{} : it->second;
@@ -427,7 +455,7 @@ namespace NX
         return _lookUpPaths;
     }
 
-    Core::StringAtom AssetsManager::OpenFileSelectionDialog(const std::vector<std::string>& filter)
+    StringAtom AssetsManager::OpenFileSelectionDialog(const std::vector<std::string>& filter)
     {
         constexpr std::size_t maxFilePath = 4096;
         std::array<char, maxFilePath> buffer{};
@@ -498,7 +526,7 @@ namespace NX
             return {};
         }
 
-        Core::StringAtom out(buffer.data(), strlen(buffer.data()));
+        StringAtom out(buffer.data(), strlen(buffer.data()));
         out.trim('\n');
 
         if (fs::is_directory(out.data()))
@@ -509,7 +537,7 @@ namespace NX
         return out;
     }
 
-    bool AssetsManager::validatePath(const Core::StringAtom& logicPath, const char* requiredExt)
+    bool AssetsManager::validatePath(const StringAtom& logicPath, const char* requiredExt)
     {
         if (logicPath.isEmpty() || !requiredExt)
         {
@@ -634,7 +662,7 @@ namespace NX
         std::system(command.c_str());
     }
 
-    std::unordered_map<Core::StringAtom, NXECSAsset>::iterator AssetsManager::findAssetByPath(
+    std::unordered_map<StringAtom, NXECSAsset>::iterator AssetsManager::findAssetByPath(
         const fs::path& path)
     {
         if (path.extension().generic_string() != NXECSAsset::ValueT::fileExtension)

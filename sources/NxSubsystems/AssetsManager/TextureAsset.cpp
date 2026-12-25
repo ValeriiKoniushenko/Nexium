@@ -19,14 +19,16 @@ namespace NX
 {
     R_FRIEND_IMPL(TextureAsset);
 
-    void TextureAsset::InheritImageToTexture(const std::filesystem::path& imagePath,
-                                             const std::filesystem::path& basePath)
+    std::string TextureAsset::InheritImageToTexture(const std::filesystem::path& imagePath,
+                                                    const std::filesystem::path& basePath)
     {
         if (!IsImageFileExtension(imagePath))
         {
-            gGlobalLog.errorLog(
-                "TextureAsset: Can't inherit the image to texture. The path is not an image.");
-            return;
+            const char* errorMessage
+                = "TextureAsset::InheritImageToTexture: Can't inherit the image to texture. The "
+                  "path is not an image.";
+            gGlobalLog.errorLog(errorMessage);
+            return errorMessage;
         }
 
         auto filePath = imagePath;
@@ -39,6 +41,44 @@ namespace NX
         TextureAsset temp(BaseAsset::CreateLogicAssetPath(filePath, fileExtension));
         temp.setFilePath(filePath);
         temp.setFlipVertically(false);
+
+        const auto spawnPath = basePath / temp.getLogicPath().c_str();
+
+        if (std::filesystem::exists(spawnPath))
+        {
+            auto errorMessage
+                = "TextureAsset::InheritImageToTexture: The file already exists, and spawn will be "
+                  "ignored: "
+                  + spawnPath.generic_string();
+            gGlobalLog.errorLog(errorMessage);
+            return errorMessage;
+        }
+
+        std::ofstream file(spawnPath);
+        if (!file.is_open()) [[unlikely]]
+        {
+            auto errorMessage
+                = "TextureAsset::InheritImageToTexture: Impossible to create or open a file: "
+                  + spawnPath.generic_string();
+            gGlobalLog.errorLog(errorMessage);
+            return errorMessage;
+        }
+
+        try
+        {
+            auto json = R<TextureAsset>::Serialize(temp).getData().dump(4);
+            file.write(json.c_str(), static_cast<std::streamsize>(json.size()));
+        }
+        catch (const std::exception& e)
+        {
+            auto errorMessage
+                = "TextureAsset::InheritImageToTexture: Impossible to serialize the texture asset: "
+                  + std::string(e.what());
+            gGlobalLog.errorLog(errorMessage);
+            return errorMessage;
+        }
+
+        return {};
     }
 
     void TextureAsset::setFilePath(const std::filesystem::path& value)

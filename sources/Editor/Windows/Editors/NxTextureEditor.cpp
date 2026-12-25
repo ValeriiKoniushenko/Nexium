@@ -183,7 +183,8 @@ namespace NX
 
     bool NxTextureEditorEWC::onOpenFromPath(const std::filesystem::path& path)
     {
-        _targetAsset = GetAssetsManager()->getTexture(StringAtom::Intern(path.generic_string()));
+        _targetAsset
+            = GetAssetsManager()->getTexture(StringAtom::Intern(path.generic_string()), true);
         if (_targetAsset)
         {
             _offset = _lastPreviewRegionSize
