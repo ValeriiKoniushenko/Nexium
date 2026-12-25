@@ -32,6 +32,7 @@ namespace NX::Gui
     class ComboModelBased;
     class ComboView;
     class HorizontalLayout;
+    class Image;
     class ImageButton;
     class Label;
     class Layout;

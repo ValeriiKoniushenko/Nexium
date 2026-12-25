@@ -1,6 +1,7 @@
 {
     "data": {
         "_atlasName": "default",
+        "_blendingEnabled": true,
         "_children": [
             {
                 "_actions": [
@@ -57,7 +58,7 @@
             1,
             1
         ],
-        "_textureNameInAtlas": "red.png",
+        "_textureNameInAtlas": "yellow.jpg",
         "_type": "Dino"
     },
     "name": "DinoPlayer",

@@ -39,7 +39,7 @@ namespace NX
         void draw(float dt, const SaveCallback& onSave);
 
         static void drawPreview(const NX::Animation::FrameByFrameAnimation& animation, float dt,
-                                float size, PreviewState& state);
+                                glm::vec2 size, PreviewState& state);
 
     private:
         void copyDraftToBuffers();

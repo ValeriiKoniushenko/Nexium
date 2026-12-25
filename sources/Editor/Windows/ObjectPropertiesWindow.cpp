@@ -14,6 +14,7 @@
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Combo.h"
 #include "Editor/GuiComponents/HorizontalLayout.h"
+#include "Editor/GuiComponents/Image.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/Label.h"
 #include "Editor/GuiComponents/Misc.h"
@@ -32,6 +33,7 @@
 #include "NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
 
+#include <algorithm>
 #include <array>
 #include <string_view>
 
@@ -302,6 +304,7 @@ namespace NX
         _cameraFrame = _cameraOutput = _orthoCameraLeftTop = _orthoCameraRightBottom = nullptr;
         _transformPosition = _transformRotation = _transformScale = _transformOrigin = nullptr;
         _rectComboAtlas = _rectComboRect = _rectComboAnimation = nullptr;
+        _rectPreview = nullptr;
         _rectAnimationRow = _rectAnimationFPSRow = nullptr;
         _target = nullptr;
     }
@@ -323,8 +326,8 @@ namespace NX
 #endif
         tryDrawInterleavedGraphicsData(asInterleavedGraphicsData);
         tryDrawBaseCamera(asBaseCamera);
-        tryDrawRectangleComponent(asRectangleAnimatedComponent);
         tryDrawRectangleComponent(asRectangleComponent);
+        tryDrawRectangleComponent(asRectangleAnimatedComponent);
         tryDrawBaseComponentExtra(asBaseComponent);
     }
 
@@ -495,167 +498,86 @@ namespace NX
         // ================= SceneObj::Rectangle ====================
         {
             auto& out = _baseRectLayout;
+
             out.attachChild(CreateHLayoutAndLabel("Atlas", false, defaultLabelWidth));
-            _rectComboAtlas = out.getLastChildAs<HLayout>()->addChildComponent<ComboModelBased>();
+            _rectComboAtlas = out.getLastChildAs<HLayout>()->addChildComponent<ComboView>();
             _rectComboAtlas->setFlex(Gui::Flex::FlexWidth);
-            _rectComboAtlas->setDataProvider(
-                [](std::size_t i, StringAtom& out) -> void*
-                {
-                    out = GetAssetsManager()->getAtlasesAsVector().at(i);
-                    return nullptr;
-                });
-            _rectComboAtlas->setSizeProvider([]()
-                                             { return GetAssetsManager()->getAtlasesCount(); });
-
             _subscriptionPool << _rectComboAtlas->onSelect->subscribeAndGetID(
-                [t = WeakPtr(this)](const void*)
+                [this](const StringAtom& atlasName)
                 {
-                    if (t)
+                    if (auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(_target))
                     {
-                        if (auto obj = t.tryLoad())
+                        rectangle->setAtlas(atlasName);
+
+                        const auto textures
+                            = GetAssetsManager()->getAtlas(atlasName).getRectsAsVector();
+                        if (!textures.empty()
+                            && !std::ranges::contains(textures, rectangle->getTextureName()))
                         {
-                            auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(obj->_target);
-                            if (!rectangle)
-                            {
-                                return;
-                            }
-
-                            const auto atlasName
-                                = obj->_rectComboAtlas->tryGetCurrentDataAsString();
-                            rectangle->setAtlas(atlasName);
-
-                            const auto frames
-                                = GetAssetsManager()->getAtlas(atlasName).getRectsAsVector();
-                            if (!frames.empty())
-                            {
-                                rectangle->setTexture(frames.front());
-                                obj->_rectComboRect->setCurrentIndex(0);
-                            }
+                            rectangle->setTexture(textures.front());
                         }
                     }
                 });
 
-            out.attachChild(CreateHLayoutAndLabel("Frame", false, defaultLabelWidth));
-            _rectComboRect = out.getLastChildAs<HLayout>()->addChildComponent<ComboModelBased>();
+            out.attachChild(CreateHLayoutAndLabel("Texture", false, defaultLabelWidth));
+            _rectComboRect = out.getLastChildAs<HLayout>()->addChildComponent<ComboView>();
             _rectComboRect->setFlex(Gui::Flex::FlexWidth);
-            _rectComboRect->setDataProvider(
-                [this](std::size_t i, StringAtom& out) -> void*
-                {
-                    const auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(_target);
-                    if (rectangle)
-                    {
-                        out = GetAssetsManager()
-                                  ->getAtlas(rectangle->getAtlasName())
-                                  .getRectsAsVector()
-                                  .at(i);
-                    }
-                    return nullptr;
-                });
-            _rectComboRect->setSizeProvider(
-                [this]()
-                {
-                    const auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(_target);
-                    return rectangle ? GetAssetsManager()
-                                           ->getAtlas(rectangle->getAtlasName())
-                                           .getRectsCount()
-                                     : 0;
-                });
             _subscriptionPool << _rectComboRect->onSelect->subscribeAndGetID(
-                [t = WeakPtr(this)](const void*)
+                [this](const StringAtom& textureName)
                 {
-                    if (t)
+                    if (auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(_target))
                     {
-                        if (auto obj = t.tryLoad())
-                        {
-                            if (auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(obj->_target))
-                            {
-                                rectangle->setTexture(
-                                    obj->_rectComboRect->tryGetCurrentDataAsString());
-                            }
-                        }
+                        rectangle->setTexture(textureName);
                     }
                 });
 
-            out.attachChild(CreateHLayoutAndLabel("Rendering", false, defaultLabelWidth));
-            auto* renderingRow = out.getLastChildAs<HLayout>().get();
-            renderingRow->addChildComponent<Label>("Blending");
-            _rectBlending = renderingRow->addChildComponent<CheckBox>();
+            out.attachChild(::Create<CheckBox>("Blending", false, defaultLabelWidth));
+            _rectBlending = out.getLastChildAs<HLayout>()->getLastChildAs<CheckBox>().get();
             _subscriptionPool << _rectBlending->onChange->subscribeAndGetID(
-                [t = WeakPtr(this)](bool enabled)
+                [this](bool enabled)
                 {
-                    if (auto obj = t.tryLoad())
+                    if (auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(_target))
                     {
-                        if (auto* rectangle = dynamic_cast<SceneObj::Rectangle*>(obj->_target))
-                        {
-                            rectangle->setBlendingEnabled(enabled);
-                        }
+                        rectangle->setBlendingEnabled(enabled);
                     }
                 });
+
+            out.attachChild(CreateHLayoutAndLabel("Preview", true, defaultLabelWidth));
+            out.getLastChildAs<HLayout>()->setVerticalAlign(Align::Top);
+            _rectPreview = out.getLastChildAs<HLayout>()->addChildComponent<Image>();
         }
 
         // ================= SceneObj::RectangleAnimated ====================
         {
             auto& out = _rectLayout;
 
+            out.attachChild(::Create<CheckBox>("Animate", false, defaultLabelWidth));
+            _activateAnimation = out.getLastChildAs<HLayout>()->getLastChildAs<CheckBox>().get();
+            _subscriptionPool << _activateAnimation->onChange->subscribeAndGetID(
+                [this](bool enabled)
+                {
+                    if (auto* rectangle = dynamic_cast<SceneObj::RectangleAnimated*>(_target))
+                    {
+                        rectangle->setAnimationEnabled(enabled);
+                    }
+                });
+
             out.attachChild(CreateHLayoutAndLabel("Animation", false, defaultLabelWidth));
             _rectAnimationRow = out.getLastChildAs<HLayout>().get();
-            _rectComboAnimation = _rectAnimationRow->addChildComponent<ComboModelBased>();
+            _rectComboAnimation = _rectAnimationRow->addChildComponent<ComboView>();
             _rectComboAnimation->setFlex(Gui::Flex::FlexWidth);
-            _rectComboAnimation->setDataProvider(
-                [this](std::size_t i, StringAtom& result) -> const void*
-                {
-                    const auto* rectangle = dynamic_cast<SceneObj::RectangleAnimated*>(_target);
-                    const auto* animator
-                        = rectangle ? rectangle->findFirstChildOf<Animation::FrameByFrameAnimator>()
-                                    : nullptr;
-                    if (!animator)
-                    {
-                        return nullptr;
-                    }
-
-                    std::vector<StringAtom> names;
-                    names.reserve(animator->getAnimations().size());
-                    for (const auto& [name, animation] : animator->getAnimations())
-                    {
-                        names.push_back(name);
-                    }
-                    std::ranges::sort(names, [](const auto& lhs, const auto& rhs)
-                                      { return lhs.toStdString() < rhs.toStdString(); });
-                    if (i >= names.size())
-                    {
-                        return nullptr;
-                    }
-                    result = names[i];
-                    return nullptr;
-                });
-            _rectComboAnimation->setSizeProvider(
-                [this]
-                {
-                    const auto* rectangle = dynamic_cast<SceneObj::RectangleAnimated*>(_target);
-                    const auto* animator
-                        = rectangle ? rectangle->findFirstChildOf<Animation::FrameByFrameAnimator>()
-                                    : nullptr;
-                    return animator ? animator->getAnimations().size() : std::size_t{ 0 };
-                });
             _subscriptionPool << _rectComboAnimation->onSelect->subscribeAndGetID(
-                [t = WeakPtr(this)](const void*)
+                [this](const StringAtom& animationName)
                 {
-                    if (auto obj = t.tryLoad())
+                    auto* rectangle = dynamic_cast<SceneObj::RectangleAnimated*>(_target);
+                    const auto* animator
+                        = rectangle ? rectangle->findFirstChildOf<Animation::FrameByFrameAnimator>()
+                                    : nullptr;
+                    const auto* animation
+                        = animator ? animator->getAnimation(animationName) : nullptr;
+                    if (animation)
                     {
-                        auto* rectangle = dynamic_cast<SceneObj::RectangleAnimated*>(obj->_target);
-                        auto* animator
-                            = rectangle
-                                  ? rectangle->findFirstChildOf<Animation::FrameByFrameAnimator>()
-                                  : nullptr;
-                        if (animator)
-                        {
-                            const auto animationName
-                                = obj->_rectComboAnimation->tryGetCurrentDataAsString();
-                            if (auto* animation = animator->getAnimation(animationName))
-                            {
-                                rectangle->setAnimationOverride(animationName, animation->getFPS());
-                            }
-                        }
+                        rectangle->setAnimationOverride(animationName, animation->getFPS());
                     }
                 });
 
@@ -1064,94 +986,78 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawRectangleComponent(NX::SceneObj::Rectangle* comp)
     {
-        if (comp && Gui::CollapsingHeader("Texture", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp && Gui::CollapsingHeader("Rectangle", ImGuiTreeNodeFlags_DefaultOpen))
         {
             const float dt = GetWorld()->getTimeDelta();
 
+            const auto* atlas = GetAssetsManager()->findAtlas(comp->getAtlasName());
+            // An animation sets the atlas and the texture on every tick.
+            const auto* animated = dynamic_cast<SceneObj::RectangleAnimated*>(comp);
+            const bool isAnimated = animated && animated->getPlayedAnimation();
+
             if (_rectComboAtlas)
             {
-                const auto atlases = GetAssetsManager()->getAtlasesAsVector();
-                if (auto it = std::ranges::find(atlases, comp->getAtlasName()); it != atlases.end())
+                _rectComboAtlas->setData(GetAssetsManager()->getAtlasesAsVector());
+                _rectComboAtlas->setSelectedString(comp->getAtlasName());
+                _rectComboAtlas->disableWidget(isAnimated);
+            }
+            if (_rectComboRect)
+            {
+                _rectComboRect->setData(atlas ? atlas->getRectsAsVector()
+                                              : std::vector<StringAtom>{});
+                _rectComboRect->setSelectedString(comp->getTextureName());
+                _rectComboRect->disableWidget(isAnimated);
+            }
+            if (_rectBlending)
+            {
+                _rectBlending->setValue(comp->isBlendingEnabled());
+            }
+            if (_rectPreview)
+            {
+                constexpr float previewSize = 96.f;
+                _rectPreview->setSize(Image::FitSize(glm::vec2(previewSize),
+                                                     glm::abs(comp->getDrawRectSize().toGlm())));
+                _rectPreview->resetTexture();
+                if (atlas)
                 {
-                    _rectComboAtlas->setCurrentIndex(it - atlases.begin());
-                }
-
-                if (_rectComboRect)
-                {
-                    // TODO: super slow, fix it.
-                    auto textures
-                        = GetAssetsManager()->getAtlas(comp->getAtlasName()).getRectsAsVector();
-                    if (auto it = std::ranges::find(textures, comp->getTextureName());
-                        it != textures.end())
-                    {
-                        const auto ind = it - textures.begin();
-                        _rectComboRect->setCurrentIndex(ind);
-                    }
+                    _rectPreview->setAtlasTexture(*atlas, comp->getTextureName(),
+                                                  comp->getTextureUVOffset(),
+                                                  comp->getTextureUVSize());
                 }
             }
+
             _baseRectLayout.tick(dt);
         }
     }
 
     void ObjectPropertiesWindowEWC::tryDrawRectangleComponent(SceneObj::RectangleAnimated* comp)
     {
-        if (comp && Gui::CollapsingHeader("Rectangle", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp && Gui::CollapsingHeader("Animation", ImGuiTreeNodeFlags_DefaultOpen))
         {
             const float dt = GetWorld()->getTimeDelta();
 
-            if (_rectBlending)
-            {
-                _rectBlending->setValue(comp->isBlendingEnabled());
-            }
-
-            auto* animator = comp->findFirstChildOf<Animation::FrameByFrameAnimator>();
+            const auto* animator = comp->findFirstChildOf<Animation::FrameByFrameAnimator>();
+            const auto* animation = animator ? animator->getActiveAnimation() : nullptr;
             const bool hasAnimations = animator && !animator->getAnimations().empty();
             const bool animationEnabled = hasAnimations && comp->isAnimationEnabled();
+
             if (_activateAnimation)
             {
-                // _activateAnimation->disableWidget(!hasAnimations);
+                _activateAnimation->disableWidget(!hasAnimations);
                 _activateAnimation->setValue(animationEnabled);
-            }
-            if (_rectComboAtlas)
-            {
-                //  _rectComboAtlas->disableWidget(animationEnabled);
-            }
-            if (_rectComboRect)
-            {
-                // _rectComboRect->disableWidget(animationEnabled);
             }
             if (_rectComboAnimation)
             {
-                //_rectComboAnimation->disableWidget(!animationEnabled);
+                _rectComboAnimation->disableWidget(!animationEnabled);
+                _rectComboAnimation->setData(animator ? animator->getAnimationsAsVector()
+                                                      : std::vector<StringAtom>{});
+                _rectComboAnimation->setSelectedString(animator ? animator->getActiveAnimationName()
+                                                                : ""_atom);
             }
             if (_rectAnimationFPS)
             {
-                //_rectAnimationFPS->disableWidget(!animationEnabled
-                //                               || !animator->getActiveAnimation());
-            }
-            if (animationEnabled && _rectComboAnimation && animator->getActiveAnimation())
-            {
-                std::vector<StringAtom> animationNames;
-                animationNames.reserve(animator->getAnimations().size());
-                for (const auto& [name, animation] : animator->getAnimations())
-                {
-                    animationNames.push_back(name);
-                }
-                std::ranges::sort(animationNames, [](const auto& lhs, const auto& rhs)
-                                  { return lhs.toStdString() < rhs.toStdString(); });
-                if (const auto it
-                    = std::ranges::find(animationNames, animator->getActiveAnimationName());
-                    it != animationNames.end())
-                {
-                    _rectComboAnimation->setCurrentIndex(it - animationNames.begin());
-                }
-                if (_rectAnimationFPS)
-                {
-                    if (const auto* animation = animator->getActiveAnimation())
-                    {
-                        _rectAnimationFPS->setInputtedData(animation->getFPS());
-                    }
-                }
+                _rectAnimationFPS->disableWidget(!animationEnabled || !animation);
+                _rectAnimationFPS->setInputtedData(animation ? animation->getFPS() : 0.f);
             }
 
             _rectLayout.tick(dt);

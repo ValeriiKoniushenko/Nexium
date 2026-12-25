@@ -25,6 +25,8 @@ target_link_libraries(Nexium_Editor_GuiComponents
     Nexium::Subsystem::AssetsManager
     Utils::Core
     Utils::Utils
+    PRIVATE
+    Nexium::Fundamental::TextureAtlas
 )
 target_precompile_headers(Nexium_Editor_GuiComponents PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../EditorPCH.h")
 

@@ -1,5 +1,55 @@
 {
-    "_children": null,
+    "_children": [
+        {
+            "_children": null,
+            "_isEnabled": true,
+            "_name": "",
+            "_noTick": false,
+            "_type": "NX::ECSBaseComponentAdapter"
+        },
+        {
+            "_children": null,
+            "_isEnabled": true,
+            "_name": "",
+            "_noTick": false,
+            "_type": "NX::ECSEditorTransformableAdapter"
+        },
+        {
+            "_children": null,
+            "_isEnabled": false,
+            "_name": "",
+            "_noTick": false,
+            "_type": "NX::ECSEditorActorAdapter"
+        },
+        {
+            "_children": null,
+            "_isEnabled": false,
+            "_name": "",
+            "_noTick": false,
+            "_type": "NX::ECSEditorInterleavedGraphicsDataAdapter"
+        },
+        {
+            "_children": null,
+            "_isEnabled": true,
+            "_name": "",
+            "_noTick": false,
+            "_type": "NX::ECSEditorRectangleAdapter"
+        },
+        {
+            "_children": null,
+            "_isEnabled": false,
+            "_name": "",
+            "_noTick": false,
+            "_type": "NX::ECSEditorRectangleAnimatedAdapter"
+        },
+        {
+            "_children": null,
+            "_isEnabled": false,
+            "_name": "",
+            "_noTick": false,
+            "_type": "NX::ECSEditorFrameByFrameAnimationAdapter"
+        }
+    ],
     "_innerPosition": [
         351.0,
         98.0
@@ -8,7 +58,7 @@
         "height": 621.0,
         "width": 1146.0
     },
-    "_isEnabled": false,
+    "_isEnabled": true,
     "_isFitContent": false,
     "_minWindowSize": {
         "height": 200.0,

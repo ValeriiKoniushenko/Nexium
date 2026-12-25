@@ -14,8 +14,6 @@
 #include "Editor/IconsFontAwesome.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h"
 
-#include <algorithm>
-
 using namespace NX;
 
 namespace NX
@@ -55,16 +53,7 @@ namespace NX
             return;
         }
 
-        std::vector<StringAtom> names;
-        names.reserve(animator->getAnimations().size());
-        for (const auto& [name, animation] : animator->getAnimations())
-        {
-            names.push_back(name);
-        }
-        std::ranges::sort(names, [](const auto& lhs, const auto& rhs)
-                          { return lhs.toStdString() < rhs.toStdString(); });
-
-        for (const auto& name : names)
+        for (const auto& name : animator->getAnimationsAsVector())
         {
             const auto* animation = animator->getAnimation(name);
             if (!animation)
@@ -78,7 +67,8 @@ namespace NX
             ImGui::SameLine();
             ImGui::TextDisabled("%zu frames | %.1f FPS%s", animation->getFramesCount(),
                                 animation->getFPS(), animation->isLooping() ? " | loop" : "");
-            FrameByFrameAnimationEditor::drawPreview(*animation, ImGui::GetIO().DeltaTime, 112.f,
+            FrameByFrameAnimationEditor::drawPreview(*animation, ImGui::GetIO().DeltaTime,
+                                                     glm::vec2(112.f),
                                                      _previewStates["card:"_atom + name]);
             if (ImGui::Button(ICON_FA_PENCIL " Edit"))
             {

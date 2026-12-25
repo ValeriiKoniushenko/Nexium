@@ -45,6 +45,8 @@ namespace NX::Animation
             return _currentAnimationName;
         }
         [[nodiscard]] const auto& getAnimations() const noexcept { return _animations; }
+        /// The names of the animations, sorted.
+        [[nodiscard]] std::vector<Core::StringAtom> getAnimationsAsVector() const;
         [[nodiscard]] Tag getTags() const override;
 
     protected:

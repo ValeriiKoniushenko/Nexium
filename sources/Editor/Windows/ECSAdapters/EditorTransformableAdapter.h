@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "Editor/ForwardDeclarations.h"
 #include "Editor/GuiComponents/VerticalLayout.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 
@@ -35,6 +36,11 @@ namespace NX
 
     protected:
         Gui::VerticalLayout _layout;
+
+        Gui::LabelRow<Gui::Float3Input>* _position = nullptr;
+        Gui::LabelRow<Gui::Float3Input>* _rotation = nullptr;
+        Gui::LabelRow<Gui::Float3Input>* _scale = nullptr;
+        Gui::LabelRow<Gui::Float3Input>* _origin = nullptr;
     };
 
 } // namespace NX

@@ -47,7 +47,7 @@ namespace RawBackend::GL
         void generateMipmap(GLint min = GL_NEAREST, GLint mag = GL_NEAREST,
                             GLint wrapS = GL_CLAMP_TO_EDGE, GLint wrapT = GL_CLAMP_TO_EDGE);
 
-        [[nodiscard]] GLuint getTextureId() noexcept { return _textureId; }
+        [[nodiscard]] GLuint getTextureId() const noexcept { return _textureId; }
 
         [[nodiscard]] bool isValid() const noexcept { return _textureId != 0; }
         [[nodiscard]] Core::ISize2 getSize() const noexcept { return _size; }

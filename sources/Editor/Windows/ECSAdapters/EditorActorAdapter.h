@@ -35,10 +35,6 @@ namespace NX
         Gui::VerticalLayout _actorLayout;
 
         Gui::LabelRow<Gui::CheckBox>* _actorPostDraw = nullptr;
-        Gui::LabelRow<Gui::Float3Input>* _actorPosition = nullptr;
-        Gui::LabelRow<Gui::Float3Input>* _actorRotation = nullptr;
-        Gui::LabelRow<Gui::Float3Input>* _actorScale = nullptr;
-        Gui::LabelRow<Gui::Float3Input>* _actorOrigin = nullptr;
     };
 
 } // namespace NX

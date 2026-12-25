@@ -1,6 +1,7 @@
 {
     "data": {
         "_atlasName": "default",
+        "_blendingEnabled": true,
         "_children": null,
         "_isDrawOutline": false,
         "_isEnabled": true,

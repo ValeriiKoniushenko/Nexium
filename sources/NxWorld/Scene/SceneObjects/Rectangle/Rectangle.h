@@ -41,6 +41,8 @@ namespace NX::SceneObj
         void setTexture(const Core::StringAtom& value);
         void setTextureUV(glm::vec2 offset, glm::vec2 size);
         void resetTextureUV() noexcept;
+        [[nodiscard]] glm::vec2 getTextureUVOffset() const noexcept { return _textureUVOffset; }
+        [[nodiscard]] glm::vec2 getTextureUVSize() const noexcept { return _textureUVSize; }
 
         [[nodiscard]] bool isBlendingEnabled() const noexcept { return _blendingEnabled; }
         void setBlendingEnabled(bool value) noexcept { _blendingEnabled = value; }
@@ -75,6 +77,7 @@ namespace NX::SceneObj
         glm::vec2 _textureUVOffset{ 0.f, 0.f };
         glm::vec2 _textureUVSize{ 1.f, 1.f };
 
+        FIELD();
         bool _blendingEnabled = true;
     };
 

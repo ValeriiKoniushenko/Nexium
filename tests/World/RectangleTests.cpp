@@ -82,3 +82,31 @@ TEST(RectangleTests, WorldCornersIncludeParentTransform)
     ExpectCornerNear(corners[0], { 1020.f, 20.f });
     ExpectCornerNear(corners[2], { 1220.f, 220.f });
 }
+
+// An asset saves only FIELD() members, and its editor lets the user turn blending off.
+TEST(RectangleTests, BlendingIsSavedWithTheComponent)
+{
+    NX::SceneObj::Rectangle rectangle;
+    ASSERT_TRUE(rectangle.isBlendingEnabled());
+    rectangle.setBlendingEnabled(false);
+
+    NX::SceneObj::Rectangle loaded;
+    const auto json = rectangle.serialize();
+    RResourceStream<RJsonResourceStream> stream(json);
+    loaded.deserialize(stream);
+
+    EXPECT_FALSE(loaded.isBlendingEnabled());
+}
+
+// The object was created from its asset before the scene's data is applied to it.
+TEST(RectangleTests, ASceneWithoutTheBlendingValueKeepsTheOneOfTheAsset)
+{
+    NX::SceneObj::Rectangle rectangle;
+    rectangle.setBlendingEnabled(false);
+
+    rectangle.applyTypeSpecificSceneData(nlohmann::json::object());
+    EXPECT_FALSE(rectangle.isBlendingEnabled());
+
+    rectangle.applyTypeSpecificSceneData({ { "_blendingEnabled", true } });
+    EXPECT_TRUE(rectangle.isBlendingEnabled());
+}

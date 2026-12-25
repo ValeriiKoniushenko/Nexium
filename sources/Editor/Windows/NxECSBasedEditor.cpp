@@ -13,9 +13,12 @@
 #include "ECSAdapters/BaseComponentAdapter.h"
 #include "ECSAdapters/EditorActorAdapter.h"
 #include "ECSAdapters/EditorInterleavedGraphicsDataAdapter.h"
+#include "ECSAdapters/EditorRectangleAdapter.h"
+#include "ECSAdapters/EditorRectangleAnimatedAdapter.h"
 #ifdef NEXIUM_ENABLE_3D_MODULE
     #include "ECSAdapters/EditorStaticMeshBundleAdapter.h"
 #endif
+#include "ECSAdapters/EditorTransformableAdapter.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/LabelRow.h"
 #include "Editor/GuiComponents/Misc.h"
@@ -59,6 +62,11 @@ namespace NX
     void ECSEditorMimeAdapter::draw(float dt)
     {
         onDraw(dt);
+    }
+
+    void ECSEditorMimeAdapter::drawPreview(float dt)
+    {
+        onDrawPreview(dt);
     }
 
     bool ECSEditorMimeAdapter::isDirectWorkingMatchWith(const BaseComponent* component) const
@@ -141,11 +149,14 @@ namespace NX
         NxEditorBaseEditorEWC::onOpen();
 
         addUniqueTypeChildComponent<ECSBaseComponentAdapter>();
+        addUniqueTypeChildComponent<ECSEditorTransformableAdapter>();
         addUniqueTypeChildComponent<ECSEditorActorAdapter>();
 #ifdef NEXIUM_ENABLE_3D_MODULE
         addUniqueTypeChildComponent<ECSEditorStaticMeshBundleAdapter>();
 #endif
         addUniqueTypeChildComponent<ECSEditorInterleavedGraphicsDataAdapter>();
+        addUniqueTypeChildComponent<ECSEditorRectangleAdapter>();
+        addUniqueTypeChildComponent<ECSEditorRectangleAnimatedAdapter>();
         addUniqueTypeChildComponent<ECSEditorFrameByFrameAnimationAdapter>();
 
         setEnablePreview(true);
@@ -205,6 +216,23 @@ namespace NX
     void NxECSBasedEditorEWC::onDrawPreview()
     {
         NxEditorBaseEditorEWC::onDrawPreview();
+
+        if (!hasTarget())
+        {
+            return;
+        }
+
+        const auto dt = GetWorld()->getTimeDelta();
+        for (auto&& child : _children)
+        {
+            if (child->isEnabled())
+            {
+                if (auto* typeAdapter = child->tryCastTo<ECSEditorMimeAdapter>())
+                {
+                    typeAdapter->drawPreview(dt);
+                }
+            }
+        }
     }
 
     void NxECSBasedEditorEWC::onDrawTree()
@@ -283,7 +311,12 @@ namespace NX
 
         assetData = _targetAsset->getData()->serialize();
         _targetAsset->syncWithFilesystem(assetData);
-        _targetComponent = _targetAsset->getData().get();
+        if (_targetComponent != _targetAsset->getData())
+        {
+            // The children were created anew, so the selected one is not in the asset any more.
+            _targetComponent = _targetAsset->getData();
+            updateGuiBasedOnAsset();
+        }
 
         for (auto& obj : GetGameScene()->getObjects())
         {

@@ -13,6 +13,11 @@
 
 #include "Rectangle.h"
 
+namespace NX::Animation
+{
+    class FrameByFrameAnimation;
+}
+
 namespace NX::SceneObj
 {
     CLASS();
@@ -33,6 +38,10 @@ namespace NX::SceneObj
         [[nodiscard]] bool isAnimationEnabled() const noexcept { return _animationEnabled; }
         void setAnimationEnabled(bool value);
 
+        /// The animation that sets the atlas and the texture on every tick; nullptr when nothing
+        /// is animated and both can be chosen by hand.
+        [[nodiscard]] const Animation::FrameByFrameAnimation* getPlayedAnimation() const;
+
         void setAnimationOverride(const Core::StringAtom& animationName, float fps);
         [[nodiscard]] const Core::StringAtom& getAnimationOverrideName() const noexcept;
         [[nodiscard]] float getAnimationOverrideFPS() const noexcept;
@@ -41,6 +50,7 @@ namespace NX::SceneObj
         void applyTypeSpecificSceneData(const nlohmann::json& data) override;
 
     protected:
+        FIELD();
         bool _animationEnabled = true;
 
         Core::StringAtom _animationOverrideName;

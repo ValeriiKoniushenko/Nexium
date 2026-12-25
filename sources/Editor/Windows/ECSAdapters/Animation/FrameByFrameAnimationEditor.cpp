@@ -84,7 +84,7 @@ namespace NX
     }
 
     void FrameByFrameAnimationEditor::drawPreview(const Animation::FrameByFrameAnimation& animation,
-                                                  float dt, float size, PreviewState& state)
+                                                  float dt, glm::vec2 size, PreviewState& state)
     {
         const auto& frames = animation.getFrames();
         if (frames.empty())
@@ -123,10 +123,10 @@ namespace NX
             uv1 = rect.getLeftTop() + regionSize * (frame.uvOffset + frame.uvSize);
         }
 
-        auto& texture = const_cast<RawBackend::GL::Texture&>(atlas.getTexture());
+        const auto& texture = atlas.getTexture();
         if (texture.isValid())
         {
-            ImGui::Image(texture.getTextureId(), { size, size }, glm::vec2{ uv0.x, uv1.y },
+            ImGui::Image(texture.getTextureId(), size, glm::vec2{ uv0.x, uv1.y },
                          glm::vec2{ uv1.x, uv0.y });
             ImGui::SameLine();
         }
@@ -326,7 +326,7 @@ namespace NX
         ImGui::DragFloat("FPS", &_fps, 0.25f, 0.01f, 1000.f, "%.2f");
         ImGui::Checkbox("Loop", &_loop);
         applyBuffersToDraft();
-        drawPreview(_draft, dt, 180.f, _preview);
+        drawPreview(_draft, dt, glm::vec2(180.f), _preview);
         drawFrames();
         drawNamedFrames(regionNames);
         drawSpriteSheet();

@@ -96,7 +96,7 @@ namespace NX
 
         void tryDrawRectangleComponent(NX::SceneObj::Rectangle* comp);
 
-    private:
+    protected:
         // ============= GUI =============
         // General section:
         Gui::VerticalLayout _generalInfoLayout;
@@ -164,14 +164,15 @@ namespace NX
         // SceneObj::Rectangle section:
         Gui::VerticalLayout _baseRectLayout;
         Gui::CheckBox* _rectBlending = nullptr;
-        Gui::ComboModelBased* _rectComboAtlas = nullptr;
-        Gui::ComboModelBased* _rectComboRect = nullptr;
+        Gui::ComboView* _rectComboAtlas = nullptr;
+        Gui::ComboView* _rectComboRect = nullptr;
+        Gui::Image* _rectPreview = nullptr;
 
         // SceneObj::RectangleAnimated section:
         Gui::VerticalLayout _rectLayout;
         Gui::CheckBox* _activateAnimation = nullptr;
         Gui::HorizontalLayout* _rectAnimationRow = nullptr;
-        Gui::ComboModelBased* _rectComboAnimation = nullptr;
+        Gui::ComboView* _rectComboAnimation = nullptr;
         Gui::HorizontalLayout* _rectAnimationFPSRow = nullptr;
         Gui::FloatInput* _rectAnimationFPS = nullptr;
 

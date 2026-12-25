@@ -35,6 +35,8 @@ namespace NX
         arr.reserve(_rects.size());
         std::ranges::transform(_rects, std::back_inserter(arr),
                                [](const auto& pair) { return pair.first; });
+        std::ranges::sort(arr, [](const auto& lhs, const auto& rhs)
+                          { return lhs.toStdString() < rhs.toStdString(); });
 
         return arr;
     }

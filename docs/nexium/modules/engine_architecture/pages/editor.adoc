@@ -45,8 +45,10 @@ Current windows include the root dock, menu bar, scene tree, object properties, 
 explorer, game viewport, logs, world settings, editor settings, a shader inspector, an image
 viewer, asset/ECS search, blueprint-creation and scene-delete modals, and the asset editors under
 `Windows/Editors` (texture, text, input bindings). `Windows/ECSAdapters` holds the per-component
-property adapters, and `GuiComponents` holds the reusable ImGui widgets, including
-`SearchableComboBox`, a combo with a filter box and optional per-row actions.
+property adapters. An adapter can also draw into the preview pane by overriding
+`onDrawPreview()`, as the rectangle adapters do. `GuiComponents` holds the reusable ImGui
+widgets, including `SearchableComboBox`, a combo with a filter box and optional per-row actions,
+and `Image`, which shows a texture or a part of it, such as one image of an atlas.
 
 == Scene windows
 

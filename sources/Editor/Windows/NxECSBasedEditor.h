@@ -30,6 +30,7 @@ namespace NX
     public:
         void applyAssetRawData(const nlohmann::json& json);
         void draw(float dt);
+        void drawPreview(float dt);
         [[nodiscard]] virtual bool canWorkWith(BaseComponent* component) const = 0;
         [[nodiscard]] bool isDirectWorkingMatchWith(const BaseComponent* component) const;
 
@@ -37,6 +38,8 @@ namespace NX
 
     protected:
         virtual void onDraw(float dt) = 0;
+        /// Draws into the preview pane of the window. Most components have nothing to show there.
+        virtual void onDrawPreview(float dt) {}
         virtual void onApplyAssetData(const nlohmann::json& json) = 0;
 
         void makeParentDirty();

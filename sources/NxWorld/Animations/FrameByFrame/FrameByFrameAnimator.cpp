@@ -167,6 +167,19 @@ namespace NX::Animation
         return _animations.contains(name);
     }
 
+    std::vector<Core::StringAtom> FrameByFrameAnimator::getAnimationsAsVector() const
+    {
+        std::vector<Core::StringAtom> names;
+        names.reserve(_animations.size());
+        for (const auto& [name, animation] : _animations)
+        {
+            names.push_back(name);
+        }
+        std::ranges::sort(names, [](const auto& lhs, const auto& rhs)
+                          { return lhs.toStdString() < rhs.toStdString(); });
+        return names;
+    }
+
     Tag FrameByFrameAnimator::getTags() const
     {
         return BaseComponent::getTags() | Tag_AnimationController;

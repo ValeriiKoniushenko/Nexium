@@ -155,6 +155,45 @@ namespace
         EXPECT_NO_THROW(this->selector.widget.tick(0.f));
     }
 
+    using ComboViewSelectionTests = ListSelectionTests<ComboView>;
+
+    TEST_F(ComboViewSelectionTests, AStringSelectsItsItem)
+    {
+        selector.setCount(3);
+        selector.widget.setSelectedString("item 2"_atom);
+        EXPECT_EQ(selector.widget.getCurrentIndex(), 2U);
+        EXPECT_EQ(selector.selected(), "item 2");
+    }
+
+    // A value can outlive its item, e.g. when the texture file was renamed. Showing another item
+    // instead would hide that.
+    TEST_F(ComboViewSelectionTests, AStringThatIsNotListedIsShownButSelectsNoItem)
+    {
+        const auto shownText = [this]
+        {
+            nextFrame();
+            ImGui::LogToBuffer();
+            selector.widget.tick(0.f);
+            const std::string text = ImGui::GetCurrentContext()->LogBuffer.c_str();
+            ImGui::LogFinish();
+            return text;
+        };
+
+        for (const std::size_t count : { std::size_t{ 0 }, std::size_t{ 3 } })
+        {
+            SCOPED_TRACE(count);
+            selector.setCount(count);
+            selector.widget.setSelectedString("missing"_atom);
+            EXPECT_EQ(selector.selected(), "missing");
+            EXPECT_GE(selector.widget.getCurrentIndex(), count);
+            EXPECT_TRUE(shownText().contains("missing"));
+        }
+
+        selector.widget.setCurrentIndex(1);
+        EXPECT_EQ(selector.selected(), "item 1");
+        EXPECT_FALSE(shownText().contains("missing"));
+    }
+
     template<class WidgetT>
     class ListFilterTests : public ListSelectionTests<WidgetT>
     {

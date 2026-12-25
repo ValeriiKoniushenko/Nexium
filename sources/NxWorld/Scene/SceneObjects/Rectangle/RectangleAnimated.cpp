@@ -48,6 +48,14 @@ namespace NX::SceneObj
         }
     }
 
+    const Animation::FrameByFrameAnimation* RectangleAnimated::getPlayedAnimation() const
+    {
+        const auto* animator = findFirstChildOf<Animation::FrameByFrameAnimator>();
+        return _animationEnabled && animator && animator->isEnabled()
+                   ? animator->getActiveAnimation()
+                   : nullptr;
+    }
+
     void RectangleAnimated::setAnimationOverride(const StringAtom& animationName, float fps)
     {
         _animationOverrideName = animationName;
@@ -94,7 +102,7 @@ namespace NX::SceneObj
     {
         Rectangle::applyTypeSpecificSceneData(data);
 
-        _animationEnabled = data.value("_animationEnabled", true);
+        _animationEnabled = data.value("_animationEnabled", _animationEnabled);
 
         if (data.contains("_animationName") && data.contains("_animationFPS"))
         {

@@ -12,6 +12,9 @@
 #include "ImGui/imgui_internal.h"
 #include "ImGui/misc/cpp/imgui_stdlib.h"
 
+#include <algorithm>
+#include <limits>
+
 namespace NX::Gui
 {
     ECS_IMPL(BaseCombo);
@@ -49,12 +52,19 @@ namespace NX::Gui
         }
     }
 
+    void ComboView::setSelectedString(const StringAtom& value)
+    {
+        const auto it = std::ranges::find(_items, value);
+        const bool isListed = it != _items.end();
+        _currentItem = isListed ? static_cast<std::size_t>(it - _items.begin())
+                                : std::numeric_limits<std::size_t>::max();
+        _unlistedString = isListed ? StringAtom{} : value;
+    }
+
     void ComboView::onDraw()
     {
         ImGui::PushItemWidth(_size.x);
-        StringAtom preview = _currentItem < _items.size() ? _items.at(_currentItem) : ""_atom;
-
-        if (ImGui::BeginCombo("", preview.c_str()))
+        if (ImGui::BeginCombo("", getSelectedString().c_str()))
         {
             drawPopupContent();
             ImGui::EndCombo();
@@ -69,7 +79,7 @@ namespace NX::Gui
             const bool isSelected = (_currentItem == i);
             if (ImGui::Selectable(_items.at(i).c_str(), isSelected))
             {
-                _currentItem = i;
+                setCurrentIndex(i);
                 onSelect->trigger(_items.at(i));
             }
             if (isSelected)

@@ -235,7 +235,7 @@ namespace NX::SceneObj
             _atlasName = StringAtom::Intern(data.at("_atlasName").get<StringAtom>());
         }
 
-        _blendingEnabled = data.value("_blendingEnabled", true);
+        _blendingEnabled = data.value("_blendingEnabled", _blendingEnabled);
     }
 
     void Rectangle::setTexture(const StringAtom& value)

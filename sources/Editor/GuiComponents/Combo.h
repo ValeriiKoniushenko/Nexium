@@ -54,13 +54,19 @@ namespace NX::Gui
         void setCurrentIndex(std::size_t i) noexcept
         {
             _currentItem = _items.empty() ? 0 : std::min(i, _items.size() - 1);
+            _unlistedString.clear();
         }
+
+        /// Selects the item with this text. If there is none, the text is still shown, but no item
+        /// is selected. Call it after setData().
+        void setSelectedString(const StringAtom& value);
 
         [[nodiscard]] std::size_t getCurrentIndex() const noexcept { return _currentItem; }
 
+        /// The text that the combo shows; empty when nothing is selected.
         [[nodiscard]] const StringAtom& getSelectedString() const
         {
-            return _items.at(_currentItem);
+            return _currentItem < _items.size() ? _items[_currentItem] : _unlistedString;
         }
 
     public: // Delegates
@@ -73,6 +79,7 @@ namespace NX::Gui
     protected:
         std::vector<StringAtom> _items;
         std::size_t _currentItem = 0;
+        StringAtom _unlistedString;
     };
 
     CLASS();

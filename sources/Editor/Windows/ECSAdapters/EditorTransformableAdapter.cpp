@@ -9,7 +9,9 @@
 
 #include "EditorTransformableAdapter.h"
 
+#include "Editor/GuiComponents/LabelRow.h"
 #include "Editor/GuiComponents/Misc.h"
+#include "Editor/GuiComponents/VecInput.h"
 #include "NxFundamental/Transformable.h"
 
 using namespace NX::Gui;
@@ -30,9 +32,14 @@ namespace NX
         auto* comp = dynamic_cast<Transformable*>(getTargetComponent());
         if (!Verify(comp)) [[unlikely]]
         {
-            warnLog("Can't cast component to Actor, but it must be cast!");
+            warnLog("Can't cast component to Transformable, but it must be cast!");
             return;
         }
+
+        _position->input->setInputtedData(comp->getPosition());
+        _rotation->input->setInputtedData(comp->getRotation());
+        _scale->input->setInputtedData(comp->getScale());
+        _origin->input->setInputtedData(comp->getOrigin());
     }
 
     void ECSEditorTransformableAdapter::onInitialize()
@@ -40,6 +47,61 @@ namespace NX
         ECSEditorMimeAdapter::onInitialize();
 
         constexpr float labelWidth = 120.0f;
+        constexpr float inputWidth = 250.0f;
+
+        _layout.setPaddings(glm::vec4{ ImGui::GetStyle().ItemSpacing.x });
+
+        _position = _layout.addChildComponent<LabelRow<Float3Input>>("Position", labelWidth);
+        _position->input->setWidth(inputWidth);
+        _position->input->setFlex(Flex::Fixed);
+        _subscriptionPool << _position->input->onInput->subscribeAndGetID(
+            [this](const glm::vec3& value)
+            {
+                makeParentDirty();
+                if (auto* comp = dynamic_cast<Transformable*>(getTargetComponent()))
+                {
+                    comp->setPosition(GPos3(value));
+                }
+            });
+
+        _rotation = _layout.addChildComponent<LabelRow<Float3Input>>("Rotation", labelWidth);
+        _rotation->input->setWidth(inputWidth);
+        _rotation->input->setFlex(Flex::Fixed);
+        _subscriptionPool << _rotation->input->onInput->subscribeAndGetID(
+            [this](const glm::vec3& value)
+            {
+                makeParentDirty();
+                if (auto* comp = dynamic_cast<Transformable*>(getTargetComponent()))
+                {
+                    comp->setRotation(value);
+                }
+            });
+
+        _scale = _layout.addChildComponent<LabelRow<Float3Input>>("Scale", labelWidth);
+        _scale->input->setWidth(inputWidth);
+        _scale->input->setFlex(Flex::Fixed);
+        _subscriptionPool << _scale->input->onInput->subscribeAndGetID(
+            [this](const glm::vec3& value)
+            {
+                makeParentDirty();
+                if (auto* comp = dynamic_cast<Transformable*>(getTargetComponent()))
+                {
+                    comp->setScale(value);
+                }
+            });
+
+        _origin = _layout.addChildComponent<LabelRow<Float3Input>>("Origin", labelWidth);
+        _origin->input->setWidth(inputWidth);
+        _origin->input->setFlex(Flex::Fixed);
+        _subscriptionPool << _origin->input->onInput->subscribeAndGetID(
+            [this](const glm::vec3& value)
+            {
+                makeParentDirty();
+                if (auto* comp = dynamic_cast<Transformable*>(getTargetComponent()))
+                {
+                    comp->setOrigin(value);
+                }
+            });
     }
 
     void ECSEditorTransformableAdapter::onDraw(float dt)
