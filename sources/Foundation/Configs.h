@@ -32,6 +32,7 @@ namespace Foundation::Config
     namespace Path
     {
         extern const std::filesystem::path projectAbsPath;
+        extern const std::filesystem::path gameAssetsPath;
 
         extern const std::filesystem::path gameConfigModel3DsDir;
         extern const std::filesystem::path configDir;

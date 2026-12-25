@@ -9,6 +9,7 @@
 
 #include "Configs.h"
 
+#include "GameAssetsDir.h"
 #include "ProjectDir.h"
 
 namespace Foundation::Config
@@ -16,6 +17,7 @@ namespace Foundation::Config
     namespace Path
     {
         const std::filesystem::path projectAbsPath = projectDir;
+        const std::filesystem::path gameAssetsPath = gameAssetsDir;
 
         const std::filesystem::path gameConfigModel3DsDir = "model3ds";
         const std::filesystem::path configDir = "config";

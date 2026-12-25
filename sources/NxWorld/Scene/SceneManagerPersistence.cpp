@@ -9,6 +9,7 @@
 
 #include "Foundation/Configs.h"
 #include "Foundation/Debug/Latency.h"
+#include "Foundation/GameAssetsDir.h"
 #include "SceneManager.h"
 
 #include <algorithm>
@@ -120,7 +121,7 @@ namespace NX
     {
         try
         {
-            importScenes(Foundation::Config::Path::projectAbsPath / "scenes");
+            importScenes(Foundation::Config::Path::gameAssetsPath / "scenes");
         }
         catch (const std::exception& error)
         {
