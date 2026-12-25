@@ -264,14 +264,15 @@ namespace NX
             }
             else
             {
-                errorLog("Main font wasn't loaded by internal reasons. Font: "
-                         + Config::Path::editorFont.generic_string());
+                criticalLogAndAssert("Main font wasn't loaded by internal reasons. Font: "
+                                     + Config::Path::editorFont.generic_string());
             }
         }
         else
         {
-            errorLog("Main font wasn't loaded. Will be used default one. File not found: "
-                     + Config::Path::editorFont.generic_string());
+            criticalLogAndAssert(
+                "Main font wasn't loaded. Will be used default one. File not found: "
+                + Config::Path::editorFont.generic_string());
             io.Fonts->AddFontDefault();
         }
 
@@ -288,20 +289,20 @@ namespace NX
                 iconRanges.data());
             if (!font)
             {
-                errorLog("Emoji wasn't loaded by internal reasons. Font: "
-                         + Config::Path::fontAwesome.generic_string());
+                criticalLogAndAssert("Emoji wasn't loaded by internal reasons. Font: "
+                                     + Config::Path::fontAwesome.generic_string());
             }
         }
         else
         {
-            errorLog("Emoji wasn't loaded. File not found: "
-                     + Config::Path::fontAwesome.generic_string());
+            criticalLogAndAssert("Emoji wasn't loaded. File not found: "
+                                 + Config::Path::fontAwesome.generic_string());
         }
 
         ImGuiStyle* style = &ImGui::GetStyle();
         if (!Verify(style))
         {
-            errorLog("Can't setup ImGUI styles. ImGui::GetStyle() return nullptr");
+            criticalLogAndAssert("Can't setup ImGUI styles. ImGui::GetStyle() return nullptr");
             return;
         }
 

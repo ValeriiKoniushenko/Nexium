@@ -56,7 +56,10 @@ namespace NX::Animation
         void finish() override;
 
         void setAtlasName(const Core::StringAtom& atlasName) { _atlasName = atlasName; }
-        void setTextureName(const Core::StringAtom& textureName) { _textureName = textureName; }
+        void setTextureName(const Core::StringAtom& textureName)
+        {
+            _textureNameInAtlas = textureName;
+        }
 
         bool addFrame(Core::StringAtom textureName);
         bool addFrame(GlobalPosition2F uvOffset, GlobalPosition2F uvSize);
@@ -74,7 +77,7 @@ namespace NX::Animation
         [[nodiscard]] const Core::StringAtom& getAtlasName() const noexcept { return _atlasName; }
         [[nodiscard]] const Core::StringAtom& getTextureName() const noexcept
         {
-            return _textureName;
+            return _textureNameInAtlas;
         }
 
         [[nodiscard]] spdlog::logger* getLogger() const override { return NxWorld::getLogger(); };
@@ -86,7 +89,7 @@ namespace NX::Animation
         FIELD();
         Core::StringAtom _atlasName;
         FIELD();
-        Core::StringAtom _textureName;
+        Core::StringAtom _textureNameInAtlas;
         FIELD();
         std::vector<NX::Animation::Frame> _frames;
 

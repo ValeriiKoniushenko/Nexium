@@ -42,6 +42,12 @@ namespace NX
     void TextureAtlas::iterateOverFolderAndFetchImages(const std::filesystem::path& atlasFolder,
                                                        std::vector<Image>& images)
     {
+        if (!std::filesystem::exists(atlasFolder))
+        {
+            criticalLog("Atlas folder '{}' does not exist"_f << atlasFolder.generic_string());
+            return;
+        }
+
         for (const auto& entry : fs::recursive_directory_iterator(atlasFolder))
         {
             if (!entry.is_regular_file())

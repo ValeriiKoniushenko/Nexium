@@ -8,26 +8,26 @@
         "_name": "BaseRectangle",
         "_noTick": false,
         "_origin": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "_position": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "_rotation": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "_scale": [
-            1.0,
-            1.0,
-            1.0
+            1,
+            1,
+            1
         ],
-        "_textureName": "red.png",
+        "_textureNameInAtlas": "red.png",
         "_type": "NX::SceneObj::Rectangle"
     },
     "name": "BaseRectangle",

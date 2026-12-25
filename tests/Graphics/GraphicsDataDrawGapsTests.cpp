@@ -209,7 +209,7 @@ TEST_F(GraphicsDataDrawGapsTests, FaceDrawsTextThroughItsVertexStream)
         });
 
     NX::Graphics::Face face;
-    face.setSourcePath("data/internal/fonts/Inter/Inter_18pt-Black.ttf");
+    face.setSourcePath("data/assets/fonts/Inter/Inter_18pt-Black.ttf");
     ASSERT_TRUE(face.generateFace(0));
     face.setPixelSize(22);
     ASSERT_TRUE(face.generateTextureASCIIGlyphs(text));

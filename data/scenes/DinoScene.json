@@ -1,24 +1,14 @@
 {
-    "_drawModifiers": [
-        2929
-    ],
+    "_drawModifiers": [2929],
     "_sceneName": "DinoScene",
     "formatVersion": 1,
     "lightning": {
         "ambientStrength": 1.0,
-        "color": [
-            1.0,
-            1.0,
-            1.0
-        ],
+        "color": [1.0, 1.0, 1.0],
         "minLightStrength": 0.20000000298023224,
         "specularPow": 32.0,
         "specularStrength": 0.5,
-        "sunDirection": [
-            0.5,
-            0.5,
-            0.5
-        ]
+        "sunDirection": [0.5, 0.5, 0.5]
     },
     "sceneObjects": [
         {
@@ -26,26 +16,10 @@
             "name": "2D_Spectator",
             "referenceAsset": "data/assets/2D_Spectator.nx",
             "trans": {
-                "_origin": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "_position": [
-                    -491.6993713378906,
-                    -134.36924743652344,
-                    -7.470768650819082e-06
-                ],
-                "_rotation": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "_scale": [
-                    1.0,
-                    1.0,
-                    1.0
-                ]
+                "_origin": [0.0, 0.0, 0.0],
+                "_position": [-491.6993713378906, -134.36924743652344, -7.470768650819082e-6],
+                "_rotation": [0.0, 0.0, 0.0],
+                "_scale": [1.0, 1.0, 1.0]
             },
             "typeSpecificData": {
                 "_isEnabled": true
@@ -56,32 +30,16 @@
             "name": "DinoPlayer",
             "referenceAsset": "assets/DinoPlayer.nx",
             "trans": {
-                "_origin": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "_position": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "_rotation": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "_scale": [
-                    1.0,
-                    1.0,
-                    1.0
-                ]
+                "_origin": [0.0, 0.0, 0.0],
+                "_position": [0.0, 0.0, 0.0],
+                "_rotation": [0.0, 0.0, 0.0],
+                "_scale": [1.0, 1.0, 1.0]
             },
             "typeSpecificData": {
                 "_atlasName": "default",
                 "_blendingEnabled": true,
                 "_isEnabled": true,
-                "_textureName": "red.png"
+                "_textureNameInAtlas": "red.png"
             }
         }
     ],

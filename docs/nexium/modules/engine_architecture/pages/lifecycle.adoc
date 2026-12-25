@@ -14,7 +14,7 @@ Runtime borrows the instance; the integration attaches editor hooks through `App
 . Read Window and World state, import every scene file, and open only `World::startScene`
   (see xref:gameplay:scenes.adoc[Scenes]). The integration then restores its own state, including
   editor scene tabs; finally `onInitializeReadCache()` runs.
-. Generate the default and example animation atlases; call `onLoadCoreResources()`.
+. Generate the default atlas; call `onLoadCoreResources()`.
 
 Before `initialize()`, constructing GameInstance already gave `SceneManager` one empty `Default`
 scene, open and current, so a current scene exists throughout startup.

@@ -36,7 +36,7 @@ namespace NX::SceneObj
         Rectangle& operator=(const Rectangle&) = default;
         Rectangle& operator=(Rectangle&&) noexcept = default;
 
-        [[nodiscard]] Core::StringAtom getTextureName() const { return _textureName; }
+        [[nodiscard]] Core::StringAtom getTextureName() const { return _textureNameInAtlas; }
         void setTexture(const Core::StringAtom& value);
         void setTextureUV(glm::vec2 offset, glm::vec2 size);
         void resetTextureUV() noexcept;
@@ -58,7 +58,7 @@ namespace NX::SceneObj
 
     protected:
         FIELD();
-        Core::StringAtom _textureName = "red.png"_atom;
+        Core::StringAtom _textureNameInAtlas = "red.png"_atom;
 
         FIELD();
         Core::StringAtom _atlasName = "default"_atom;

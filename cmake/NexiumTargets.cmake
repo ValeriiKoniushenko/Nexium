@@ -81,7 +81,7 @@ function(nexium_configure_application target)
             "${nexium_root}/sources/Platform/Resources/app.rc"
         )
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        set(icon_source "${nexium_root}/data/internal/icons/logo_192.png")
+        set(icon_source "${nexium_root}/data/assets/icons/logo_192.png")
         set(icon_output "$<TARGET_FILE_DIR:${target}>/${ARG_APPLICATION_ID}.png")
         set(desktop_output "$<TARGET_FILE_DIR:${target}>/${ARG_APPLICATION_ID}.desktop")
 

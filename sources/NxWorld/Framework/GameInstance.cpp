@@ -450,10 +450,6 @@ namespace NX
     void GameInstance::loadCoreResources()
     {
         GetAssetsManager()->generateTextureAtlas(Foundation::Config::Path::images / "atlas");
-        GetAssetsManager()->generateTextureAtlas("santa_walk"_atom, Foundation::Config::Path::images
-                                                                        / "Santa/Santa_Walk");
-        GetAssetsManager()->generateTextureAtlas(
-            "player_walk"_atom, Foundation::Config::Path::images / "Player_SpriteSheet");
         onLoadCoreResources();
     }
 } // namespace NX

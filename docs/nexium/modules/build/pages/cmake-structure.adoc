@@ -32,7 +32,7 @@ Editor and TemplateGame are always included. The default build compiles enabled 
 CTest is not used; the coverage target runs the suite itself.
 
 On Linux, `nexium_configure_application()` adds an ALL custom target that writes a
-`<application id>.desktop` launcher and copies `data/internal/icons/logo_192.png` next to the
+`<application id>.desktop` launcher and copies `data/assets/icons/logo_192.png` next to the
 executable, with `Path=` set to the configured source directory. When `xdg-desktop-menu` is
 found it also defines an opt-in `TemplateGame_RegisterDesktopLauncher` target that installs
 that entry for the current user. On Windows the same function compiles

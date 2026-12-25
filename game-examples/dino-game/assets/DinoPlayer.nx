@@ -10,7 +10,7 @@
                                 "alt": false,
                                 "code": 32,
                                 "control": false,
-                                "deadzone": 0.0,
+                                "deadzone": 0,
                                 "modifierMatch": "AtLeast",
                                 "negate": false,
                                 "shift": false,
@@ -38,26 +38,26 @@
         "_name": "DinoPlayer",
         "_noTick": false,
         "_origin": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "_position": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "_rotation": [
-            0.0,
-            0.0,
-            0.0
+            0,
+            0,
+            0
         ],
         "_scale": [
-            1.0,
-            1.0,
-            1.0
+            1,
+            1,
+            1
         ],
-        "_textureName": "red.png",
+        "_textureNameInAtlas": "red.png",
         "_type": "Dino"
     },
     "name": "DinoPlayer",

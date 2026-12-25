@@ -61,7 +61,7 @@ the colour is exposed as a parameter.
 == Current usage
 
 Each `Scene` holds a single `NXFFace` asset reference. On that scene's first
-`Scene::directDraw()` it requests `data/assets/fonts/Inter/Inter_18px-Black.nxfface`. Deferring
+`Scene::directDraw()` it requests `data/assets/baked/fonts/Inter/Inter_18px-Black.nxfface`. Deferring
 this to the first draw avoids depending on shaders during scene initialization. The draw then renders a fixed `"Hello world"` at the origin every
 frame. There is no text component, no scene-authored text, and no editor property for it;
 treat this as scaffolding rather than a supported feature.

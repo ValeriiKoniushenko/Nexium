@@ -173,9 +173,9 @@ namespace NX::SceneObj
 
         glm::vec2 textureOffset{ 0.f, 0.f };
         glm::vec2 textureSize{ 1.f, 1.f };
-        if (!_textureName.isEmpty())
+        if (!_textureNameInAtlas.isEmpty())
         {
-            if (const auto* rect = atlas.findRect(_textureName)) [[likely]]
+            if (const auto* rect = atlas.findRect(_textureNameInAtlas)) [[likely]]
             {
                 textureOffset = rect->getLeftTop();
                 textureSize = rect->getRightBottom() - textureOffset;
@@ -186,7 +186,7 @@ namespace NX::SceneObj
                 // editor instead of taking the application down.
                 LOG_CRITICAL_ONCE(("Texture '{}' isn't in atlas '{}'. '{}' is drawn with the "
                                    "whole atlas."_f
-                                   << _textureName << _atlasName << getComponentName())
+                                   << _textureNameInAtlas << _atlasName << getComponentName())
                                       .c_str());
             }
         }
@@ -214,7 +214,7 @@ namespace NX::SceneObj
     {
         auto out = SceneObject::getTypeSpecificSceneDataAsJson();
 
-        out["_textureName"] = _textureName;
+        out["_textureNameInAtlas"] = _textureNameInAtlas;
         out["_atlasName"] = _atlasName;
         out["_blendingEnabled"] = _blendingEnabled;
         return out;
@@ -224,9 +224,10 @@ namespace NX::SceneObj
     {
         SceneObject::applyTypeSpecificSceneData(data);
 
-        if (data.contains("_textureName"))
+        if (data.contains("_textureNameInAtlas"))
         {
-            _textureName = StringAtom::Intern(data.at("_textureName").get<StringAtom>());
+            _textureNameInAtlas
+                = StringAtom::Intern(data.at("_textureNameInAtlas").get<StringAtom>());
         }
 
         if (data.contains("_atlasName"))
@@ -239,7 +240,7 @@ namespace NX::SceneObj
 
     void Rectangle::setTexture(const StringAtom& value)
     {
-        _textureName = value;
+        _textureNameInAtlas = value;
         resetTextureUV();
     }
 
