@@ -91,6 +91,7 @@ namespace NX
         BaseFloatEWC::onClose();
         _image.reset();
         _path.clear();
+        _windowTitle.clear();
         _offset = {};
         _zoom = 1.f;
         _fitOnNextDraw = true;

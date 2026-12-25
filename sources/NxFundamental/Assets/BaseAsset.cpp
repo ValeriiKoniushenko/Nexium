@@ -143,6 +143,11 @@ namespace NX
         return NxFundamental::getLogger();
     }
 
+    void BaseAsset::ioFieldsUpdate(DataStream& out)
+    {
+        out.getRaw()["assetData"].update(serialize());
+    }
+
     nlohmann::json BaseAsset::serialize() const
     {
         return R<BaseAsset>::Serialize(*this).getData();

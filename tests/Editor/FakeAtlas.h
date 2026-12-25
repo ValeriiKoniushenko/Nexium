@@ -16,14 +16,15 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 namespace EditorTestUtils
 {
-    /// Replaces the OpenGL functions that TextureAtlas calls, so an atlas can be packed without a
-    /// GL context. Must outlive the atlases.
+    /// Replaces the OpenGL functions that TextureAtlas and Texture call, so an atlas can be packed
+    /// and an image loaded without a GL context. Must outlive the atlases and textures.
     class FakeAtlasTexture
     {
     public:
@@ -75,6 +76,16 @@ namespace EditorTestUtils
             = std::exchange(glad_glGenerateMipmap, &generateMipmap);
     };
 
+    /// Writes an RGB image. It is a PPM file: the loader goes by the content, not by the extension.
+    inline void WriteImage(const std::filesystem::path& path, int width, int height)
+    {
+        std::ofstream(path, std::ios::binary)
+            << "P6\n"
+            << width << ' ' << height << "\n255\n"
+            << std::string(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3,
+                           'x');
+    }
+
     /// Fills a folder with one-pixel images for TextureAtlas::generateTextureAtlas().
     inline void WriteImages(const std::filesystem::path& folder,
                             std::initializer_list<std::string_view> names)
@@ -82,8 +93,7 @@ namespace EditorTestUtils
         std::filesystem::create_directories(folder);
         for (const auto& name : names)
         {
-            // A PPM image; the loader goes by the content, not by the extension.
-            std::ofstream(folder / name, std::ios::binary) << "P6\n1 1\n255\nRGB";
+            WriteImage(folder / name, 1, 1);
         }
     }
 

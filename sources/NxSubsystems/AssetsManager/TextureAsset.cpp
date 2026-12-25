@@ -127,6 +127,7 @@ namespace NX
 
         _size = img.getSize();
         _channels = img.getChannel();
+        _isDataFlipped = _isFlipVertically;
 
         _data.loadFromImage(img);
     }

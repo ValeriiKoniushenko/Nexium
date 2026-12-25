@@ -55,6 +55,9 @@ namespace NX
         void setFlipVertically(bool value) noexcept { _isFlipVertically = value; }
         [[nodiscard]] bool isFlipVertically() const noexcept { return _isFlipVertically; }
 
+        /// Whether the loaded image is flipped: setFlipVertically() applies only to the next load.
+        [[nodiscard]] bool isDataFlipped() const noexcept { return _isDataFlipped; }
+
         [[nodiscard]] RawBackend::Image::Channel getChannels() const noexcept { return _channels; }
         [[nodiscard]] Core::ISize2 getSize() const noexcept { return _size; }
 
@@ -72,6 +75,7 @@ namespace NX
 
         RawBackend::Image::Channel _channels = RawBackend::Image::Channel::None;
         Core::ISize2 _size;
+        bool _isDataFlipped = false;
 
         FIELD();
         bool _isFlipVertically = false;

@@ -208,9 +208,10 @@ namespace NX
             = glm::vec2(image.getSize().width * _zoom, image.getSize().height * _zoom);
         ImGui::SetCursorPos(ImGui::GetCursorPos() + (_offset));
 
-        const float xy1 = _isFlipVertical->input->getValue();
-        const float xy2 = !_isFlipVertical->input->getValue();
-        ImGui::Image(image.getTextureId(), displaySize, glm::vec2(xy1), glm::vec2(xy2));
+        const bool isTurnedOver
+            = _isFlipVertical->input->getValue() != _targetAsset->isDataFlipped();
+        ImGui::Image(image.getTextureId(), displaySize, glm::vec2(0.f, isTurnedOver ? 1.f : 0.f),
+                     glm::vec2(1.f, isTurnedOver ? 0.f : 1.f));
         GetAssetsManager()->keepUntilRendered(_targetAsset);
 
         auto originalPos = ImGui::GetCursorPos();

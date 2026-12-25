@@ -80,7 +80,8 @@ or replacement fails; each case is logged. Serialization errors can still escape
 `SceneManager::writeToCache()` reports whether every scene was saved, but
 `GameInstance::saveAllToCache()` ignores these results, so editor save notifications still do not prove success.
 
-`BaseAsset` updates existing JSON through `ioFieldsUpdate()`.
+`BaseAsset::writeToFile()` updates the existing JSON through `ioFieldsUpdate()`, which writes the
+reflected fields into `assetData` and keeps everything else.
 The generic `DataStream::field()` output assignment is disabled; use the implemented serializers,
 not that helper, when persisting new data.
 

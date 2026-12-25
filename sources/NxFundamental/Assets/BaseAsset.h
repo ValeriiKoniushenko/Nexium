@@ -67,7 +67,9 @@ namespace NX
 
         /// @return true if you support hot reload. By default - false
         virtual bool onHotReload() { return false; }
-        virtual void ioFieldsUpdate(DataStream& out) {}
+        /// Puts the current values into the asset's JSON before it is written back to the file.
+        /// By default - the reflected fields. What the asset doesn't know is kept.
+        virtual void ioFieldsUpdate(DataStream& out);
 
     protected:
         std::filesystem::path _assetPath;
