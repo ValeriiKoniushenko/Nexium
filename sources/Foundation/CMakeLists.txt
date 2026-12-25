@@ -27,6 +27,7 @@ nexium_add_public_headers(Nexium_Foundation_Base
     Foundation/Configs.h
     Foundation/BaseLog.h
     Foundation/BaseUsings.h
+    Foundation/GameAssetsDir.h
 )
 
 target_link_libraries(Nexium_Foundation_Base
@@ -42,8 +43,9 @@ endif()
 # =========================================
 
 nexium_configure_target(Nexium_Foundation_Base)
-# The default for every executable. A game overrides it by calling this for its own target.
+# The defaults for every executable. A game overrides them by calling these for its own target.
 nexium_set_project_dir(Nexium_Foundation_Base "${PROJECT_SOURCE_DIR}")
+nexium_set_game_assets_dir(Nexium_Foundation_Base "${PROJECT_SOURCE_DIR}/data")
 
 add_dependencies(Nexium_Foundation_Base CodeGenerator)
 

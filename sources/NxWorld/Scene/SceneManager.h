@@ -13,9 +13,11 @@
 
 #include "Core/Delegate.h"
 #include "Core/String.h"
+#include "Foundation/GameAssetsDir.h"
 #include "NxFundamental/ResourceManagement/DataStream.h"
 #include "Scene.h"
 
+#include <filesystem>
 #include <memory>
 #include <unordered_set>
 #include <vector>
@@ -26,6 +28,10 @@ namespace NX
 
     class SceneManager final : public Foundation::BaseLog
     {
+    public:
+        inline static const std::filesystem::path DefaultSceneSavingFolder
+            = std::filesystem::path(Foundation::Config::Path::gameAssetsDir) / "scenes";
+
     public:
         // `world` supplies the start scene; it may be null when there is none.
         explicit SceneManager(World* world = nullptr);
@@ -132,6 +138,8 @@ namespace NX
         std::vector<std::filesystem::path> _skippedSceneFiles;
         std::vector<Scene*> _openScenes;
         std::vector<PendingChange> _pendingChanges;
+
+        std::filesystem::path _sceneSavingFolder = DefaultSceneSavingFolder;
 
         World* _world = nullptr;
         Scene* _currentScene = nullptr;

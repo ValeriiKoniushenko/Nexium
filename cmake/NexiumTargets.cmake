@@ -32,6 +32,15 @@ function(nexium_set_project_dir target dir)
     target_compile_definitions(${target} PRIVATE NEXIUM_PROJECT_DIR="${dir}")
 endfunction()
 
+# Sets the folder that holds the game's own assets, such as its scenes. `dir` is an absolute path.
+# It overrides Foundation's default the same way as nexium_set_project_dir().
+function(nexium_set_game_assets_dir target dir)
+    target_sources(${target} PRIVATE
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../sources/Foundation/GameAssetsDir.cpp"
+    )
+    target_compile_definitions(${target} PRIVATE NEXIUM_GAME_ASSETS_DIR="${dir}")
+endfunction()
+
 function(nexium_add_public_headers target)
     set(headers)
     foreach(header IN LISTS ARGN)

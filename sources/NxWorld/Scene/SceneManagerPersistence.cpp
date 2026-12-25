@@ -120,7 +120,7 @@ namespace NX
     {
         try
         {
-            importScenes(Foundation::Config::Path::data / "scenes");
+            importScenes(Foundation::Config::Path::projectAbsPath / "scenes");
         }
         catch (const std::exception& error)
         {
