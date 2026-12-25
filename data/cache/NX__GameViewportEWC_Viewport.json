@@ -1,12 +1,12 @@
 {
     "_children": null,
     "_innerPosition": [
-        20.0,
+        351.0,
         72.0
     ],
     "_innerSize": {
-        "height": 951.0,
-        "width": 1880.0
+        "height": 647.0,
+        "width": 1146.0
     },
     "_isEnabled": true,
     "_isFitContent": false,
@@ -17,16 +17,16 @@
     "_name": "Viewport",
     "_noTick": false,
     "_oldSize": {
-        "height": 997.0,
-        "width": 1900.0
+        "height": 693.0,
+        "width": 1178.0
     },
     "_position": [
-        10.0,
+        341.0,
         36.0
     ],
     "_size": {
-        "height": 997.0,
-        "width": 1900.0
+        "height": 693.0,
+        "width": 1178.0
     },
     "_type": "NX::GameViewportEWC"
 }

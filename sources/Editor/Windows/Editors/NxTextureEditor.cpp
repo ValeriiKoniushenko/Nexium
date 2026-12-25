@@ -9,12 +9,14 @@
 
 #include "NxTextureEditor.h"
 
+#include "Editor/GuiComponents/Button.h"
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/LabelRow.h"
 #include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/VecInput.h"
 #include "Editor/IconsFontAwesome.h"
+#include "ImGui/imgui.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
@@ -40,6 +42,25 @@ namespace NX
         return ICON_FA_COG;
     }
 
+    void NxTextureEditorEWC::resetViewportZoomAndOffset()
+    {
+        if (_targetAsset)
+        {
+            _offset = {};
+
+            auto imageSize = static_cast<glm::vec2>(_targetAsset->getData().getSize().toGlm());
+            auto ratio = _lastPreviewRegionSize / imageSize;
+
+            _zoom = std::min(ratio.x, ratio.y);
+
+            if (_zoom >= 2.f)
+            {
+                _zoom = 2.f;
+                _offset = (_lastPreviewRegionSize - imageSize * _zoom) / 2.0f;
+            }
+        }
+    }
+
     void NxTextureEditorEWC::updateGuiBasedOnAsset()
     {
         if (!_targetAsset)
@@ -48,12 +69,16 @@ namespace NX
         }
 
         _imageSize->input->setInputtedData(_targetAsset->getSize().toGlm());
+
         _imageChannelType->input->setInputtedData(
             R<RawBackend::Image::Channel>::ToString(_targetAsset->getChannels()).data());
+
         _logicalPathToImage->input->setInputtedData(
             _targetAsset->getLogicalFilePath().generic_string());
+
         _absolutePathToImage->input->setInputtedData(
             _targetAsset->getAbsolutePath().generic_string());
+
         _isFlipVertical->input->setValue(_targetAsset->isFlipVertically());
     }
 
@@ -108,18 +133,28 @@ namespace NX
         _subscriptionPool << _isFlipVertical->input->onChange->subscribeAndGetID([this](auto)
                                                                                  { makeDirty(); });
 
+        ///////////////////////
+        _resetViewportZoomAndOffsetButton = addChildComponent<Gui::Button>();
+        _subscriptionPool << _resetViewportZoomAndOffsetButton->onClick->subscribeAndGetID(
+            [this]() { resetViewportZoomAndOffset(); });
+        _resetViewportZoomAndOffsetButton->setText(ICON_FA_CROSSHAIRS);
+
         updateGuiBasedOnAsset();
     }
 
     void NxTextureEditorEWC::onClose()
     {
         NxEditorBaseEditorEWC::onClose();
+
+        _resetViewportZoomAndOffsetButton->clear();
         _layout.removeAllChildren();
+
         _imageSize = nullptr;
         _imageChannelType = nullptr;
         _logicalPathToImage = nullptr;
         _absolutePathToImage = nullptr;
         _isFlipVertical = nullptr;
+        _resetViewportZoomAndOffsetButton = nullptr;
         _targetAsset = {};
         _zoom = 1.f;
         _offset = {};
@@ -171,6 +206,15 @@ namespace NX
         const float xy2 = !_isFlipVertical->input->getValue();
         ImGui::Image(image.getTextureId(), displaySize, glm::vec2(xy1), glm::vec2(xy2));
         GetAssetsManager()->keepUntilRendered(_targetAsset);
+
+        auto originalPos = ImGui::GetCursorPos();
+
+        auto gap = ImGui::GetStyle().ItemSpacing.x;
+        originalPos.x
+            = _lastPreviewRegionSize.x - _resetViewportZoomAndOffsetButton->getWidth() - gap;
+        originalPos.y = gap;
+        ImGui::SetCursorPos(originalPos);
+        _resetViewportZoomAndOffsetButton->tick(GetWorld()->getTimeDelta());
     }
 
     void NxTextureEditorEWC::onDiscardChanges()
@@ -194,22 +238,8 @@ namespace NX
     {
         _targetAsset
             = GetAssetsManager()->getTexture(StringAtom::Intern(path.generic_string()), true);
-        if (_targetAsset)
-        {
-            _offset = {};
 
-            auto imageSize = static_cast<glm::vec2>(_targetAsset->getData().getSize().toGlm());
-            auto ratio = _lastPreviewRegionSize / imageSize;
-
-            _zoom = std::min(ratio.x, ratio.y);
-
-            if (_zoom >= 2.f)
-            {
-                _zoom = 2.f;
-                _offset = (_lastPreviewRegionSize - imageSize * _zoom) / 2.0f;
-            }
-        }
-
+        resetViewportZoomAndOffset();
         updateGuiBasedOnAsset();
 
         return true;

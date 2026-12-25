@@ -28,6 +28,8 @@ namespace NX
 
         [[nodiscard]] const char* getIcon() override;
 
+        void resetViewportZoomAndOffset();
+
     protected:
         void updateGuiBasedOnAsset() override;
         void onInitialize() override;
@@ -47,6 +49,8 @@ namespace NX
         Gui::LabelRow<Gui::TextInput>* _logicalPathToImage = nullptr;
         Gui::LabelRow<Gui::TextInput>* _absolutePathToImage = nullptr;
         Gui::LabelRow<Gui::CheckBox>* _isFlipVertical = nullptr;
+        Gui::Button* _resetViewportZoomAndOffsetButton = nullptr;
+
         float _zoom = 1.f;
         glm::vec2 _offset = {};
 
