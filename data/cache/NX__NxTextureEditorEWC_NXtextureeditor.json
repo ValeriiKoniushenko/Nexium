@@ -51,6 +51,40 @@
                 0.0,
                 0.0
             ],
+            "_name": "Button",
+            "_noTick": false,
+            "_pos": [
+                665.0,
+                8.0
+            ],
+            "_size": [
+                54.0,
+                26.0
+            ],
+            "_textColor": null,
+            "_textSize": [
+                42.0,
+                16.0
+            ],
+            "_type": "NX::Gui::Button"
+        },
+        {
+            "_autoDraw": true,
+            "_borderColor": null,
+            "_borderRound": null,
+            "_borderWidth": null,
+            "_buttonActiveColor": null,
+            "_buttonColor": null,
+            "_buttonHoverColor": null,
+            "_children": null,
+            "_flex": "Fixed",
+            "_isDisabledWidget": false,
+            "_isDrawOutline": false,
+            "_isEnabled": true,
+            "_minSize": [
+                0.0,
+                0.0
+            ],
             "_name": "",
             "_noTick": false,
             "_pos": [

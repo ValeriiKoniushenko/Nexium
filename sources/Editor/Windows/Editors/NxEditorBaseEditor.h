@@ -55,6 +55,7 @@ namespace NX
         void onClose() override;
         void onDraw() final;
         virtual void onDrawTree() {}
+        virtual void onPostDraw() {}
         void treeContextMenuBehavior();
         virtual void onTreeContextMenuBehavior() {}
         virtual void onDrawProperties() {}

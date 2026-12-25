@@ -59,6 +59,12 @@ namespace NX
                 _offset = (_lastPreviewRegionSize - imageSize * _zoom) / 2.0f;
             }
         }
+        _requestResetViewportZoomAndOffset = false;
+    }
+
+    void NxTextureEditorEWC::requestResetViewportZoomAndOffset()
+    {
+        _requestResetViewportZoomAndOffset = true;
     }
 
     void NxTextureEditorEWC::updateGuiBasedOnAsset()
@@ -234,13 +240,22 @@ namespace NX
         _targetAsset->writeToFile();
     }
 
+    void NxTextureEditorEWC::onPostDraw()
+    {
+        if (_requestResetViewportZoomAndOffset)
+        {
+            resetViewportZoomAndOffset();
+        }
+    }
+
     bool NxTextureEditorEWC::onOpenFromPath(const std::filesystem::path& path)
     {
         _targetAsset
             = GetAssetsManager()->getTexture(StringAtom::Intern(path.generic_string()), true);
 
-        resetViewportZoomAndOffset();
         updateGuiBasedOnAsset();
+
+        requestResetViewportZoomAndOffset();
 
         return true;
     }

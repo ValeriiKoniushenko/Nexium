@@ -28,7 +28,7 @@ namespace NX
 
         [[nodiscard]] const char* getIcon() override;
 
-        void resetViewportZoomAndOffset();
+        void requestResetViewportZoomAndOffset();
 
     protected:
         void updateGuiBasedOnAsset() override;
@@ -39,7 +39,11 @@ namespace NX
         void onDrawPreview() override;
         void onDiscardChanges() override;
         void onSave() override;
+        void onPostDraw() override;
         bool onOpenFromPath(const std::filesystem::path& path) override;
+
+    private:
+        void resetViewportZoomAndOffset();
 
     protected:
         Gui::VerticalLayout _layout;
@@ -57,6 +61,9 @@ namespace NX
         glm::vec2 _lastPreviewRegionSize = {};
 
         NX::NXTexture _targetAsset;
+
+    private:
+        bool _requestResetViewportZoomAndOffset = false;
     };
 } // namespace NX
 

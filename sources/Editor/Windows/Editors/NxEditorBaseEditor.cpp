@@ -174,6 +174,8 @@ namespace NX
                 save();
             }
         }
+
+        onPostDraw();
     }
 
     void NxEditorBaseEditorEWC::treeContextMenuBehavior()
