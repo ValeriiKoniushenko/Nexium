@@ -14,6 +14,7 @@
 #include "Editor/GuiComponents/LabelRow.h"
 #include "Editor/GuiComponents/Misc.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
+#include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimation.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
 
@@ -24,10 +25,11 @@ using namespace NX;
 
 namespace
 {
-    [[nodiscard]] bool IsAnimated(const SceneObj::Rectangle& rectangle)
+    [[nodiscard]] const Animation::FrameByFrameAnimation* GetPlayedAnimation(
+        const SceneObj::Rectangle& rectangle)
     {
         const auto* animated = dynamic_cast<const SceneObj::RectangleAnimated*>(&rectangle);
-        return animated && animated->getPlayedAnimation();
+        return animated ? animated->getPlayedAnimation() : nullptr;
     }
 } // namespace
 
@@ -44,6 +46,12 @@ namespace NX
     bool ECSEditorRectangleAdapter::canWorkWith(BaseComponent* component) const
     {
         return dynamic_cast<SceneObj::Rectangle*>(component) != nullptr;
+    }
+
+    void ECSEditorRectangleAdapter::onApplyAssetData(const nlohmann::json&)
+    {
+        _rectPreview.resetView();
+        _previewState = {};
     }
 
     void ECSEditorRectangleAdapter::onInitialize()
@@ -106,15 +114,16 @@ namespace NX
         if (comp && Gui::CollapsingHeader("Rectangle properties", ImGuiTreeNodeFlags_DefaultOpen))
         {
             const auto* atlas = GetAssetsManager()->findAtlas(comp->getAtlasName());
+            const bool isAnimated = GetPlayedAnimation(*comp) != nullptr;
 
             _rectAtlas->input->setData(GetAssetsManager()->getAtlasesAsVector());
             _rectAtlas->input->setSelectedString(comp->getAtlasName());
-            _rectAtlas->input->disableWidget(IsAnimated(*comp));
+            _rectAtlas->input->disableWidget(isAnimated);
 
             _rectTexture->input->setData(atlas ? atlas->getRectsAsVector()
                                                : std::vector<StringAtom>{});
             _rectTexture->input->setSelectedString(comp->getTextureName());
-            _rectTexture->input->disableWidget(IsAnimated(*comp));
+            _rectTexture->input->disableWidget(isAnimated);
 
             _rectBlending->input->setValue(comp->isBlendingEnabled());
 
@@ -125,25 +134,46 @@ namespace NX
     void ECSEditorRectangleAdapter::onDrawPreview(float dt)
     {
         const auto* comp = dynamic_cast<SceneObj::Rectangle*>(getTargetComponent());
-        if (!comp || IsAnimated(*comp)) // ECSEditorRectangleAnimatedAdapter plays the animation.
+        if (!comp)
         {
             return;
         }
 
-        const auto* atlas = GetAssetsManager()->findAtlas(comp->getAtlasName());
+        const auto* animation = GetPlayedAnimation(*comp);
+        const auto* frame
+            = animation ? FrameByFrameAnimationEditor::advancePreview(*animation, dt, _previewState)
+                        : nullptr;
+
+        const auto atlasName = frame ? animation->getAtlasName() : comp->getAtlasName();
+        const auto* atlas = GetAssetsManager()->findAtlas(atlasName);
         if (!atlas || !atlas->getTexture().isValid())
         {
             ImGui::TextDisabled("Preview unavailable (atlas '%s' is not loaded)",
-                                comp->getAtlasName().c_str());
+                                atlasName.c_str());
             return;
         }
 
-        const auto region = ImGui::GetContentRegionAvail();
-        const auto size = Image::FitSize(region, glm::abs(comp->getDrawRectSize().toGlm()));
-        ImGui::SetCursorPos(ImGui::GetCursorPos() + (region - size) / 2.f);
-        _rectPreview.setSize(size);
-        _rectPreview.setAtlasTexture(*atlas, comp->getTextureName(), comp->getTextureUVOffset(),
-                                     comp->getTextureUVSize());
+        if (frame)
+        {
+            _rectPreview.setAtlasTexture(*atlas,
+                                         frame->textureName.value_or(animation->getTextureName()),
+                                         frame->uvOffset, frame->uvSize);
+        }
+        else
+        {
+            _rectPreview.setAtlasTexture(*atlas, comp->getTextureName(), comp->getTextureUVOffset(),
+                                         comp->getTextureUVSize());
+        }
+
+        const auto cursor = ImGui::GetCursorPos();
+        _rectPreview.setSize(ImGui::GetContentRegionAvail());
+        _rectPreview.setImageSize(glm::abs(comp->getDrawRectSize().toGlm()));
         _rectPreview.tick(dt);
+
+        if (frame)
+        {
+            ImGui::SetCursorPos(cursor + ImGui::GetStyle().ItemSpacing);
+            ImGui::Text("%zu / %zu", _previewState.frame + 1, animation->getFramesCount());
+        }
     }
 } // namespace NX

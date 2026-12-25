@@ -135,17 +135,51 @@
                 16.0
             ],
             "_type": "NX::Gui::Button"
+        },
+        {
+            "_autoDraw": true,
+            "_borderColor": null,
+            "_borderRound": null,
+            "_borderWidth": null,
+            "_buttonActiveColor": null,
+            "_buttonColor": null,
+            "_buttonHoverColor": null,
+            "_children": null,
+            "_flex": "Fixed",
+            "_isDisabledWidget": false,
+            "_isDrawOutline": false,
+            "_isEnabled": true,
+            "_minSize": [
+                0.0,
+                0.0
+            ],
+            "_name": "Button",
+            "_noTick": false,
+            "_pos": [
+                0.0,
+                0.0
+            ],
+            "_size": [
+                54.0,
+                26.0
+            ],
+            "_textColor": null,
+            "_textSize": [
+                42.0,
+                16.0
+            ],
+            "_type": "NX::Gui::Button"
         }
     ],
     "_innerPosition": [
-        351.0,
+        20.0,
         98.0
     ],
     "_innerSize": {
-        "height": 621.0,
-        "width": 1158.0
+        "height": 925.0,
+        "width": 1880.0
     },
-    "_isEnabled": true,
+    "_isEnabled": false,
     "_isFitContent": false,
     "_minWindowSize": {
         "height": 200.0,
@@ -154,16 +188,16 @@
     "_name": "NX texture editor",
     "_noTick": false,
     "_oldSize": {
-        "height": 693.0,
-        "width": 1178.0
+        "height": 997.0,
+        "width": 1900.0
     },
     "_position": [
-        341.0,
+        10.0,
         36.0
     ],
     "_size": {
-        "height": 693.0,
-        "width": 1178.0
+        "height": 997.0,
+        "width": 1900.0
     },
     "_type": "NX::NxTextureEditorEWC"
 }

@@ -32,8 +32,8 @@
                     0.0
                 ],
                 "_position": [
-                    -491.6993713378906,
-                    -134.36924743652344,
+                    -503.3305969238281,
+                    -227.2560272216797,
                     -7.470768650819082e-06
                 ],
                 "_rotation": [
@@ -54,7 +54,7 @@
         {
             "assetType": "Dino",
             "name": "DinoPlayer",
-            "referenceAsset": "assets/DinoPlayer.nx",
+            "referenceAsset": "game-data/DinoPlayer.nx",
             "trans": {
                 "_origin": [
                     0.0,
@@ -78,10 +78,10 @@
                 ]
             },
             "typeSpecificData": {
-                "_atlasName": "default",
+                "_atlasName": "dino",
                 "_blendingEnabled": true,
                 "_isEnabled": true,
-                "_textureNameInAtlas": "red.png"
+                "_textureNameInAtlas": "T-Rex.png"
             }
         }
     ],

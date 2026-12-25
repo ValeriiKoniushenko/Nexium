@@ -1,6 +1,6 @@
 {
     "data": {
-        "_atlasName": "default",
+        "_atlasName": "dino",
         "_blendingEnabled": true,
         "_children": [
             {
@@ -58,7 +58,7 @@
             1,
             1
         ],
-        "_textureNameInAtlas": "yellow.jpg",
+        "_textureNameInAtlas": "T-Rex.png",
         "_type": "Dino"
     },
     "name": "DinoPlayer",

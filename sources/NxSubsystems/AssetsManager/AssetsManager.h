@@ -115,7 +115,6 @@ namespace NX
         // ====================================================
         //                   Texture Atlases
         // ====================================================
-        void generateTextureAtlas(const std::filesystem::path& atlasFolder);
         void generateTextureAtlas(const Core::StringAtom& atlasName,
                                   const std::filesystem::path& atlasFolder);
 

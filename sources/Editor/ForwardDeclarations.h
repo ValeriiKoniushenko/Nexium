@@ -34,6 +34,7 @@ namespace NX::Gui
     class HorizontalLayout;
     class Image;
     class ImageButton;
+    class ImageCanvas;
     class Label;
     class Layout;
     class ListModelBased;

@@ -83,14 +83,13 @@ namespace NX
         _draft.setLoop(_loop);
     }
 
-    void FrameByFrameAnimationEditor::drawPreview(const Animation::FrameByFrameAnimation& animation,
-                                                  float dt, glm::vec2 size, PreviewState& state)
+    const Animation::Frame* FrameByFrameAnimationEditor::advancePreview(
+        const Animation::FrameByFrameAnimation& animation, float dt, PreviewState& state)
     {
         const auto& frames = animation.getFrames();
         if (frames.empty())
         {
-            ImGui::TextDisabled("Preview: no frames");
-            return;
+            return nullptr;
         }
 
         state.frame %= frames.size();
@@ -100,6 +99,18 @@ namespace NX
         {
             state.timer -= frameTime;
             state.frame = (state.frame + 1) % frames.size();
+        }
+        return &frames[state.frame];
+    }
+
+    void FrameByFrameAnimationEditor::drawPreview(const Animation::FrameByFrameAnimation& animation,
+                                                  float dt, glm::vec2 size, PreviewState& state)
+    {
+        const auto* shownFrame = advancePreview(animation, dt, state);
+        if (!shownFrame)
+        {
+            ImGui::TextDisabled("Preview: no frames");
+            return;
         }
 
         const auto atlasNames = GetAssetsManager()->getAtlasesAsVector();
@@ -111,7 +122,7 @@ namespace NX
         }
 
         const auto& atlas = GetAssetsManager()->getAtlas(animation.getAtlasName());
-        const auto& frame = frames[state.frame];
+        const auto& frame = *shownFrame;
         glm::vec2 uv0{ frame.uvOffset };
         glm::vec2 uv1 = uv0 + glm::vec2{ frame.uvSize };
         const StringAtom regionName = frame.textureName.value_or(animation.getTextureName());
@@ -130,7 +141,7 @@ namespace NX
                          glm::vec2{ uv1.x, uv0.y });
             ImGui::SameLine();
         }
-        ImGui::Text("%zu / %zu", state.frame + 1, frames.size());
+        ImGui::Text("%zu / %zu", state.frame + 1, animation.getFramesCount());
     }
 
     void FrameByFrameAnimationEditor::drawFrames()

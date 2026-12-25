@@ -48,7 +48,8 @@ viewer, asset/ECS search, blueprint-creation and scene-delete modals, and the as
 property adapters. An adapter can also draw into the preview pane by overriding
 `onDrawPreview()`, as the rectangle adapters do. `GuiComponents` holds the reusable ImGui
 widgets, including `SearchableComboBox`, a combo with a filter box and optional per-row actions,
-and `Image`, which shows a texture or a part of it, such as one image of an atlas.
+`Image`, which shows a texture or a part of it, such as one image of an atlas, and `ImageCanvas`,
+an `Image` that is moved and zoomed with the mouse.
 
 == Scene windows
 

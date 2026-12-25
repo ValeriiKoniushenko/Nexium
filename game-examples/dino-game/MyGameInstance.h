@@ -20,4 +20,5 @@ public:
 
 protected:
     void onInitializeReadCache() override;
+    void onLoadCoreResources() override;
 };

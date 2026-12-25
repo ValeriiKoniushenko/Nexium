@@ -11,8 +11,9 @@
 
 #pragma once
 
+#include "Animation/FrameByFrameAnimationEditor.h"
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/Image.h"
+#include "Editor/GuiComponents/ImageCanvas.h"
 #include "Editor/GuiComponents/VerticalLayout.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 
@@ -28,8 +29,9 @@ namespace NX
         [[nodiscard]] StringAtom getProcessedAssetType() const override;
 
     protected:
-        /// The values are read on every draw: choosing an animation changes them too.
-        void onApplyAssetData(const nlohmann::json&) override {}
+        /// Only resets the preview. The values are read on every draw: choosing an animation
+        /// changes them too.
+        void onApplyAssetData(const nlohmann::json& json) override;
         void onInitialize() override;
         void onDraw(float dt) override;
         void onDrawPreview(float dt) override;
@@ -41,7 +43,8 @@ namespace NX
         Gui::LabelRow<Gui::ComboView>* _rectTexture = nullptr;
         Gui::LabelRow<Gui::CheckBox>* _rectBlending = nullptr;
 
-        Gui::Image _rectPreview;
+        Gui::ImageCanvas _rectPreview;
+        FrameByFrameAnimationEditor::PreviewState _previewState;
     };
 
 } // namespace NX

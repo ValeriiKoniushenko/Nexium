@@ -449,7 +449,8 @@ namespace NX
 
     void GameInstance::loadCoreResources()
     {
-        GetAssetsManager()->generateTextureAtlas(Foundation::Config::Path::images / "atlas");
+        GetAssetsManager()->generateTextureAtlas("default"_atom,
+                                                 Foundation::Config::Path::images / "atlas");
         onLoadCoreResources();
     }
 } // namespace NX

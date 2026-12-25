@@ -89,6 +89,7 @@ namespace EditorTestUtils
 
     struct DrawnImage
     {
+        glm::vec2 position;
         glm::vec2 size;
         glm::vec2 uvTopLeft;
         glm::vec2 uvBottomRight;
@@ -122,7 +123,8 @@ namespace EditorTestUtils
                 {
                     const auto& topLeft = vertex(i);
                     const auto& bottomRight = vertex(i + 2);
-                    images.push_back({ .size = bottomRight.pos - topLeft.pos,
+                    images.push_back({ .position = topLeft.pos,
+                                       .size = bottomRight.pos - topLeft.pos,
                                        .uvTopLeft = topLeft.uv,
                                        .uvBottomRight = bottomRight.uv });
                 }

@@ -40,6 +40,7 @@ namespace
     public:
         using ECSEditorRectangleAdapter::_rectAtlas;
         using ECSEditorRectangleAdapter::_rectBlending;
+        using ECSEditorRectangleAdapter::_rectPreview;
         using ECSEditorRectangleAdapter::_rectTexture;
     };
 
@@ -250,7 +251,7 @@ namespace
         EXPECT_EQ(rectangle.getTextureName(), "apple.png"_atom);
     }
 
-    TEST_F(NxECSBasedEditorTests, ThePreviewHasTheProportionsOfTheRectangle)
+    TEST_F(NxECSBasedEditorTests, ThePreviewHasTheSizeOfTheRectangle)
     {
         auto source = makePear();
         source.setScale({ -2.f, 1.f, 1.f }); // mirrored
@@ -258,12 +259,45 @@ namespace
 
         const auto images = draw();
         ASSERT_EQ(images.size(), 1U);
-        EXPECT_GT(images.front().size.x, 100.f);
-        EXPECT_NEAR(images.front().size.x, images.front().size.y * 2.f, 0.1f);
+        const auto size = Rectangle::GetDefaultDrawRectSize();
+        EXPECT_NEAR(images.front().size.x, size * 2.f, 0.1f);
+        EXPECT_NEAR(images.front().size.y, size, 0.1f);
         const auto& region
             = NX::GetAssetsManager()->getAtlas("fruits"_atom).getRect("pear.png"_atom);
         EXPECT_NEAR(images.front().uvTopLeft.x, region.getLeftTop().x, 1.e-3f);
         EXPECT_NEAR(images.front().uvTopLeft.y, region.getRightBottom().y, 1.e-3f);
+    }
+
+    TEST_F(NxECSBasedEditorTests, ThePreviewIsMovedAndZoomedWithTheMouse)
+    {
+        const auto& rectangle = open(makePear());
+        draw();
+        const auto start = draw().front();
+        const auto center = start.position + start.size / 2.f;
+
+        auto& io = ImGui::GetIO();
+        io.AddMousePosEvent(center.x, center.y);
+        draw();
+        io.AddMouseWheelEvent(0.f, 2.f);
+        const auto zoomed = draw().front();
+        EXPECT_GT(zoomed.size.x, start.size.x);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+        draw();
+        io.AddMousePosEvent(center.x + 40.f, center.y + 10.f);
+        const auto moved = draw().front();
+        EXPECT_NEAR(moved.position.x, zoomed.position.x + 40.f, 0.1f);
+        EXPECT_NEAR(moved.position.y, zoomed.position.y + 10.f, 0.1f);
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+        draw();
+        EXPECT_FALSE(_window->isDirty());
+
+        // Editing and saving keep the view, opening an asset resets it.
+        _window->rectangle->_rectTexture->input->onSelect->trigger("apple.png"_atom);
+        _window->save();
+        EXPECT_NEAR(draw().front().position.x, moved.position.x, 0.1f);
+        open(rectangle);
+        EXPECT_NEAR(draw().front().position.x, start.position.x, 0.1f);
+        EXPECT_EQ(_window->rectangle->_rectPreview.getZoom(), 1.f);
     }
 
     // The game skips such a rectangle, so the editor is the place to find and fix it.

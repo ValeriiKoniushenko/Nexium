@@ -11,7 +11,6 @@
 
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Combo.h"
-#include "Editor/GuiComponents/Image.h"
 #include "Editor/GuiComponents/LabelRow.h"
 #include "Editor/GuiComponents/Misc.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h"
@@ -33,11 +32,6 @@ namespace NX
     bool ECSEditorRectangleAnimatedAdapter::canWorkWith(BaseComponent* component) const
     {
         return dynamic_cast<SceneObj::RectangleAnimated*>(component) != nullptr;
-    }
-
-    void ECSEditorRectangleAnimatedAdapter::onApplyAssetData(const nlohmann::json&)
-    {
-        _previewState = {};
     }
 
     void ECSEditorRectangleAnimatedAdapter::onInitialize()
@@ -67,7 +61,6 @@ namespace NX
             [this](const StringAtom& name)
             {
                 makeParentDirty();
-                _previewState = {};
                 auto* comp = dynamic_cast<SceneObj::RectangleAnimated*>(getTargetComponent());
                 auto* animator
                     = comp ? comp->findFirstChildOf<Animation::FrameByFrameAnimator>() : nullptr;
@@ -97,19 +90,6 @@ namespace NX
                                                               : ""_atom);
 
             _animationLayout.tick(dt);
-        }
-    }
-
-    void ECSEditorRectangleAnimatedAdapter::onDrawPreview(float dt)
-    {
-        const auto* comp = dynamic_cast<SceneObj::RectangleAnimated*>(getTargetComponent());
-        if (const auto* animation = comp ? comp->getPlayedAnimation() : nullptr)
-        {
-            auto region = ImGui::GetContentRegionAvail();
-            region.x -= ImGui::CalcTextSize(" 00 / 00").x; // the frame number next to the image
-            const auto size = Image::FitSize(region, glm::abs(comp->getDrawRectSize().toGlm()));
-            ImGui::SetCursorPos(ImGui::GetCursorPos() + (region - size) / 2.f);
-            FrameByFrameAnimationEditor::drawPreview(*animation, dt, size, _previewState);
         }
     }
 } // namespace NX

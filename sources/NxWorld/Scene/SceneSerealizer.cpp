@@ -201,10 +201,20 @@ namespace NX
                 component->deserialize(stream);
             }
 
+            if (!component)
+            {
+                errorLog(
+                    "Cannot find scene object '{}' of type '{}' from asset '{}'. Maybe this asset was deleted or moved."_f
+                    << state.name << state.assetType.toStdString()
+                    << state.referenceAsset.toStdString());
+
+                continue;
+            }
+
             auto object = Core::DynamicCast<SceneObject>(component);
             if (!object || object->getComponentType() != state.assetType)
             {
-                errorLog("Cannot restore scene object '{}' of type '{}' from asset '{}'."_f
+                errorLog("Cannot cast & restore scene object '{}' of type '{}' from asset '{}'."_f
                          << state.name << state.assetType.toStdString()
                          << state.referenceAsset.toStdString());
                 // The authored scene stays untouched: skipping the object would drop it from

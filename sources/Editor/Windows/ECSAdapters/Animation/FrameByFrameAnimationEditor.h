@@ -38,6 +38,9 @@ namespace NX
         void edit(NX::Animation::FrameByFrameAnimator* animator, const StringAtom& name);
         void draw(float dt, const SaveCallback& onSave);
 
+        /// Plays the animation on and returns the frame to show; nullptr if it has no frames.
+        [[nodiscard]] static const NX::Animation::Frame* advancePreview(
+            const NX::Animation::FrameByFrameAnimation& animation, float dt, PreviewState& state);
         static void drawPreview(const NX::Animation::FrameByFrameAnimation& animation, float dt,
                                 glm::vec2 size, PreviewState& state);
 

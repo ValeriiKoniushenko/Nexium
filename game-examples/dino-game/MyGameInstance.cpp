@@ -16,6 +16,7 @@
 #include <algorithm>
 
 using namespace NX;
+using namespace Foundation;
 
 MyGameInstance::MyGameInstance(int argc, char** argv)
     : GameInstance(argc, argv)
@@ -29,4 +30,10 @@ void MyGameInstance::onInitializeReadCache()
     {
         return;
     }
+}
+
+void MyGameInstance::onLoadCoreResources()
+{
+    GetAssetsManager()->generateTextureAtlas("dino"_atom,
+                                             Config::Path::projectAbsPath / "game-data" / "atlas");
 }

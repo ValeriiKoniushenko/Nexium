@@ -208,11 +208,6 @@ namespace NX
         }
     }
 
-    void AssetsManager::generateTextureAtlas(const fs::path& atlasFolder)
-    {
-        generateTextureAtlas("default"_atom, atlasFolder);
-    }
-
     void AssetsManager::generateTextureAtlas(const StringAtom& atlasName,
                                              const fs::path& atlasFolder)
     {
