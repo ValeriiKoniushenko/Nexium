@@ -48,7 +48,9 @@ namespace NX
         [[nodiscard]] const char* getPrefix() const override { return "Texture"; }
 
         void setFilePath(const std::filesystem::path& value);
-        [[nodiscard]] const std::filesystem::path& getFilePath() const noexcept { return _path; }
+        [[nodiscard]] const std::filesystem::path& getLogicalFilePath() const noexcept;
+
+        [[nodiscard]] std::filesystem::path getAbsolutePath() const;
 
         void setFlipVertically(bool value) noexcept { _isFlipVertically = value; }
         [[nodiscard]] bool isFlipVertically() const noexcept { return _isFlipVertically; }

@@ -44,7 +44,8 @@ namespace NX
 
         Gui::LabelRow<Gui::Int2Input>* _imageSize = nullptr;
         Gui::LabelRow<Gui::TextInput>* _imageChannelType = nullptr;
-        Gui::LabelRow<Gui::TextInput>* _pathToImage = nullptr;
+        Gui::LabelRow<Gui::TextInput>* _logicalPathToImage = nullptr;
+        Gui::LabelRow<Gui::TextInput>* _absolutePathToImage = nullptr;
         Gui::LabelRow<Gui::CheckBox>* _isFlipVertical = nullptr;
         float _zoom = 1.f;
         glm::vec2 _offset = {};

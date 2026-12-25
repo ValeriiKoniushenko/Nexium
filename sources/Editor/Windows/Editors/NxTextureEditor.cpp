@@ -50,7 +50,10 @@ namespace NX
         _imageSize->input->setInputtedData(_targetAsset->getSize().toGlm());
         _imageChannelType->input->setInputtedData(
             R<RawBackend::Image::Channel>::ToString(_targetAsset->getChannels()).data());
-        _pathToImage->input->setInputtedData(_targetAsset->getFilePath().generic_string());
+        _logicalPathToImage->input->setInputtedData(
+            _targetAsset->getLogicalFilePath().generic_string());
+        _absolutePathToImage->input->setInputtedData(
+            _targetAsset->getAbsolutePath().generic_string());
         _isFlipVertical->input->setValue(_targetAsset->isFlipVertically());
     }
 
@@ -88,11 +91,16 @@ namespace NX
                                                                                   { makeDirty(); });
 
         ///////////////////////
-        _pathToImage = _layout.addChildComponent<LabelRow<Gui::TextInput>>("Path to image",
-                                                                           defaultLabelWidth);
-        _pathToImage->input->setFlex(Flex::FlexWidth);
-        _subscriptionPool << _pathToImage->input->onInput->subscribeAndGetID([this](auto)
-                                                                             { makeDirty(); });
+        _logicalPathToImage = _layout.addChildComponent<LabelRow<Gui::TextInput>>(
+            "Logical path", defaultLabelWidth);
+        _logicalPathToImage->input->setFlex(Flex::FlexWidth);
+        _logicalPathToImage->input->setReadOnly(true);
+
+        ///////////////////////
+        _absolutePathToImage = _layout.addChildComponent<LabelRow<Gui::TextInput>>(
+            "Absolute path", defaultLabelWidth);
+        _absolutePathToImage->input->setFlex(Flex::FlexWidth);
+        _absolutePathToImage->input->setReadOnly(true);
 
         ///////////////////////
         _isFlipVertical = _layout.addChildComponent<LabelRow<Gui::CheckBox>>("Flip vertical",
@@ -109,7 +117,8 @@ namespace NX
         _layout.removeAllChildren();
         _imageSize = nullptr;
         _imageChannelType = nullptr;
-        _pathToImage = nullptr;
+        _logicalPathToImage = nullptr;
+        _absolutePathToImage = nullptr;
         _isFlipVertical = nullptr;
         _targetAsset = {};
         _zoom = 1.f;
@@ -177,7 +186,6 @@ namespace NX
             return;
         }
 
-        _targetAsset->setFilePath(_pathToImage->input->getInputtedData());
         _targetAsset->setFlipVertically(_isFlipVertical->input->getValue());
         _targetAsset->writeToFile();
     }

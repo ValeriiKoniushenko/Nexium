@@ -99,6 +99,16 @@ namespace NX
         _path = value;
     }
 
+    const std::filesystem::path& TextureAsset::getLogicalFilePath() const noexcept
+    {
+        return _path;
+    }
+
+    std::filesystem::path TextureAsset::getAbsolutePath() const
+    {
+        return Config::Path::projectAbsPath / getLogicalFilePath();
+    }
+
     void TextureAsset::onLoadRequest()
     {
         _data.release();
