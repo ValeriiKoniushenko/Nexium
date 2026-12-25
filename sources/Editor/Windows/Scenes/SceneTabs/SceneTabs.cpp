@@ -15,6 +15,7 @@
 #include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/GuiComponents/Label.h"
 #include "Editor/IconsFontAwesome.h"
+#include "Editor/ToastNotifications.h"
 #include "Foundation/Debug/Latency.h"
 #include "ImGui/imgui_internal.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
@@ -144,6 +145,14 @@ namespace NX
                 {
                     scene->requestPlayState(!newState ? Scene::PlayState::Play
                                                       : Scene::PlayState::Stop);
+
+                    if (!newState && !scene->getMainCamera())
+                    {
+                        Editor::NotificationPopUp::Warning(
+                            "Scene '{}' is invisible due to no main camera set."_f
+                            << scene->getSceneName())
+                            .show();
+                    }
                 }
             });
 

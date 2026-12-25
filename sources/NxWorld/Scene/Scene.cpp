@@ -461,12 +461,20 @@ namespace NX
         {
             deserialize();
         }
-        else if (newState == PlayState::Play && !saveThisSceneToFS())
+        else if (newState == PlayState::Play)
         {
-            errorLog(
-                "Scene '{}' can't be played because it was not saved: stopping would lose its changes."_f
-                << _sceneName);
-            return;
+            if (!saveThisSceneToFS())
+            {
+                errorLog(
+                    "Scene '{}' can't be played because it was not saved: stopping would lose its changes."_f
+                    << _sceneName);
+                return;
+            }
+
+            if (!_mainCamera)
+            {
+                warnLog("Scene '{}' is invisible due to no main camera set."_f << _sceneName);
+            }
         }
 
         // Changed last, because a playing scene is never written to its file.

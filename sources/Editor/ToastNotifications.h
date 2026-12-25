@@ -39,10 +39,10 @@ namespace Editor
         NotificationPopUp() = default;
         explicit NotificationPopUp(std::string text);
 
-        [[nodiscard]] static NotificationPopUp Info(std::string text);
-        [[nodiscard]] static NotificationPopUp Success(std::string text);
-        [[nodiscard]] static NotificationPopUp Warning(std::string text);
-        [[nodiscard]] static NotificationPopUp Error(std::string text);
+        [[nodiscard]] static NotificationPopUp Info(const Core::StringAtom& text);
+        [[nodiscard]] static NotificationPopUp Success(const Core::StringAtom& text);
+        [[nodiscard]] static NotificationPopUp Warning(const Core::StringAtom& text);
+        [[nodiscard]] static NotificationPopUp Error(const Core::StringAtom& text);
 
         void show() const;
 

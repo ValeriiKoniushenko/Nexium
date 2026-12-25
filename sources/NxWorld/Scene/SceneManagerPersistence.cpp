@@ -44,6 +44,7 @@ namespace NX
         std::ranges::sort(paths);
         std::vector<Core::IntrusivePtr<Scene>> replacement;
         std::vector<std::filesystem::path> sources;
+
         for (const auto& path : paths)
         {
             try

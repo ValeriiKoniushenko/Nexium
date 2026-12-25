@@ -296,7 +296,7 @@ namespace NX
                         = TextureAsset::InheritImageToTexture(_path, Config::Path::projectAbsPath);
                     if (!errorMessage.empty())
                     {
-                        Editor::NotificationPopUp::Error(errorMessage).show();
+                        Editor::NotificationPopUp::Error(errorMessage.data()).show();
                     }
                 }
             }

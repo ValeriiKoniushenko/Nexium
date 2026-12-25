@@ -36,21 +36,21 @@ namespace Editor
     {
     }
 
-    NotificationPopUp NotificationPopUp::Info(std::string text)
+    NotificationPopUp NotificationPopUp::Info(const Core::StringAtom& text)
     {
-        NotificationPopUp notification(std::move(text));
+        NotificationPopUp notification(text.toStdString());
         notification._type = Type::Info;
         notification._title = ICON_FA_INFO_CIRCLE " Info";
         notification._borderColor = Core::Color4(117, 142, 168, 255);
         notification._backgroundColor = Core::Color4(35, 38, 42, 238);
-        notification._timeout = Timeout(3000);
+        notification._timeout = Timeout(2500);
         notification._isClosable = true;
         return notification;
     }
 
-    NotificationPopUp NotificationPopUp::Success(std::string text)
+    NotificationPopUp NotificationPopUp::Success(const Core::StringAtom& text)
     {
-        NotificationPopUp notification(std::move(text));
+        NotificationPopUp notification(text.toStdString());
         notification._type = Type::Success;
         notification._title = ICON_FA_CHECK_CIRCLE " Success";
         notification._borderColor = Core::Color4(80, 168, 116, 255);
@@ -60,26 +60,26 @@ namespace Editor
         return notification;
     }
 
-    NotificationPopUp NotificationPopUp::Warning(std::string text)
+    NotificationPopUp NotificationPopUp::Warning(const Core::StringAtom& text)
     {
-        NotificationPopUp notification(std::move(text));
+        NotificationPopUp notification(text.toStdString());
         notification._type = Type::Warning;
         notification._title = ICON_FA_EXCLAMATION_TRIANGLE " Warning";
         notification._borderColor = Core::Color4(219, 172, 75, 255);
         notification._backgroundColor = Core::Color4(45, 39, 30, 245);
-        notification._timeout = Timeout(0);
+        notification._timeout = Timeout(3000);
         notification._isClosable = true;
         return notification;
     }
 
-    NotificationPopUp NotificationPopUp::Error(std::string text)
+    NotificationPopUp NotificationPopUp::Error(const Core::StringAtom& text)
     {
-        NotificationPopUp notification(std::move(text));
+        NotificationPopUp notification(text.toStdString());
         notification._type = Type::Error;
         notification._title = ICON_FA_TIMES_CIRCLE " Error";
         notification._borderColor = Core::Color4(219, 91, 91, 255);
         notification._backgroundColor = Core::Color4(48, 32, 34, 245);
-        notification._timeout = Timeout(0);
+        notification._timeout = Timeout(3500);
         notification._isClosable = true;
         return notification;
     }
