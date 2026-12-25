@@ -145,6 +145,15 @@ namespace NX
         [[nodiscard]] NXTexture getTexture(const Core::StringAtom& logicPath,
                                            bool tryToAdjustPath = false);
 
+        /// @brief Keep a drawn texture loaded until the current frame is rendered, even if its last
+        /// user drops it earlier. ImGui needs this: it only records the OpenGL name of an image and
+        /// binds it at the end of the frame, while a window can close right after drawing it.
+        void keepUntilRendered(NXTexture texture);
+
+        /// @brief Drop the textures held by keepUntilRendered(). Runtime calls it once per frame,
+        /// after everything is drawn.
+        void releaseRenderedTextures();
+
         // ====================================================
         //                      Font faces
         // ====================================================
@@ -237,6 +246,7 @@ namespace NX
         std::unordered_map<Core::StringAtom, NX::AssetRef<NX::BaseAsset>> _textures;
         std::unordered_map<Core::StringAtom, NX::AssetRef<NX::BaseAsset>> _fontFaces;
         std::unordered_map<Core::StringAtom, NX::AssetRef<NX::BaseAsset>> _skyboxes;
+        std::vector<NXTexture> _texturesInFrame;
     };
 
     [[nodiscard]] bool IsImageFileExtension(const std::filesystem::path& path);

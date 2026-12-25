@@ -60,8 +60,7 @@ namespace EditorTestUtils
         {
             auto executable = std::to_array("Nexium_Tests");
             std::array<char*, 1> arguments{ executable.data() };
-            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data(),
-                                                               Foundation::Config::Path::data);
+            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
             ImGui::CreateContext();
             auto& io = ImGui::GetIO();
             io.IniFilename = nullptr;

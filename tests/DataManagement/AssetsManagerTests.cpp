@@ -229,6 +229,33 @@ TEST_F(AssetsManagerTest, AssetsBehindALinkAreIndexedOnceUnderThePathOfTheLink)
     EXPECT_TRUE(manager.getEcsAssetByPath(game / "assets/Own.nx").isValid());
 }
 
+// The assets explorer opens a file by its absolute path, which goes through the link.
+TEST_F(AssetsManagerTest, TextureBehindALinkIsFoundByItsAbsolutePath)
+{
+    const auto game = root / "game";
+    writeTextureAsset(root / "engine/data/Shared.nxtex");
+    fs::create_directories(game);
+    fs::create_directory_symlink("../engine/data", game / "data");
+
+    TestAssetsManager manager;
+    manager.useOnlyAssetPath(game / "data");
+    manager.initScanFileSystem();
+    ASSERT_EQ(manager.textureCount(), 1u);
+
+    const auto absPath = game / "data/Shared.nxtex";
+    EXPECT_TRUE(manager.hasIndexedTexture(AbsPathToLogicPath(absPath)));
+    EXPECT_TRUE(manager.getTexture(StringAtom::Intern(absPath.generic_string())).isValid());
+}
+
+TEST_F(AssetsManagerTest, AbsolutePathInsideTheProjectBecomesProjectRelative)
+{
+    const auto& project = Foundation::Config::Path::projectAbsPath;
+
+    EXPECT_EQ(AbsPathToLogicPath(project / "data/assets/Player.nx"), "data/assets/Player.nx"_atom);
+    EXPECT_EQ(AbsPathToLogicPath("data/assets/Player.nx"), "data/assets/Player.nx"_atom);
+    EXPECT_TRUE(AbsPathToLogicPath({}).isEmpty());
+}
+
 TEST_F(AssetsManagerTest, NodeTypeRecognizesFoldersCodeImagesAndNxAssets)
 {
     const auto folder = root / "folder";

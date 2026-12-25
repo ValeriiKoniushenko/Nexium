@@ -123,6 +123,8 @@ namespace NX
                 }
             }
 
+            _gameInstance.assets.releaseRenderedTextures();
+
             // Scene switches requested during the frame run once nothing is iterating scenes.
             _gameInstance.scenes.applyPendingChanges();
 

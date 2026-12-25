@@ -11,6 +11,7 @@
 
 #include "Foundation/Configs.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
+#include "NxWorld/Framework/GameInstanceAccess.h"
 
 using namespace RawBackend;
 using namespace Foundation;
@@ -66,8 +67,19 @@ namespace NX
 
         try
         {
-            auto json = R<TextureAsset>::Serialize(temp).getData().dump(4);
-            file.write(json.c_str(), static_cast<std::streamsize>(json.size()));
+            // TODO: this format is required by the asset system: you should put the asset's data
+            // into 'assetData'
+            nlohmann::json json;
+            json["assetData"] = R<TextureAsset>::Serialize(temp).getData();
+
+            const auto jsonString = json.dump(4);
+            file.write(jsonString.c_str(), static_cast<std::streamsize>(jsonString.size()));
+            file.close();
+
+            if (auto* am = GetAssetsManager())
+            {
+                am->refreshFilesSystem();
+            }
         }
         catch (const std::exception& e)
         {

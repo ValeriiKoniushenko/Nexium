@@ -53,8 +53,7 @@ namespace
         {
             char executable[] = "Nexium_Tests";
             char* arguments[] = { executable };
-            gGameInstance
-                = std::make_unique<NX::GameInstance>(1, arguments, Foundation::Config::Path::data);
+            gGameInstance = std::make_unique<NX::GameInstance>(1, arguments);
             root
                 = std::filesystem::temp_directory_path()
                   / ("nexium_scene_tests_"

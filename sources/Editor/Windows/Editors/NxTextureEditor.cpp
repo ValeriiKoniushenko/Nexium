@@ -161,6 +161,7 @@ namespace NX
         const float xy1 = _isFlipVertical->input->getValue();
         const float xy2 = !_isFlipVertical->input->getValue();
         ImGui::Image(image.getTextureId(), displaySize, glm::vec2(xy1), glm::vec2(xy2));
+        GetAssetsManager()->keepUntilRendered(_targetAsset);
     }
 
     void NxTextureEditorEWC::onDiscardChanges()
@@ -187,9 +188,8 @@ namespace NX
             = GetAssetsManager()->getTexture(StringAtom::Intern(path.generic_string()), true);
         if (_targetAsset)
         {
-            _offset = _lastPreviewRegionSize
-                      - static_cast<glm::vec2>(_targetAsset->getData().getSize().toGlm());
-            _offset /= 2.0f;
+            auto imageSize = static_cast<glm::vec2>(_targetAsset->getData().getSize().toGlm());
+            _offset = (_lastPreviewRegionSize - imageSize) / 2.0f;
         }
 
         updateGuiBasedOnAsset();

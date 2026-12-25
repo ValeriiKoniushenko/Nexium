@@ -34,6 +34,8 @@ namespace fs = std::filesystem;
 
 namespace
 {
+    /// Links are not followed, unlike in std::filesystem::relative: an asset behind a linked folder
+    /// keeps its project path instead of getting "../../...".
     [[nodiscard]] StringAtom ToLogicPath(const fs::path& path)
     {
         auto normalized = path.lexically_normal();
@@ -87,21 +89,7 @@ namespace NX
 {
     StringAtom AbsPathToLogicPath(const std::filesystem::path& path)
     {
-        if (path.empty())
-        {
-            return {};
-        }
-
-        if (!path.is_absolute())
-        {
-            return StringAtom::Intern(path.generic_string());
-        }
-
-        const auto normalized = path.lexically_normal();
-        auto relativePath = std::filesystem::relative(
-            normalized, Config::Path::projectAbsPath.lexically_normal());
-
-        return StringAtom::Intern(relativePath.generic_string());
+        return ToLogicPath(path);
     }
 
     AssetsManager::AssetsManager()
@@ -298,6 +286,16 @@ namespace NX
                                         bool tryToAdjustPath /*  = false */)
     {
         return getAssetOf<NXTexture>(*this, logicPath, _textures, tryToAdjustPath);
+    }
+
+    void AssetsManager::keepUntilRendered(NXTexture texture)
+    {
+        _texturesInFrame.emplace_back(std::move(texture));
+    }
+
+    void AssetsManager::releaseRenderedTextures()
+    {
+        _texturesInFrame.clear();
     }
 
     NXFFace AssetsManager::getFontFace(const StringAtom& logicPath)

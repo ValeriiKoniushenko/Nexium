@@ -35,7 +35,7 @@ TEST_F(RenderSizeTests, GameOnlyRenderSizeMatchesTheFramebufferTheViewportUses)
 
     auto executableName = std::to_array("Nexium_Tests");
     std::array<char*, 1> arguments{ executableName.data() };
-    NX::GameInstance gameInstance{ 1, arguments.data(), Foundation::Config::Path::data };
+    NX::GameInstance gameInstance{ 1, arguments.data() };
     gameInstance.window = &window;
     gameInstance.renderMode = NX::GameInstance::RenderMode::GameOnly;
 

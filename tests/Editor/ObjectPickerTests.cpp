@@ -72,8 +72,7 @@ namespace
     protected:
         void SetUp() override
         {
-            gGameInstance = std::make_unique<NX::GameInstance>(1, _arguments.data(),
-                                                               Foundation::Config::Path::data);
+            gGameInstance = std::make_unique<NX::GameInstance>(1, _arguments.data());
             gGameInstance->setApplicationIntegration(&_viewport);
         }
 

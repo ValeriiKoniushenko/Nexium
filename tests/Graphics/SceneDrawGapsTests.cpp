@@ -128,8 +128,7 @@ namespace
             {
                 return;
             }
-            gGameInstance = std::make_unique<NX::GameInstance>(1, _arguments.data(),
-                                                               Foundation::Config::Path::data);
+            gGameInstance = std::make_unique<NX::GameInstance>(1, _arguments.data());
             NX::GetShaderManager().loadShaders(Foundation::Config::Path::shaders);
             // Same vertex layout GameInstance::initializeShaders installs for the text shader.
             if (auto* text = NX::GetShaderManager().getShaderProgram("text"_atom))

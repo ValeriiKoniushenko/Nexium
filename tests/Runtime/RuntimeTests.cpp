@@ -49,7 +49,7 @@ TEST(RuntimeTests, KeepsBoundGameInstance)
 {
     auto executableName = std::to_array("Nexium_Tests");
     std::array<char*, 1> arguments{ executableName.data() };
-    NX::GameInstance gameInstance{ 1, arguments.data(), Foundation::Config::Path::data };
+    NX::GameInstance gameInstance{ 1, arguments.data() };
     NX::Runtime runtime{ gameInstance };
 
     EXPECT_EQ(&runtime.getGameInstance(), &gameInstance);
@@ -66,8 +66,7 @@ TEST(RuntimeTests, GameInstanceAccessExposesAvailableSubsystems)
 
     auto executableName = std::to_array("Nexium_Tests");
     std::array<char*, 1> arguments{ executableName.data() };
-    gGameInstance
-        = std::make_unique<NX::GameInstance>(1, arguments.data(), Foundation::Config::Path::data);
+    gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
 
     EXPECT_EQ(NX::GetWorld(), &gGameInstance->world);
     EXPECT_EQ(NX::GetAssetsManager(), &gGameInstance->assets);
@@ -91,8 +90,7 @@ TEST(RuntimeTests, SceneChangesClearSelectionWithoutEditorWindows)
     {
         explicit GlobalInstance(int count, char** arguments)
         {
-            gGameInstance = std::make_unique<NX::GameInstance>(count, arguments,
-                                                               Foundation::Config::Path::data);
+            gGameInstance = std::make_unique<NX::GameInstance>(count, arguments);
         }
         GlobalInstance(const GlobalInstance&) = delete;
         GlobalInstance(GlobalInstance&&) = delete;
@@ -136,8 +134,7 @@ TEST(RuntimeTests, OrthographicCameraZoomUpdatesProjectionAroundFrameCenter)
 {
     auto executableName = std::to_array("Nexium_Tests");
     std::array<char*, 1> arguments{ executableName.data() };
-    gGameInstance
-        = std::make_unique<NX::GameInstance>(1, arguments.data(), Foundation::Config::Path::data);
+    gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
     TestViewport viewport;
     gGameInstance->setApplicationIntegration(&viewport);
 
@@ -164,8 +161,7 @@ TEST(RuntimeTests, DefaultRectangleIsInsideSpectatorAssetDepthRange)
 {
     auto executableName = std::to_array("Nexium_Tests");
     std::array<char*, 1> arguments{ executableName.data() };
-    gGameInstance
-        = std::make_unique<NX::GameInstance>(1, arguments.data(), Foundation::Config::Path::data);
+    gGameInstance = std::make_unique<NX::GameInstance>(1, arguments.data());
     TestViewport viewport;
     gGameInstance->setApplicationIntegration(&viewport);
 
