@@ -165,7 +165,7 @@ namespace NX
 
         const auto displaySize
             = glm::vec2(image.getSize().width * _zoom, image.getSize().height * _zoom);
-        ImGui::SetCursorPos(ImGui::GetCursorPos() + _offset);
+        ImGui::SetCursorPos(ImGui::GetCursorPos() + (_offset));
 
         const float xy1 = _isFlipVertical->input->getValue();
         const float xy2 = !_isFlipVertical->input->getValue();
@@ -196,8 +196,18 @@ namespace NX
             = GetAssetsManager()->getTexture(StringAtom::Intern(path.generic_string()), true);
         if (_targetAsset)
         {
+            _offset = {};
+
             auto imageSize = static_cast<glm::vec2>(_targetAsset->getData().getSize().toGlm());
-            _offset = (_lastPreviewRegionSize - imageSize) / 2.0f;
+            auto ratio = _lastPreviewRegionSize / imageSize;
+
+            _zoom = std::min(ratio.x, ratio.y);
+
+            if (_zoom >= 2.f)
+            {
+                _zoom = 2.f;
+                _offset = (_lastPreviewRegionSize - imageSize * _zoom) / 2.0f;
+            }
         }
 
         updateGuiBasedOnAsset();
