@@ -181,7 +181,7 @@ namespace NX
         // Structure
         _toolbarLayout.setPaddings(glm::vec4(gap));
 
-        _backButton = _toolbarLayout.addChildComponent<Gui::Button>(ICON_FA_CHEVRON_LEFT);
+        _upOneLevelButton = _toolbarLayout.addChildComponent<Gui::Button>(ICON_FA_LEVEL_UP);
         _toolbarLayout.addChildComponent<Gui::Spacer>();
         _homeButton = _toolbarLayout.addChildComponent<Gui::Button>(ICON_FA_HOME);
         _refreshButton = _toolbarLayout.addChildComponent<Gui::Button>(ICON_FA_REFRESH);
@@ -190,7 +190,7 @@ namespace NX
         _filterInput = _toolbarLayout.addChildComponent<Gui::TextInput>();
 
         // Style
-        _backButton->setWidth(_backButton->getHeight());
+        _upOneLevelButton->setWidth(_upOneLevelButton->getHeight());
         _refreshButton->setWidth(_refreshButton->getHeight());
         _homeButton->setWidth(_homeButton->getHeight());
         _pathInput->setFlex(Gui::Flex::FlexWidth);
@@ -198,11 +198,11 @@ namespace NX
         _filterInput->setPlaceholder("Filter...");
 
         // Events
-        _subscriptionPool << _backButton->onClick->subscribeAndGetID([this]()
-                                                                     { tryOpenParentDir(); });
+        _subscriptionPool << _upOneLevelButton->onClick->subscribeAndGetID([this]()
+                                                                           { tryOpenParentDir(); });
         _subscriptionPool << _refreshButton->onClick->subscribeAndGetID([this]() { refresh(); });
         _subscriptionPool << _homeButton->onClick->subscribeAndGetID(
-            [this]() { openPath(Foundation::Config::Path::assets); });
+            [this]() { openPath(Foundation::Config::Path::projectAbsPath); });
         _subscriptionPool << _pathInput->onInput->subscribeAndGetID(
             [this](const char* path)
             {
@@ -236,7 +236,7 @@ namespace NX
         _toolbarLayout.removeAllChildren();
         _refreshButton = nullptr;
         _homeButton = nullptr;
-        _backButton = nullptr;
+        _upOneLevelButton = nullptr;
         _pathInput = nullptr;
         _filterInput = nullptr;
         _nodeTypesData.clear();
