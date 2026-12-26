@@ -423,9 +423,15 @@ namespace NX
         deserialize(stream);
     }
 
+    std::filesystem::path Scene::GetScenesDir()
+    {
+        return Foundation::Config::Path::gameAssetsPath / "scenes";
+    }
+
     std::filesystem::path Scene::getCacheDir() const
     {
-        return "scenes";
+        // An absolute path, so CacheSystem doesn't put it under `data/`.
+        return GetScenesDir();
     }
 
     Core::StringAtom Scene::getCacheHash() const

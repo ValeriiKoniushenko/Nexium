@@ -1,7 +1,8 @@
 {
-    "current": "DinoScene",
+    "current": "Scene_1",
     "formatVersion": 1,
     "open": [
-        "DinoScene"
+        "DinoScene",
+        "Scene_1"
     ]
 }

@@ -10,38 +10,18 @@
 #include "SceneManager.h"
 
 #include "Foundation/Debug/Latency.h"
-#include "NxFundamental/ResourceManagement/DataStream.h"
 #include "NxWorld/Framework/World.h"
 #include "NxWorld/PrivateModuleInfo.h"
 
 #include <algorithm>
+#include <exception>
 #include <iterator>
 #include <string>
 #include <utility>
 
-namespace
-{
-    // Addresses the file a scene would use under another name.
-    class SceneFile final : public Foundation::IDataIO
-    {
-    public:
-        SceneFile(std::filesystem::path directory, Core::StringAtom name)
-            : _directory(std::move(directory)),
-              _name(std::move(name))
-        {
-        }
-
-        [[nodiscard]] std::filesystem::path getCacheDir() const override { return _directory; }
-        [[nodiscard]] Core::StringAtom getCacheHash() const override { return _name; }
-
-    private:
-        std::filesystem::path _directory;
-        Core::StringAtom _name;
-    };
-} // namespace
-
 namespace NX
 {
+
     SceneManager::SceneManager(World* world)
         : _world(world)
     {
@@ -115,7 +95,7 @@ namespace NX
         do
         {
             name = Core::StringAtom::Intern("Scene_" + std::to_string(suffix++));
-        } while (getScene(name) || isSceneFileTaken(*scene, name));
+        } while (getScene(name) || _saver.isSceneFileTaken(*scene, name));
         scene->setSceneName(name);
         _scenes.push_back(std::move(scene));
         writeSceneFile(*_scenes.back());
@@ -144,11 +124,11 @@ namespace NX
             warnLog("Scene '{}' can't be renamed while it is playing."_f << oldName);
             return false;
         }
-        if (isSceneFileTaken(*scene, newName))
+        if (_saver.isSceneFileTaken(*scene, newName))
         {
             return false;
         }
-        clearSceneFile(*scene);
+        _saver.clearSceneFile(*scene);
         scene->setSceneName(newName);
         writeSceneFile(*scene);
         if (_world && _world->startScene == oldName)
@@ -158,50 +138,53 @@ namespace NX
         return true;
     }
 
-    bool SceneManager::isSceneFileTaken(const Scene& scene, const Core::StringAtom& name) const
+    void SceneManager::importScenes(const std::filesystem::path& directory)
     {
-        const SceneFile target(scene.getCacheDir(), name);
-        if (!GetCacheSystem().hasCache(target))
+        if (rejectWhileTicking("import scenes"))
         {
-            return false;
+            return;
         }
-        // Different names can map to the same file, which the scene may keep using.
-        return !_scenesOwningFile.contains(&scene)
-               || GetCacheSystem().getPath(target) != GetCacheSystem().getPath(scene);
+        NX_LATENCY_POINT("Scene import started");
+        try
+        {
+            auto replacement = _saver.readScenes(directory);
+            if (!replacement.empty())
+            {
+                _scenes.swap(replacement);
+                restoreOpenedScenes({ _scenes.front().get() }, _scenes.front().get());
+            }
+        }
+        catch (...)
+        {
+            _saver.markImportFailed();
+            throw;
+        }
+        NX_LATENCY_POINT("Scene import finished");
+    }
+
+    void SceneManager::readFromCache()
+    {
+        try
+        {
+            importScenes(Scene::GetScenesDir());
+        }
+        catch (const std::exception& error)
+        {
+            errorLog("Cannot load scene files: {}"_f << error.what());
+        }
+    }
+
+    bool SceneManager::writeToCache(CacheWriteMode mode)
+    {
+        NX_LATENCY_POINT("Scene library save started");
+        const bool saved = _saver.writeScenes(_scenes, mode);
+        NX_LATENCY_POINT("Scene library save finished");
+        return saved;
     }
 
     bool SceneManager::writeSceneFile(const Scene& scene, CacheWriteMode mode)
     {
-        if (scene.isPlaying())
-        {
-            warnLog(
-                "Scene '{}' was not saved because it is playing; its file keeps the scene as it "
-                "was before playing."_f
-                << scene.getSceneName());
-            return false;
-        }
-        if (!_scenesOwningFile.contains(&scene) && GetCacheSystem().hasCache(scene))
-        {
-            errorLog(
-                "Scene '{}' was not saved: {} was not loaded by this editor and is kept "
-                "untouched. Fix or remove that file to save the scene."_f
-                << scene.getSceneName() << GetCacheSystem().getPath(scene).generic_string());
-            return false;
-        }
-        if (!GetCacheSystem().write(scene, mode))
-        {
-            return false;
-        }
-        _scenesOwningFile.insert(&scene);
-        return true;
-    }
-
-    void SceneManager::clearSceneFile(const Scene& scene)
-    {
-        if (_scenesOwningFile.erase(&scene) != 0)
-        {
-            GetCacheSystem().clearCache(scene);
-        }
+        return _saver.writeSceneFile(scene, mode);
     }
 
     Scene* SceneManager::getScene(const Core::StringAtom& sceneName) const
@@ -294,7 +277,7 @@ namespace NX
         {
             return false;
         }
-        clearSceneFile(*scene);
+        _saver.clearSceneFile(*scene);
         if (_world && _world->startScene == scene->getSceneName())
         {
             _world->startScene = Core::StringAtom{};
@@ -423,7 +406,7 @@ namespace NX
         auto scene = Core::IntrusivePtr<Scene>(new Scene());
         replacement.push_back(std::move(scene));
         _scenes.swap(replacement);
-        _scenesOwningFile.clear();
+        _saver.forgetScenes();
         restoreOpenedScenes({ _scenes.front().get() }, _scenes.front().get());
     }
 
@@ -432,4 +415,8 @@ namespace NX
         return NxWorld::getLogger();
     }
 
+    const char* SceneManager::getPrefix() const
+    {
+        return "SceneManager";
+    }
 } // namespace NX

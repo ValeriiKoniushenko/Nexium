@@ -158,6 +158,9 @@ namespace NX
         [[nodiscard]] bool isActive() const noexcept { return _isActive; }
         void deactivate();
 
+        // The game's folder that scene files are loaded from and saved to.
+        [[nodiscard]] static std::filesystem::path GetScenesDir();
+
         // Overrides/misc
         [[nodiscard]] std::filesystem::path getCacheDir() const override;
         [[nodiscard]] Core::StringAtom getCacheHash() const override;

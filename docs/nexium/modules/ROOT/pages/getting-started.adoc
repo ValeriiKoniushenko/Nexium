@@ -65,7 +65,7 @@ F1 runs the same scene in a game view without starting Play, so whatever happens
 like an edit. Start Play first to keep the scene as it was.
 Normal shutdown also saves state, but skips files that failed to load; *Save all* overwrites them.
 A scene file that failed to import is never overwritten — fix or remove it, as the Logs error explains.
-Scene files under `data/scenes/` are authored content, not disposable caches.
+Scene files, such as those in `game-examples/dino-game/game-data/scenes/`, are authored content, not disposable caches.
 Check Logs after saving; the current success notification does not verify every write.
 
 == Next steps

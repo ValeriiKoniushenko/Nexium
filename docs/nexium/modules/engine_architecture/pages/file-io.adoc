@@ -9,7 +9,7 @@ Its “cache” includes persistent authored content.
 [cols="2,4",options="header"]
 |===
 |Data |Path relative to the compiled project root
-|Scene |`data/scenes/<sanitized scene name>.json`
+|Scene |`scenes/<sanitized scene name>.json` in the game assets folder, `data/` by default
 |World, including the start scene |`data/world/<sanitized world name>.json`
 |Window |`data/cache/RootWindow.json`
 |Editor scene tabs |`data/cache/SceneTabs.json`
@@ -21,7 +21,8 @@ Its “cache” includes persistent authored content.
 
 CacheSystem combines `Config::Path::data`, `getCacheDir()`, and a sanitized `getCacheHash()`
 with `.json`. `IDataIO::getCacheDir()` defaults to `cache`, so a type that does not override
-it lands in `data/cache/`. Non-alphanumeric characters other than `_` become `_`, so names can collide.
+it lands in `data/cache/`. An absolute `getCacheDir()` replaces `data/`; scenes use this to live in
+the folder that a game sets with `nexium_set_game_assets_dir()`. Non-alphanumeric characters other than `_` become `_`, so names can collide.
 
 === The project folder
 

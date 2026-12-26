@@ -16,4 +16,8 @@ target_link_libraries(Nexium_Tests PRIVATE
 )
 add_dependencies(Nexium_Tests CodeGenerator)
 
+# Tests write scene files here, not into the repository. The folder also differs from `data/`, so
+# code that mixes up the two fails.
+nexium_set_game_assets_dir(Nexium_Tests "${CMAKE_CURRENT_BINARY_DIR}/game-data")
+
 nexium_configure_target(Nexium_Tests)

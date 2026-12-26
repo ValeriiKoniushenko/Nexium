@@ -75,5 +75,5 @@ full `componentData` tree. General property overrides are not implemented.
 Renaming a file changes its logical ID. The browser refreshes the index but does not rewrite
 saved references, so update those references too.
 
-Scenes in `data/scenes` and worlds in `data/world` are persistent authored files.
+Scenes in the game assets folder's `scenes/` and worlds in `data/world` are persistent authored files.
 See xref:file-io.adoc[File I/O] for save behavior and failed-load protection.

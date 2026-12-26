@@ -46,7 +46,7 @@ target_sources(Nexium_World_Base PRIVATE
     Scene/SceneObjects/SceneObject.cpp
     Scene/SceneObjects/Spectator/Spectator.cpp
     Scene/SceneManager.cpp
-    Scene/SceneManagerPersistence.cpp
+    Scene/SceneManagerSaver.cpp
 )
 nexium_add_public_headers(Nexium_World_Base
     NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h
@@ -91,6 +91,7 @@ nexium_add_public_headers(Nexium_World_Base
     NxWorld/Scene/SceneObjects/SceneObject.generated.h
     NxWorld/Scene/SceneObjects/Spectator/Spectator.h
     NxWorld/Scene/SceneManager.h
+    NxWorld/Scene/SceneManagerSaver.h
     NxWorld/Scene/SceneObjects/Spectator/Spectator.generated.h
 )
 target_link_libraries(Nexium_World_Base

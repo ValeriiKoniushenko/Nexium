@@ -17,6 +17,7 @@
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
 #include "NxWorld/Scene/Scene.h"
+#include "NxWorld/Scene/SceneManagerSaver.h"
 #include "Runtime/SceneFilesGuard.h"
 
 #include "gtest/gtest.h"
@@ -116,7 +117,7 @@ namespace
 
         [[nodiscard]] static std::filesystem::path sceneFile(const std::string& name)
         {
-            return Foundation::Config::Path::data / "scenes" / (name + ".json");
+            return Foundation::Config::Path::gameAssetsPath / "scenes" / (name + ".json");
         }
 
         // Unique per test run, so it never matches a real scene file.
@@ -970,8 +971,27 @@ TEST_F(ScenePersistenceTest, InvalidObjectReferencesAndNamesPreserveAuthoredScen
         auto stream = RResourceStream<RJsonResourceStream>(invalid);
         EXPECT_THROW(scene.deserialize(stream), std::runtime_error);
         EXPECT_EQ(scene.serialize(), saved);
+        ASSERT_EQ(scene.getObjects().size(), 1u);
         EXPECT_EQ(scene.getObjects().front().get(), object.get());
     }
+}
+
+TEST_F(ScenePersistenceTest, ObjectWithDeletedAssetIsSkippedAndTheRestOfTheSceneLoads)
+{
+    NX::Scene scene;
+    auto object = NX::SceneObject::Create();
+    object->setComponentName("Kept"_atom);
+    scene.addObjectToScene(object);
+    auto json = scene.serialize();
+    auto deleted = json["sceneObjects"].front();
+    deleted["name"] = "Deleted";
+    deleted["referenceAsset"] = "data/assets/deleted.nx";
+    deleted.erase("componentData");
+    json["sceneObjects"].push_back(deleted);
+    auto stream = RResourceStream<RJsonResourceStream>(json);
+    ASSERT_NO_THROW(scene.deserialize(stream));
+    ASSERT_EQ(scene.getObjects().size(), 1u);
+    EXPECT_EQ(scene.getObjects().front()->getComponentName(), "Kept"_atom);
 }
 
 TEST_F(ScenePersistenceTest, SavesWorkAfterSkippedFilesButNeverOverwriteUnloadedFiles)
@@ -1001,4 +1021,70 @@ TEST_F(ScenePersistenceTest, SavesWorkAfterSkippedFilesButNeverOverwriteUnloaded
     ASSERT_TRUE(manager.writeToCache());
     EXPECT_EQ(nlohmann::json::parse(readFile(unloaded)).at("sceneObjects").size(), 1u);
     EXPECT_EQ(readFile(root / "Broken.json"), "unreadable scene");
+}
+
+TEST_F(ScenePersistenceTest, SaverReturnsReadScenesAndReportsSkippedFiles)
+{
+    NX::Scene source;
+    source.setSceneName("Loaded"_atom);
+    std::ofstream(root / "Loaded.json") << source.serialize().dump();
+    std::ofstream(root / "Broken.json") << "invalid JSON";
+    NX::SceneManagerSaver saver;
+    const auto scenes = saver.readScenes(root);
+    ASSERT_EQ(scenes.size(), 1u);
+    EXPECT_EQ(scenes.front()->getSceneName(), "Loaded"_atom);
+    EXPECT_FALSE(scenes.front()->isInitialized());
+    EXPECT_TRUE(saver.hasImportError());
+    EXPECT_EQ(saver.getSkippedSceneFiles(), std::vector{ root / "Broken.json" });
+
+    EXPECT_TRUE(saver.readScenes(root / "missing").empty());
+    EXPECT_FALSE(saver.hasImportError());
+    EXPECT_TRUE(saver.getSkippedSceneFiles().empty());
+}
+
+TEST_F(ScenePersistenceTest, SaverReplacesAndDeletesOnlyFilesItsScenesOwn)
+{
+    const auto name = Core::StringAtom::Intern(uniqueName("Owned"));
+    const auto file = sceneFile(name.toStdString());
+    preserveFile(file);
+    NX::Scene scene;
+    scene.setSceneName(name);
+    NX::SceneManagerSaver saver;
+
+    NX::WriteFileAtomically(file, "another scene");
+    EXPECT_TRUE(saver.isSceneFileTaken(scene, name));
+    EXPECT_FALSE(saver.writeSceneFile(scene, NX::CacheWriteMode::Explicit));
+    saver.clearSceneFile(scene);
+    EXPECT_EQ(readFile(file), "another scene");
+
+    std::filesystem::remove(file);
+    ASSERT_TRUE(saver.writeSceneFile(scene, NX::CacheWriteMode::Explicit));
+    EXPECT_FALSE(saver.isSceneFileTaken(scene, name));
+    saver.forgetScenes();
+    saver.clearSceneFile(scene);
+    EXPECT_TRUE(std::filesystem::exists(file));
+
+    std::filesystem::remove(file);
+    ASSERT_TRUE(saver.writeSceneFile(scene, NX::CacheWriteMode::Explicit));
+    saver.clearSceneFile(scene);
+    EXPECT_FALSE(std::filesystem::exists(file));
+}
+
+TEST_F(ScenePersistenceTest, ScenesAreReadBackFromTheFolderTheyAreSavedTo)
+{
+    const auto name = Core::StringAtom::Intern(uniqueName("Saved"));
+    const auto file = sceneFile(name.toStdString());
+    preserveFile(file);
+    NX::SceneManager manager;
+    auto& scene = manager.createNewScene();
+    ASSERT_TRUE(manager.renameScene(&scene, name));
+    EXPECT_TRUE(std::filesystem::exists(file));
+
+    NX::SceneManager restarted;
+    restarted.readFromCache();
+    auto* restored = restarted.getScene(name);
+    ASSERT_NE(restored, nullptr);
+    restored->addObjectToScene(NX::SceneObject::Create());
+    EXPECT_TRUE(restarted.writeSceneFile(*restored, NX::CacheWriteMode::Explicit));
+    EXPECT_EQ(nlohmann::json::parse(readFile(file)).at("sceneObjects").size(), 1u);
 }

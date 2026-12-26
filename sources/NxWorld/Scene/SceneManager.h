@@ -13,13 +13,12 @@
 
 #include "Core/Delegate.h"
 #include "Core/String.h"
-#include "Foundation/GameAssetsDir.h"
 #include "NxFundamental/ResourceManagement/DataStream.h"
 #include "Scene.h"
+#include "SceneManagerSaver.h"
 
 #include <filesystem>
 #include <memory>
-#include <unordered_set>
 #include <vector>
 
 namespace NX
@@ -28,10 +27,6 @@ namespace NX
 
     class SceneManager final : public Foundation::BaseLog
     {
-    public:
-        inline static const std::filesystem::path DefaultSceneSavingFolder
-            = std::filesystem::path(Foundation::Config::Path::gameAssetsDir) / "scenes";
-
     public:
         // `world` supplies the start scene; it may be null when there is none.
         explicit SceneManager(World* world = nullptr);
@@ -82,11 +77,11 @@ namespace NX
         void importScenes(const std::filesystem::path& directory);
         void readFromCache();
         bool writeToCache(CacheWriteMode mode = CacheWriteMode::Automatic);
-        [[nodiscard]] bool hasImportError() const noexcept { return _importFailed; }
+        [[nodiscard]] bool hasImportError() const noexcept { return _saver.hasImportError(); }
         [[nodiscard]] const std::vector<std::filesystem::path>& getSkippedSceneFiles()
             const noexcept
         {
-            return _skippedSceneFiles;
+            return _saver.getSkippedSceneFiles();
         }
         // Refused while the scene is playing: the file holds the authored scene, which stopping
         // restores.
@@ -108,6 +103,7 @@ namespace NX
         Delegate<void(Scene*)>::Ptr onSceneChanged = Delegate<void(Scene*)>::Create();
 
         [[nodiscard]] spdlog::logger* getLogger() const override;
+        [[nodiscard]] const char* getPrefix() const override;
 
     private:
         struct PendingChange
@@ -127,23 +123,15 @@ namespace NX
 
         [[nodiscard]] bool rejectWhileTicking(const char* operation) const;
         bool applyPendingChange(const PendingChange& change);
-        [[nodiscard]] bool isSceneFileTaken(const Scene& scene, const Core::StringAtom& name) const;
-        void clearSceneFile(const Scene& scene);
 
     private:
         std::vector<Core::IntrusivePtr<Scene>> _scenes;
-        // Scenes whose file was loaded or written by this manager. Only they may replace or
-        // delete their file, so a scene file that failed to import is never touched implicitly.
-        std::unordered_set<const Scene*> _scenesOwningFile;
-        std::vector<std::filesystem::path> _skippedSceneFiles;
+        SceneManagerSaver _saver;
         std::vector<Scene*> _openScenes;
         std::vector<PendingChange> _pendingChanges;
 
-        std::filesystem::path _sceneSavingFolder = DefaultSceneSavingFolder;
-
         World* _world = nullptr;
         Scene* _currentScene = nullptr;
-        bool _importFailed = false;
         bool _isTickingScene = false;
     };
 

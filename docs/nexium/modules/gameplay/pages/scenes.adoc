@@ -178,7 +178,9 @@ It also shows how many objects the scene holds, children included.
 
 == Saved data
 
-Each scene is one file, `data/scenes/<sanitized scene name>.json`. Format version 1 stores the
+Each scene is one file, `scenes/<sanitized scene name>.json` in the game assets folder. That folder
+is `data/` unless the game sets its own with `nexium_set_game_assets_dir()` in its `CMakeLists.txt`;
+`DinoGame` uses `game-examples/dino-game/game-data/`. Format version 1 stores the
 scene name (`_sceneName`), `formatVersion`, a `lightning` object, and a `sceneObjects` array with
 each root's name, transform, type, asset reference, and type-specific data.
 
@@ -195,8 +197,10 @@ General property overrides are not implemented. Unversioned asset-backed documen
 unsupported versions, a missing `sceneObjects` array, and an empty scene name are rejected.
 
 `Scene::deserialize()` validates and reconstructs all incoming roots before replacing existing
-roots. An empty valid document clears the scene; malformed records, unresolved references,
-mismatched inline types, and empty or duplicate root names preserve the old roots. After
+roots. An empty valid document clears the scene; malformed records, roots with
+neither an asset nor `componentData`, mismatched types, and empty or duplicate root names preserve
+the old roots. A root whose asset was deleted or moved is logged and skipped, so the next save drops
+it from the file. After
 replacement, roots initialize if the scene is open and emit addition events, and an active scene is
 reactivated. The cameras and the spectator are the ones the document names. This is not a rollback
 mechanism for resource loading or initialization side effects.
@@ -204,7 +208,8 @@ mechanism for resource loading or initialization side effects.
 [#save-safety]
 == Import and save safety
 
-`SceneManager::importScenes()` reads every `.json` file in `data/scenes/`, sorted by path.
+`SceneManager::importScenes()` reads every `.json` file in the given folder, sorted by path. At
+startup that is `Scene::GetScenesDir()`, the folder scenes are saved to.
 
 * A broken file is logged and skipped; the other scenes still load.
 * When two files declare the same scene name, the file whose name matches the scene's save path wins
@@ -222,7 +227,7 @@ file; fix or remove that file to save the scene.
 them were written; a playing scene is not. See xref:engine_architecture:file-io.adoc[File I/O] for
 the automatic/explicit write modes and failed-load protection.
 
-Implementation: `NxWorld/Scene/{Scene,SceneManager,SceneManagerPersistence}.cpp`,
+Implementation: `NxWorld/Scene/{Scene,SceneManager,SceneManagerSaver}.cpp`,
 `Editor/Windows/Scenes/`. Checks: `tests/Runtime/SceneManagerTests.cpp`,
 `tests/Runtime/ScenePersistenceTests.cpp`, `tests/Editor/SceneTreeWindowTests.cpp`, and
 `tests/Editor/SceneDeleteConfirmationTests.cpp`.

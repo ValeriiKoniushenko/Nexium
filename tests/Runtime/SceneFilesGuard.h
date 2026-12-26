@@ -14,7 +14,7 @@
 #include <filesystem>
 #include <set>
 
-// SceneManager writes scene files into the real data directory. Removes the files a test
+// SceneManager writes scene files into the game assets folder. Removes the files a test
 // created there, so test runs do not leave scenes behind.
 class SceneFilesGuard final
 {
@@ -46,8 +46,8 @@ private:
     {
         std::set<std::filesystem::path> files;
         std::error_code error;
-        for (const auto& entry :
-             std::filesystem::directory_iterator(Foundation::Config::Path::data / "scenes", error))
+        for (const auto& entry : std::filesystem::directory_iterator(
+                 Foundation::Config::Path::gameAssetsPath / "scenes", error))
         {
             files.insert(entry.path());
         }

@@ -71,7 +71,7 @@ lag behind, so when they disagree with the code, trust the code.
   `InputSystem`, and `CacheSystem` are singletons with similar `Get...()` functions.
 - Each frame, `NxRuntime/Runtime.cpp` polls and routes input, ticks the current scene, draws the editor UI, draws the
   scene, applies queued scene changes, and swaps buffers.
-- `SceneManager` loads every scene in `data/scenes/`, but only the current one ticks and draws. Code that runs inside a
+- `SceneManager` loads every scene in `Scene::GetScenesDir()`, but only the current one ticks and draws. Code that runs inside a
   tick must change scenes with `requestCurrentScene()`, `requestCloseScene()`, or `requestRemoveScene()`; the immediate
   versions are refused there.
 - In the editor, a stopped scene ticks only its spectator and is drawn through its spectator camera. While it plays
@@ -118,9 +118,10 @@ lag behind, so when they disagree with the code, trust the code.
 - `InputSystem` queues window and gamepad events and offers them to `InputController` components in priority order. By
   default, a controller that has a binding for an event consumes it. Gameplay code adds actions to a controller and
   reads their values; see `game-examples/dino-game/Player.cpp`.
-- `GetCacheSystem()` saves JSON under `data/`, and that path is compiled in. Running `DinoGame` from any directory
-  rewrites tracked files there on exit: scenes, the world, and editor windows. Compare `git status` before and after a
-  run, and don't commit changes you didn't intend.
+- `GetCacheSystem()` saves JSON under `data/`, and scenes under `scenes/` in the folder set by
+  `nexium_set_game_assets_dir()` (`game-data/` for `DinoGame`). Both paths are compiled in. Running `DinoGame` from any
+  directory rewrites tracked files there on exit: scenes, the world, and editor windows. Compare `git status` before and
+  after a run, and don't commit changes you didn't intend.
 
 ### Placeholders and disabled code
 

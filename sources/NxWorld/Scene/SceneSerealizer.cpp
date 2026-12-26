@@ -200,6 +200,12 @@ namespace NX
                 auto stream = RResourceStream<RJsonResourceStream>(componentJson);
                 component->deserialize(stream);
             }
+            else
+            {
+                // Unlike a deleted asset, this can only be a corrupt file.
+                throw std::runtime_error("Scene object '" + state.name
+                                         + "' has neither an asset nor component data.");
+            }
 
             if (!component)
             {
