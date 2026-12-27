@@ -9,7 +9,6 @@
 
 #include "ReflectionFixtures.h"
 
-#include "gmock/gmock.h"
 #include "gtest/gtest.h"
 #include <string>
 #include <typeindex>
@@ -22,15 +21,16 @@ using NX::Reflection::ClassDesc;
 using NX::Reflection::Describe;
 using NX::Reflection::ObjectRef;
 using NX::Reflection::PropertyDesc;
-using testing::ElementsAre;
 
 ECS_IMPL(ReflectionFixtures::SpyComponent);
 
 namespace
 {
-    std::vector<std::string> PropertyNames(const ClassDesc& desc)
+    using Names = std::vector<std::string>;
+
+    Names PropertyNames(const ClassDesc& desc)
     {
-        std::vector<std::string> out;
+        Names out;
         for (const PropertyDesc& property : desc.properties)
         {
             out.push_back(property.name.toStdString());
@@ -52,7 +52,7 @@ TEST(TypeDescriptor, ListsOwnPropertiesInDeclarationOrder)
 {
     const ClassDesc& desc = Describe<Plain>();
 
-    EXPECT_THAT(PropertyNames(desc), ElementsAre("speed", "title", "id", "owned"));
+    EXPECT_EQ(PropertyNames(desc), (Names{ "speed", "title", "id", "owned" }));
     EXPECT_EQ(desc.properties[0].type, std::type_index(typeid(float)));
     EXPECT_EQ(desc.properties[1].type, std::type_index(typeid(std::string)));
     EXPECT_EQ(desc.properties[2].type, std::type_index(typeid(int)));
@@ -153,7 +153,7 @@ TEST(TypeDescriptor, SetGoesThroughTheDeclaredSetterAndNotifiesTheOwner)
     EXPECT_TRUE(plainValue.set(&edited, 2.5f));
     EXPECT_EQ(edited.plainValue, 2.5f);
 
-    EXPECT_THAT(edited.edited, ElementsAre("level"_atom, "plainValue"_atom));
+    EXPECT_EQ(edited.edited, (std::vector{ "level"_atom, "plainValue"_atom }));
 }
 
 TEST(TypeDescriptor, RawAddressWritesDoNotNotify)
@@ -179,7 +179,7 @@ TEST(TypeDescriptor, ChainVisitsBasesInRFriendOrderThenTheClassWithAdjustedPoint
         { visited.emplace_back(desc.shortName.toStdString(), owner); });
 
     using Visit = std::pair<std::string, void*>;
-    ASSERT_THAT(visited, testing::SizeIs(3));
+    ASSERT_EQ(visited.size(), 3U);
     EXPECT_EQ(visited[0], Visit("Left", static_cast<Left*>(&derived)));
     EXPECT_EQ(visited[1], Visit("Right", static_cast<Right*>(&derived)));
     EXPECT_EQ(visited[2], Visit("Derived", &derived));
@@ -216,8 +216,8 @@ TEST(TypeDescriptor, ObjectRefVisitsEveryPropertyOfTheChain)
                             + property.property->name.toStdString());
         });
 
-    EXPECT_THAT(names, ElementsAre("Left.left", "Right.right", "Right.shared", "Derived.derived",
-                                   "Derived.shared"));
+    EXPECT_EQ(names, (Names{ "Left.left", "Right.right", "Right.shared", "Derived.derived",
+                             "Derived.shared" }));
 }
 
 // ===================== Components =====================
@@ -246,9 +246,8 @@ TEST(TypeDescriptor, ComponentChainStartsAtTheEngineRoot)
     component->getClassDesc().forEachInChain(component.get(), [&](const ClassDesc& desc, void*)
                                              { classes.push_back(desc.shortName.toStdString()); });
 
-    EXPECT_THAT(classes, ElementsAre("AbstractComponent", "BaseComponent", "SpyComponent"));
-    EXPECT_THAT(PropertyNames(Describe<NX::AbstractComponent>()),
-                ElementsAre("_isEnabled", "_noTick"));
+    EXPECT_EQ(classes, (Names{ "AbstractComponent", "BaseComponent", "SpyComponent" }));
+    EXPECT_EQ(PropertyNames(Describe<NX::AbstractComponent>()), (Names{ "_isEnabled", "_noTick" }));
 }
 
 TEST(TypeDescriptor, EditingAComponentThroughItsBaseNotifiesTheMostDerivedOverride)
@@ -262,5 +261,5 @@ TEST(TypeDescriptor, EditingAComponentThroughItsBaseNotifiesTheMostDerivedOverri
 
     EXPECT_EQ(component->power, 5);
     EXPECT_FALSE(component->isEnabled());
-    EXPECT_THAT(component->edited, ElementsAre("power"_atom, "_isEnabled"_atom));
+    EXPECT_EQ(component->edited, (std::vector{ "power"_atom, "_isEnabled"_atom }));
 }
