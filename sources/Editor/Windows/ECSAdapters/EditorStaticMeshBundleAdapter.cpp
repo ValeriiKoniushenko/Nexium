@@ -13,7 +13,6 @@
 #include "Editor/GuiComponents/Combo.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "NxWorld/Entities/Mesh/AssimpMisc/AssimpHelper.h"
 #include "NxWorld/Entities/Mesh/StaticMeshBundle.h"
 
@@ -136,10 +135,7 @@ namespace NX
 
     void ECSEditorStaticMeshBundleAdapter::onDraw(float dt)
     {
-        if (Gui::CollapsingHeader("Static mesh bundle", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _layout.tick(dt);
-        }
+        _layout.tick(dt);
     }
 
     Gui::HorizontalLayout::Ptr _AssimpPostProcessArray_ArrayCellViewerFunc::operator()(

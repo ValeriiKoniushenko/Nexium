@@ -10,7 +10,6 @@
 #include "ECSEditorFrameByFrameAnimationAdapter.h"
 
 #include "Editor/GuiComponents/Button.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "Editor/IconsFontAwesome.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h"
 
@@ -89,9 +88,9 @@ namespace NX
 
     void ECSEditorFrameByFrameAnimationAdapter::onDraw(float dt)
     {
-        if (Gui::CollapsingHeader("Frame-by-frame animations", ImGuiTreeNodeFlags_DefaultOpen))
+        _layout.tick(dt);
+        if (_layout.isOpen())
         {
-            _layout.tick(dt);
             drawAnimationCards();
         }
         _animationEditor.draw(dt, [this] { makeParentDirty(); });

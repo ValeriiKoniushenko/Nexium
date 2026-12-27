@@ -13,7 +13,7 @@
 
 #include "BaseWindow.h"
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 
 namespace NX
 {
@@ -41,7 +41,7 @@ namespace NX
 
     protected:
         // Global
-        Gui::VerticalLayout _globalLayout;
+        Gui::CollapsingSection _globalLayout{ "Global"_atom };
         Gui::TextInput* _cameraInputField = nullptr;
         Gui::Button* _changeCameraButton = nullptr;
         Gui::Button* _showCameraButton = nullptr;
@@ -51,7 +51,7 @@ namespace NX
         Gui::Button* _showSpectatorButton = nullptr;
 
         // Lightning
-        Gui::VerticalLayout _lightningLayout;
+        Gui::CollapsingSection _lightningLayout{ "Lightning"_atom };
         Gui::Color3Input* _color3Input = nullptr;
         Gui::FloatInput* _ambientStrength = nullptr;
         Gui::FloatInput* _minLightStrength = nullptr;

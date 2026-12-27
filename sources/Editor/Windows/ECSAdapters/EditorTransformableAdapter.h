@@ -12,7 +12,7 @@
 #pragma once
 
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 
 namespace NX
@@ -35,7 +35,7 @@ namespace NX
         void onDraw(float dt) override;
 
     protected:
-        Gui::VerticalLayout _layout;
+        Gui::CollapsingSection _layout{ "Transformable properties"_atom };
 
         Gui::LabelRow<Gui::Float3Input>* _position = nullptr;
         Gui::LabelRow<Gui::Float3Input>* _rotation = nullptr;

@@ -12,7 +12,7 @@
 #pragma once
 
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/Windows/Editors/NxEditorBaseEditor.h"
 #include "NxSubsystems/AssetsManager/TextureAsset.h"
 
@@ -46,7 +46,7 @@ namespace NX
         void resetViewportZoomAndOffset();
 
     protected:
-        Gui::VerticalLayout _layout;
+        Gui::CollapsingSection _layout{ "General"_atom };
 
         Gui::LabelRow<Gui::Int2Input>* _imageSize = nullptr;
         Gui::LabelRow<Gui::TextInput>* _imageChannelType = nullptr;

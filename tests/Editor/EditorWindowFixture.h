@@ -120,6 +120,15 @@ namespace EditorTestUtils
                    + glm::vec2(20.f, line / 2.f + step * static_cast<float>(index));
         }
 
+        /// Closes every collapsing header with this title, as a click on it does.
+        static void collapse(const char* title)
+        {
+            for (auto* window : ImGui::GetCurrentContext()->Windows)
+            {
+                window->StateStorage.SetInt(window->GetID(title), 0);
+            }
+        }
+
         /// What ImGui does when another popup is opened at the same level.
         static void closeEveryPopup() { ImGui::ClosePopupToLevel(0, false); }
 

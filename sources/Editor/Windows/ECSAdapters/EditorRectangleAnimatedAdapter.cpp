@@ -12,7 +12,6 @@
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Combo.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
 
@@ -74,7 +73,7 @@ namespace NX
     void ECSEditorRectangleAnimatedAdapter::onDraw(float dt)
     {
         const auto* comp = dynamic_cast<SceneObj::RectangleAnimated*>(getTargetComponent());
-        if (comp && Gui::CollapsingHeader("Animation properties", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const auto* animator = comp->findFirstChildOf<Animation::FrameByFrameAnimator>();
             const bool hasAnimations = animator && !animator->getAnimations().empty();

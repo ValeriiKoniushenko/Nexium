@@ -13,6 +13,7 @@
 
 #include "BaseWindow.h"
 #include "Editor/ForwardDeclarations.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/GuiComponents/HorizontalLayout.h"
 #include "Editor/GuiComponents/VerticalLayout.h"
 #include "NxSubsystems/Graphics/GraphicsComponents.h"
@@ -99,20 +100,20 @@ namespace NX
     protected:
         // ============= GUI =============
         // General section:
-        Gui::VerticalLayout _generalInfoLayout;
+        Gui::CollapsingSection _generalInfoLayout{ "General"_atom };
         Gui::TextInput* _objectName = nullptr;
         Gui::TextInput* _objectType = nullptr;
         Gui::CheckBox* _objectIsEnabled = nullptr;
 
         // StaticMeshBundle section:
-        Gui::VerticalLayout _staticMeshBundleLayout;
+        Gui::CollapsingSection _staticMeshBundleLayout{ "Static mesh bundle"_atom };
         Gui::IntInput* _renderMeshesCount = nullptr;
         Gui::IntInput* _renderBundlesCount = nullptr;
         Gui::IntInput* _activeTrianglesCount = nullptr;
         Gui::CheckBox* _ignoreMouseSelectBundle = nullptr;
 
         // BaseComponent-extra section:
-        Gui::VerticalLayout _baseComponentExtraLayout;
+        Gui::CollapsingSection _baseComponentExtraLayout{ "Component data"_atom };
         Gui::TextInput* _parentName = nullptr;
         Gui::IntInput* _childrenCount = nullptr;
         Gui::StringArray* _childrenList = nullptr;
@@ -123,7 +124,7 @@ namespace NX
         Gui::CheckBox* _disabledTicks = nullptr;
 
         // GraphicsComponent section:
-        Gui::VerticalLayout _graphicsComponentLayout;
+        Gui::CollapsingSection _graphicsComponentLayout{ "Graphics"_atom };
         Gui::IntInput* _graphicsTriangles = nullptr;
         Gui::TextInput* _graphicsShader = nullptr;
         Gui::IntInput* _graphicsVBO = nullptr;
@@ -146,30 +147,30 @@ namespace NX
         Gui::Float2Input* _orthoCameraRightBottom = nullptr;
 
         // BaseCamera section:
-        Gui::VerticalLayout _baseCameraLayout;
+        Gui::CollapsingSection _baseCameraLayout{ "Camera"_atom };
         Gui::FloatInput* _cameraFar = nullptr;
         Gui::FloatInput* _cameraNear = nullptr;
 
         // StaticMesh section:
-        Gui::VerticalLayout _staticMeshLayout;
+        Gui::CollapsingSection _staticMeshLayout{ "Static mesh"_atom };
         Gui::TextInput* _outlineShader = nullptr;
 
         // Transformable section:
-        Gui::VerticalLayout _transformableLayout;
+        Gui::CollapsingSection _transformableLayout{ "Transform"_atom };
         Gui::Float3Input* _transformPosition = nullptr;
         Gui::Float3Input* _transformRotation = nullptr;
         Gui::Float3Input* _transformScale = nullptr;
         Gui::Float3Input* _transformOrigin = nullptr;
 
         // SceneObj::Rectangle section:
-        Gui::VerticalLayout _baseRectLayout;
+        Gui::CollapsingSection _baseRectLayout{ "Rectangle"_atom };
         Gui::CheckBox* _rectBlending = nullptr;
         Gui::ComboView* _rectComboAtlas = nullptr;
         Gui::ComboView* _rectComboRect = nullptr;
         Gui::Image* _rectPreview = nullptr;
 
         // SceneObj::RectangleAnimated section:
-        Gui::VerticalLayout _rectLayout;
+        Gui::CollapsingSection _rectLayout{ "Animation"_atom };
         Gui::CheckBox* _activateAnimation = nullptr;
         Gui::HorizontalLayout* _rectAnimationRow = nullptr;
         Gui::ComboView* _rectComboAnimation = nullptr;

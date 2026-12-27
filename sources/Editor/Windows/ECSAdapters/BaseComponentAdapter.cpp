@@ -13,7 +13,6 @@
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 
 using namespace NX::Gui;
 using namespace NX;
@@ -118,9 +117,6 @@ namespace NX
 
     void ECSBaseComponentAdapter::onDraw(float dt)
     {
-        if (Gui::CollapsingHeader("Base ECS properties", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _baseEcsLayout.tick(dt);
-        }
+        _baseEcsLayout.tick(dt);
     }
 } // namespace NX

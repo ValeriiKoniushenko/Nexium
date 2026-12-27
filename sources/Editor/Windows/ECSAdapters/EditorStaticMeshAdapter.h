@@ -11,7 +11,7 @@
 
 #pragma once
 
-#include "Editor/GuiComponents/VerticalLayout.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 
 namespace NX
@@ -32,7 +32,7 @@ namespace NX
         void onDraw(float dt) override;
 
     protected:
-        Gui::VerticalLayout _layout;
+        Gui::CollapsingSection _layout{ "StaticMesh properties"_atom };
     };
 
 } // namespace NX

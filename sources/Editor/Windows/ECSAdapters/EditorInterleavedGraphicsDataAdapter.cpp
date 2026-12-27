@@ -11,7 +11,6 @@
 
 #include "Editor/GuiComponents/Array.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "NxSubsystems/Graphics/GraphicsComponents.h"
 
 using namespace NX::Gui;
@@ -72,10 +71,6 @@ namespace NX
 
     void ECSEditorInterleavedGraphicsDataAdapter::onDraw(float dt)
     {
-        if (Gui::CollapsingHeader("InterleavedGraphicsData properties",
-                                  ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _layout.tick(dt);
-        }
+        _layout.tick(dt);
     }
 } // namespace NX

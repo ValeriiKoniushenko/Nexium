@@ -13,6 +13,7 @@
 
 #include "BaseWindow.h"
 #include "Editor/ForwardDeclarations.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/GuiComponents/VerticalLayout.h"
 #include "NxSubsystems/Graphics/ShaderProgram.h"
 
@@ -59,7 +60,7 @@ namespace NX
 
     protected:
         Gui::VerticalLayout _headLayout;
-        Gui::VerticalLayout _selectedShaderLayout;
+        Gui::CollapsingSection _selectedShaderLayout{ "General"_atom };
 
         // =========== GUI ===========
         // general

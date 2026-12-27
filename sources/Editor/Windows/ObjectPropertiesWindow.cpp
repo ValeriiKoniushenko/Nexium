@@ -17,7 +17,6 @@
 #include "Editor/GuiComponents/Image.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/Label.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/VecInput.h"
 #include "NxFundamental/ECS/BaseComponent.h"
 #include "NxFundamental/Transformable.h"
@@ -814,7 +813,7 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawTransformable(Transformable* comp, BaseComponent* base)
     {
-        if (comp && Gui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -844,7 +843,7 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawBaseComponent(BaseComponent* comp)
     {
-        if (comp && Gui::CollapsingHeader("General", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -869,7 +868,7 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawInterleavedGraphicsData(InterleavedGraphicsData* comp)
     {
-        if (comp && Gui::CollapsingHeader("Graphics", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -909,7 +908,7 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawBaseCamera(BaseCamera* comp)
     {
-        if (comp && Gui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -924,7 +923,8 @@ namespace NX
 
             _baseCameraLayout.tick(dt);
 
-            if (auto* camera = dynamic_cast<PerspectiveCamera*>(comp))
+            auto* camera = dynamic_cast<PerspectiveCamera*>(comp);
+            if (camera && _baseCameraLayout.isOpen())
             {
                 if (_cameraFov)
                 {
@@ -950,7 +950,7 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawBaseComponentExtra(BaseComponent* comp)
     {
-        if (comp && Gui::CollapsingHeader("Component data", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -986,7 +986,7 @@ namespace NX
 #ifdef NEXIUM_ENABLE_3D_MODULE
     void ObjectPropertiesWindowEWC::tryDrawStaticMesh(StaticMesh* comp)
     {
-        if (comp && Gui::CollapsingHeader("Static mesh", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -1006,7 +1006,7 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawRectangleComponent(NX::SceneObj::Rectangle* comp)
     {
-        if (comp && Gui::CollapsingHeader("Rectangle", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -1052,7 +1052,7 @@ namespace NX
 
     void ObjectPropertiesWindowEWC::tryDrawRectangleComponent(SceneObj::RectangleAnimated* comp)
     {
-        if (comp && Gui::CollapsingHeader("Animation", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 
@@ -1128,7 +1128,7 @@ namespace NX
 #ifdef NEXIUM_ENABLE_3D_MODULE
     void ObjectPropertiesWindowEWC::tryDrawStaticMeshBundle(StaticMeshBundle* comp)
     {
-        if (comp && Gui::CollapsingHeader("Static mesh bundle", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const float dt = GetWorld()->getTimeDelta();
 

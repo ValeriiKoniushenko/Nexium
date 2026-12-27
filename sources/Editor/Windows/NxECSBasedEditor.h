@@ -12,7 +12,7 @@
 #pragma once
 
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editors/NxEditorBaseEditor.h"
 #include "NxFundamental/Assets/ECSAsset.h"
 #include "NxWorld/Framework/Input/InputController.h"
@@ -97,7 +97,7 @@ namespace NX
         /// Shortcuts of this window; enabled only while the window is focused.
         InputController::Ptr _inputController;
 
-        Gui::VerticalLayout _headerLayout;
+        Gui::CollapsingSection _headerLayout{ "Asset data"_atom };
         Gui::LabelRow<Gui::TextInput>* _logicalPath = nullptr;
         Gui::LabelRow<Gui::TextInput>* _assetType = nullptr;
 

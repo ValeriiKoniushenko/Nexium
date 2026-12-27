@@ -21,7 +21,6 @@
 #include "ECSAdapters/EditorTransformableAdapter.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "Editor/IconsFontAwesome.h"
 #include "ImGui/imgui_internal.h"
 #include "ModalECSSearchPopUp.h"
@@ -195,10 +194,7 @@ namespace NX
 
         if (_targetComponent == _targetAsset->getData().get())
         {
-            if (CollapsingHeader("Asset data", ImGuiTreeNodeFlags_DefaultOpen))
-            {
-                _headerLayout.tick(dt);
-            }
+            _headerLayout.tick(dt);
         }
 
         for (auto&& child : _children)

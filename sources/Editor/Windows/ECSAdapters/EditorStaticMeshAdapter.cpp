@@ -48,9 +48,6 @@ namespace NX
 
     void ECSEditorStaticMeshAdapter::onDraw(float dt)
     {
-        // if (Gui::CollapsingHeader("StaticMesh properties", ImGuiTreeNodeFlags_DefaultOpen))
-        // {
-        //     _layout.tick(dt);
-        // }
+        // _layout.tick(dt);
     }
 } // namespace NX

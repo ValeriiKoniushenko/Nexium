@@ -358,6 +358,31 @@ namespace
         EXPECT_TRUE(_window->animated->_animationName->input->isDisabledWidget());
     }
 
+    // The cards are drawn by hand below the layout of their section. The window creates the section
+    // anew every time it opens.
+    TEST_F(NxECSBasedEditorTests, CollapsedAnimationsStayHiddenAfterReopening)
+    {
+        RectangleAnimated source;
+        addAnimations(source);
+        const auto path = saveAsAsset(source);
+        const auto openAnimator = [&]
+        {
+            _window->openWindow();
+            _window->openFromPath(path);
+            _window->select(_window->getTargetComponent()->getChildren().front().get());
+        };
+
+        openAnimator();
+        EXPECT_FALSE(draw().empty());
+
+        collapse("Frame-by-frame animations");
+        EXPECT_TRUE(draw().empty());
+
+        _window->closeWindow();
+        openAnimator();
+        EXPECT_TRUE(draw().empty());
+    }
+
     // Saving creates the children of the asset anew, so the window goes back to the root. It must
     // not keep the properties of the child: they would edit the root.
     TEST_F(NxECSBasedEditorTests, SavingWithAChildSelectedShowsTheRootAgain)

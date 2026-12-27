@@ -12,7 +12,7 @@
 #pragma once
 #include "Core/Delegate.h"
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 #include "FrameByFrameAnimationEditor.h"
 
@@ -37,7 +37,7 @@ namespace NX
     private:
         void drawAnimationCards();
 
-        Gui::VerticalLayout _layout;
+        Gui::CollapsingSection _layout{ "Frame-by-frame animations"_atom };
         Gui::Button* _addAnimButton = nullptr;
         FrameByFrameAnimationEditor _animationEditor;
         std::unordered_map<StringAtom, FrameByFrameAnimationEditor::PreviewState> _previewStates;

@@ -12,7 +12,7 @@
 #pragma once
 
 #include "Editor/ForwardDeclarations.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 #include "NxFundamental/ECS/BaseComponent.h"
 
@@ -36,7 +36,7 @@ namespace NX
         void onDraw(float dt) override;
 
     protected:
-        Gui::VerticalLayout _baseEcsLayout;
+        Gui::CollapsingSection _baseEcsLayout{ "Base ECS properties"_atom };
         Gui::LabelRow<Gui::TextInput>* _ecsName = nullptr;
         Gui::LabelRow<Gui::TextInput>* _ecsType = nullptr;
         Gui::LabelRow<Gui::CheckBox>* _ecsDisableTicks = nullptr;

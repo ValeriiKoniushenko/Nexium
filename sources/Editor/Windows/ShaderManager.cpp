@@ -156,10 +156,7 @@ namespace NX
         _headLayout.tick(dt);
 
         ImGui::Dummy({ 0, ImGui::GetStyle().ItemSpacing.y * 2.f });
-        if (Gui::CollapsingHeader("General", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _selectedShaderLayout.tick(dt);
-        }
+        _selectedShaderLayout.tick(dt);
 
         if (_selectedRawShader)
         {

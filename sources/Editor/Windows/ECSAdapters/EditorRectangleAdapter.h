@@ -13,8 +13,8 @@
 
 #include "Animation/FrameByFrameAnimationEditor.h"
 #include "Editor/ForwardDeclarations.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/GuiComponents/ImageCanvas.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 
 namespace NX
@@ -37,7 +37,7 @@ namespace NX
         void onDrawPreview(float dt) override;
 
     protected:
-        Gui::VerticalLayout _rectLayout;
+        Gui::CollapsingSection _rectLayout{ "Rectangle properties"_atom };
 
         Gui::LabelRow<Gui::ComboView>* _rectAtlas = nullptr;
         Gui::LabelRow<Gui::ComboView>* _rectTexture = nullptr;

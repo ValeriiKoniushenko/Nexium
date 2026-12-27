@@ -12,7 +12,6 @@
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Combo.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimation.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
@@ -111,7 +110,7 @@ namespace NX
     void ECSEditorRectangleAdapter::onDraw(float dt)
     {
         const auto* comp = dynamic_cast<SceneObj::Rectangle*>(getTargetComponent());
-        if (comp && Gui::CollapsingHeader("Rectangle properties", ImGuiTreeNodeFlags_DefaultOpen))
+        if (comp)
         {
             const auto* atlas = GetAssetsManager()->findAtlas(comp->getAtlasName());
             const bool isAnimated = GetPlayedAnimation(*comp) != nullptr;

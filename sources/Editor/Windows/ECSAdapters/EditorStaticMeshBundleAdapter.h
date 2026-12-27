@@ -12,8 +12,8 @@
 #pragma once
 
 #include "Editor/ForwardDeclarations.h"
+#include "Editor/GuiComponents/CollapsingSection.h"
 #include "Editor/GuiComponents/HorizontalLayout.h"
-#include "Editor/GuiComponents/VerticalLayout.h"
 #include "Editor/Windows/NxECSBasedEditor.h"
 #include "assimp/postprocess.h"
 
@@ -63,7 +63,7 @@ namespace NX
         void onDraw(float dt) override;
 
     protected:
-        Gui::VerticalLayout _layout;
+        Gui::CollapsingSection _layout{ "Static mesh bundle"_atom };
 
         Gui::LabelRow<Gui::TextInput>* _logicalPath = nullptr;
 

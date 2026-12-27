@@ -16,7 +16,6 @@
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/Label.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/VecInput.h"
 #include "Editor/IconsFontAwesome.h"
 #include "Editor/Windows/BaseWindow.h"
@@ -368,20 +367,13 @@ namespace NX
             _spectatorInputField->setInputtedData(std::move(str));
         }
 
-        if (Gui::CollapsingHeader("Global", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _globalLayout.tick(GetWorld()->getTimeDelta());
-        }
+        _globalLayout.tick(GetWorld()->getTimeDelta());
 
-        if (Gui::CollapsingHeader("Lightning", ImGuiTreeNodeFlags_DefaultOpen))
+        // The lighting belongs to the current scene: show the new scene's values after a switch.
+        if (_lightningScene != GetGameScene())
         {
-            // The lighting belongs to the current scene: show the new scene's values after a
-            // switch.
-            if (_lightningScene != GetGameScene())
-            {
-                refreshLightningInputs();
-            }
-            _lightningLayout.tick(GetWorld()->getTimeDelta());
+            refreshLightningInputs();
         }
+        _lightningLayout.tick(GetWorld()->getTimeDelta());
     }
 } // namespace NX

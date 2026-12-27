@@ -11,7 +11,6 @@
 
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "NxWorld/Entities/Actor.h"
 
 using namespace NX::Gui;
@@ -67,9 +66,6 @@ namespace NX
 
     void ECSEditorActorAdapter::onDraw(float dt)
     {
-        if (Gui::CollapsingHeader("Actor properties", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _actorLayout.tick(dt);
-        }
+        _actorLayout.tick(dt);
     }
 } // namespace NX

@@ -13,7 +13,6 @@
 #include "Editor/GuiComponents/CheckBox.h"
 #include "Editor/GuiComponents/Input.h"
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/VecInput.h"
 #include "Editor/IconsFontAwesome.h"
 #include "ImGui/imgui.h"
@@ -170,12 +169,7 @@ namespace NX
 
     void NxTextureEditorEWC::onDrawProperties()
     {
-        const auto gap = ImGui::GetStyle().WindowPadding.x;
-
-        if (Gui::CollapsingHeader("General", ImGuiTreeNodeFlags_DefaultOpen, gap))
-        {
-            _layout.tick(GetWorld()->getTimeDelta());
-        }
+        _layout.tick(GetWorld()->getTimeDelta());
     }
 
     void NxTextureEditorEWC::onDrawPreview()

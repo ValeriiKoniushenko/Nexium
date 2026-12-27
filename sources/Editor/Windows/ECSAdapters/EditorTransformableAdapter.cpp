@@ -10,7 +10,6 @@
 #include "EditorTransformableAdapter.h"
 
 #include "Editor/GuiComponents/LabelRow.h"
-#include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/VecInput.h"
 #include "NxFundamental/Transformable.h"
 
@@ -106,9 +105,6 @@ namespace NX
 
     void ECSEditorTransformableAdapter::onDraw(float dt)
     {
-        if (Gui::CollapsingHeader("Transformable properties", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            _layout.tick(dt);
-        }
+        _layout.tick(dt);
     }
 } // namespace NX

@@ -17,6 +17,7 @@
 #include "NxSubsystems/Graphics/GraphicsComponents.h"
 #include "NxSubsystems/Graphics/ShaderProgram.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h"
+#include "NxWorld/Entities/Camera/Camera.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
 
@@ -64,6 +65,7 @@ namespace
         using ObjectPropertiesWindowEWC::createGui;
         using ObjectPropertiesWindowEWC::onClose;
         using ObjectPropertiesWindowEWC::onDraw;
+        using ObjectPropertiesWindowEWC::tryDrawBaseCamera;
         using ObjectPropertiesWindowEWC::tryDrawInterleavedGraphicsData;
     };
 
@@ -131,6 +133,37 @@ namespace
         EXPECT_TRUE(shownIn("VAO ID").contains(std::to_string(gVaoId))) << text;
         EXPECT_TRUE(shownIn("EBO ID").contains(std::to_string(gEboId))) << text;
         EXPECT_TRUE(shownIn("Texture ID").contains(std::to_string(gTextureId))) << text;
+    }
+
+    // The rows of a perspective camera are a second layout under the same header.
+    TEST_F(ObjectPropertiesWindowTests, ACollapsedCameraHidesThePerspectiveRowsToo)
+    {
+        const auto camera = NX::PerspectiveCamera::Create();
+        TestObjectPropertiesWindow window;
+        window.createGui();
+        const auto drawnText = [&]
+        {
+            nextFrame();
+            ImGui::SetNextWindowSize(glm::vec2(600, 500));
+            ImGui::Begin("Properties");
+            ImGui::LogToBuffer();
+            window.tryDrawBaseCamera(camera.get());
+            std::string text = ImGui::GetCurrentContext()->LogBuffer.c_str();
+            ImGui::LogFinish();
+            ImGui::End();
+            return text;
+        };
+
+        const auto open = drawnText();
+        EXPECT_TRUE(open.contains("Near")) << open;
+        EXPECT_TRUE(open.contains("FOV")) << open;
+
+        collapse("Camera");
+        const auto collapsed = drawnText();
+        EXPECT_TRUE(collapsed.contains("Camera")) << collapsed;
+        EXPECT_FALSE(collapsed.contains("Near")) << collapsed;
+        EXPECT_FALSE(collapsed.contains("FOV")) << collapsed;
+        window.onClose();
     }
 
     /// The properties of rectangles, with an atlas "fruits" of two textures.
