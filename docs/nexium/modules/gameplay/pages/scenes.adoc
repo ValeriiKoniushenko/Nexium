@@ -199,9 +199,10 @@ unsupported versions, a missing `sceneObjects` array, and an empty scene name ar
 
 `Scene::deserialize()` validates and reconstructs all incoming roots before replacing existing
 roots. An empty valid document clears the scene; malformed records, roots with
-neither an asset nor `componentData`, mismatched types, and empty or duplicate root names preserve
-the old roots. A root whose asset was deleted or moved is logged and skipped, so the next save drops
-it from the file. After
+neither an asset nor `componentData`, and mismatched types preserve the old roots. A root with an
+empty name gets a generated one, and a root with a taken name gets a numeric suffix, such as
+`Player_0`; both are logged, and the next save writes the new names. A root whose asset was deleted
+or moved is logged and skipped, so the next save drops it from the file. After
 replacement, an active scene is reactivated, which initializes its new roots; in any other scene they
 stay uninitialized until it is opened or becomes current. `onObjectAdded` does not fire for loaded roots. The cameras and the spectator are the ones the document names. This is not a rollback
 mechanism for resource loading or initialization side effects.

@@ -16,7 +16,6 @@
 
 #include <stdexcept>
 #include <string>
-#include <unordered_set>
 
 namespace
 {
@@ -162,20 +161,9 @@ namespace NX
         {
             throw std::runtime_error("Scene name must be set.");
         }
-        std::unordered_set<std::string> objectNames;
         for (const auto& value : json[StreamData::sceneObjects])
         {
             SceneState state = value.get<SceneState>();
-            // Adding to the scene would invent or change such names, hiding a corrupt file.
-            if (state.name.empty())
-            {
-                warnLog("Scene object must have a name. Was set a new name: '{}'"_f << state.name);
-            }
-            if (!objectNames.insert(state.name).second)
-            {
-                warnLog("Scene object name is used twice(or more): " + state.name);
-            }
-
             BaseComponent::Ptr component;
             if (!state.referenceAsset.isEmpty())
             {
@@ -237,7 +225,16 @@ namespace NX
             {
                 object->_setReferencedAsset(state.referenceAsset);
             }
+
+            // The scene replaces an empty or taken name, so a bad name doesn't block the loading.
+            const auto* added = object.get();
             replacement.addObjectToScene(std::move(object));
+            if (const auto& newName = added->getComponentName(); newName != name)
+            {
+                warnLog(
+                    "Scene object name '{}' is empty or already used. Was set a new name: '{}'"_f
+                    << state.name << newName);
+            }
         }
 
         const bool wasActive = _scene->isActive();

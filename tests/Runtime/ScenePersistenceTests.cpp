@@ -953,27 +953,45 @@ TEST_F(ScenePersistenceTest, InvalidReflectedTabFieldsPreserveCurrentSession)
     }
 }
 
-TEST_F(ScenePersistenceTest, InvalidObjectReferencesAndNamesPreserveAuthoredScene)
+TEST_F(ScenePersistenceTest, ObjectWithoutAssetAndDataPreservesAuthoredScene)
 {
     NX::Scene scene;
     auto object = NX::SceneObject::Create();
     object->setComponentName("Kept"_atom);
     scene.addObjectToScene(object);
     const auto saved = scene.serialize();
-    auto duplicate = saved;
-    duplicate["sceneObjects"].push_back(duplicate["sceneObjects"].front());
-    auto emptyName = saved;
-    emptyName["sceneObjects"][0]["name"] = "";
     auto missingObject = saved;
     missingObject["sceneObjects"][0].erase("componentData");
-    for (const auto& invalid : { duplicate, emptyName, missingObject })
-    {
-        auto stream = RResourceStream<RJsonResourceStream>(invalid);
-        EXPECT_THROW(scene.deserialize(stream), std::runtime_error);
-        EXPECT_EQ(scene.serialize(), saved);
-        ASSERT_EQ(scene.getObjects().size(), 1u);
-        EXPECT_EQ(scene.getObjects().front().get(), object.get());
-    }
+
+    auto stream = RResourceStream<RJsonResourceStream>(missingObject);
+    EXPECT_THROW(scene.deserialize(stream), std::runtime_error);
+    EXPECT_EQ(scene.serialize(), saved);
+    ASSERT_EQ(scene.getObjects().size(), 1u);
+    EXPECT_EQ(scene.getObjects().front().get(), object.get());
+}
+
+TEST_F(ScenePersistenceTest, EmptyAndDuplicateObjectNamesAreReplacedOnLoad)
+{
+    NX::Scene scene;
+    auto object = NX::SceneObject::Create();
+    object->setComponentName("Kept"_atom);
+    scene.addObjectToScene(object);
+    auto json = scene.serialize();
+    const auto kept = json["sceneObjects"][0];
+    auto unnamed = kept;
+    unnamed["name"] = "";
+    json["sceneObjects"] = { kept, kept, unnamed };
+
+    auto stream = RResourceStream<RJsonResourceStream>(json);
+    ASSERT_NO_THROW(scene.deserialize(stream));
+
+    const auto& objects = scene.getObjects();
+    ASSERT_EQ(objects.size(), 3u);
+    EXPECT_EQ(objects[0]->getComponentName(), "Kept"_atom);
+    EXPECT_EQ(objects[1]->getComponentName(), "Kept_0"_atom);
+    EXPECT_FALSE(objects[2]->getComponentName().isEmpty());
+    EXPECT_NE(objects[2]->getComponentName(), objects[0]->getComponentName());
+    EXPECT_NE(objects[2]->getComponentName(), objects[1]->getComponentName());
 }
 
 TEST_F(ScenePersistenceTest, ObjectWithDeletedAssetIsSkippedAndTheRestOfTheSceneLoads)
