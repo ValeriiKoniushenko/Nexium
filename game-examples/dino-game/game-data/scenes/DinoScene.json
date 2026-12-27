@@ -21,7 +21,7 @@
         ]
     },
     "mainCameraRef": {
-        "name": "OrthoCamera_0",
+        "name": "OrthoCamera",
         "ownerObject": "",
         "referenceAsset": "data/assets/OrthoCamera.nx"
     },
@@ -91,7 +91,7 @@
         },
         {
             "assetType": "NX::OrthographicCamera",
-            "name": "OrthoCamera_0",
+            "name": "OrthoCamera",
             "referenceAsset": "data/assets/OrthoCamera.nx",
             "trans": {
                 "_origin": [

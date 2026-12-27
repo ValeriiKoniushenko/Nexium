@@ -19,6 +19,7 @@
 #include "Editor/GuiComponents/Label.h"
 #include "Editor/GuiComponents/Misc.h"
 #include "Editor/GuiComponents/VecInput.h"
+#include "NxFundamental/ECS/BaseComponent.h"
 #include "NxFundamental/Transformable.h"
 #include "NxFundamental/Utils/Stringifier.h"
 #include "NxWorld/Animations/FrameByFrame/FrameByFrameAnimator.h"
@@ -344,6 +345,17 @@ namespace NX
 
             out.attachChild(::Create<TextInput>("Name", false, defaultLabelWidth));
             _objectName = out.getLastChildAs<HLayout>()->getLastChildAs<TextInput>().get();
+            _subscriptionPool << _objectName->onInput->subscribeAndGetID(
+                [this](const StringAtom& newName)
+                {
+                    if (_target)
+                    {
+                        if (auto* t = _target->tryCastTo<BaseComponent>())
+                        {
+                            t->setComponentName(newName);
+                        }
+                    }
+                });
 
             out.attachChild(::Create<TextInput>("Type", true, defaultLabelWidth));
             _objectType = out.getLastChildAs<HLayout>()->getLastChildAs<TextInput>().get();
