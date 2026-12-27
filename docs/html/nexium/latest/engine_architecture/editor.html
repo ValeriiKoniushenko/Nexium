@@ -6,7 +6,7 @@
     <title>Editor Structure :: Nexium Engine</title>
     <link rel="prev" href="input-system.html">
     <link rel="next" href="diagnostics.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="editor.html">Editor Structure</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/engine_architecture/pages/editor.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/engine_architecture/pages/editor.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -280,8 +280,8 @@ pick requests, <code>isViewportFocused()</code> forwards to the <code>GameViewpo
 <code>RenderTargetToTexture::callMePreDraw()</code> / <code>callMeAfterDraw()</code>, and
 <code>readFromCache()</code>/<code>writeToCache()</code> persist editor state, the open scene tabs
 (<code>data/cache/SceneTabs.json</code>), and the ImGui layout in <code>data/cache/windows.ini</code>.
-The integration also subscribes to <code>SceneManager::onCurrentSceneChanged</code> and clears the
-selection whenever the current scene changes.</p>
+The integration also subscribes to <code>SceneManager::onSceneChanged</code> and clears the selection
+whenever a scene is switched or reloaded.</p>
 </div>
 </div>
 </div>
@@ -298,15 +298,18 @@ adding a tagged component type; there is no central window list to edit.</p>
 <p><code>registerNewWindow()</code> records the type, appends the instance, and opens or closes it according
 to the requested initial state. Windows are looked up by type, optionally filtered by a regex
 over the window title: <code>getWindow&lt;T&gt;()</code>, <code>showWindow&lt;T&gt;()</code>, <code>tryToOpenWindow&lt;T&gt;()</code>.
-<code>TemplateGame</code> links Editor with <code>WHOLE_ARCHIVE</code> so these registrations survive linking.</p>
+<code>DinoGame</code> links Editor with <code>WHOLE_ARCHIVE</code> so these registrations survive linking.</p>
 </div>
 <div class="paragraph">
 <p>Current windows include the root dock, menu bar, scene tree, object properties, assets
 explorer, game viewport, logs, world settings, editor settings, a shader inspector, an image
 viewer, asset/ECS search, blueprint-creation and scene-delete modals, and the asset editors under
 <code>Windows/Editors</code> (texture, text, input bindings). <code>Windows/ECSAdapters</code> holds the per-component
-property adapters, and <code>GuiComponents</code> holds the reusable ImGui widgets, including
-<code>SearchableComboBox</code>, a combo with a filter box and optional per-row actions.</p>
+property adapters. An adapter can also draw into the preview pane by overriding
+<code>onDrawPreview()</code>, as the rectangle adapters do. <code>GuiComponents</code> holds the reusable ImGui
+widgets, including <code>SearchableComboBox</code>, a combo with a filter box and optional per-row actions,
+<code>Image</code>, which shows a texture or a part of it, such as one image of an atlas, and <code>ImageCanvas</code>,
+an <code>Image</code> that is moved and zoomed with the mouse.</p>
 </div>
 </div>
 </div>
@@ -331,7 +334,7 @@ property adapters, and <code>GuiComponents</code> holds the reusable ImGui widge
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SceneTabs</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Drawn at the top of the game viewport: a <strong>Scenes</strong> picker over every loaded scene, a per-row delete button, a <strong>New</strong> button, and a tab per open scene.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Drawn at the top of the game viewport: a <strong>Scenes</strong> picker over every loaded scene, a per-row delete button, a <strong>New</strong> button, a play/stop button that follows the current scene&#8217;s state, and a tab per open scene.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SceneTabsCache</code></p></td>
@@ -343,7 +346,11 @@ property adapters, and <code>GuiComponents</code> holds the reusable ImGui widge
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SceneTreeWindowEWC</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Shows the current scene&#8217;s tree. It renames the scene on commit, toggles the start scene, and defers delete/duplicate until the tree traversal ends.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shows the current scene&#8217;s tree. It defers delete/duplicate until the tree traversal ends.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ScenePropertiesWindowEWC</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Edits the current scene&#8217;s properties: name (renamed on commit), starting scene, main camera, spectator camera, spectator, and an object count.</p></td>
 </tr>
 </tbody>
 </table>
@@ -358,16 +365,21 @@ property adapters, and <code>GuiComponents</code> holds the reusable ImGui widge
 <h2 id="_selection_picking_and_gizmos"><a class="anchor" href="#_selection_picking_and_gizmos"></a>Selection, picking, and gizmos</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p><code>ObjectPickerAggregator</code> owns two strategies: <code>SlowObjectPicker</code>, which renders object
-identifiers to a target and resolves the colour under the cursor, and
-<code>RectangleBasedObjectPicker</code>. Picking is request-based — <code>requestPick(callback)</code> records the
-request and <code>update(scene)</code> services it on the next interaction pass — and works for both
-camera projections.</p>
+<p><code>ObjectPickerAggregator</code> owns the picking strategies: <code>RectangleBasedObjectPicker</code>, which casts a
+ray at the scene&#8217;s rectangles, and, in 3D builds, <code>SlowObjectPicker</code>, which renders object
+identifiers to a target and resolves the colour under the cursor. Picking is request-based —
+<code>requestPick(callback)</code> records the request and <code>update(scene)</code> services it on the next
+interaction pass — and works for both camera projections.</p>
 </div>
 <div class="paragraph">
-<p><code>SceneGizmo</code> is a member of the game-viewport window. It draws the ImGuizmo manipulator for
-the selected object inside the viewport rectangle and reports <code>blocksPicking()</code> so a drag on
-the gizmo is not treated as a pick.
+<p>A click selects the object under the cursor. Shift+click adds it to the selection, or removes it
+if it was already selected. While the scene plays, plain clicks belong to the game, so only
+Shift+click selects.</p>
+</div>
+<div class="paragraph">
+<p><code>GameEditor</code> owns the <code>SceneGizmo</code>, which draws the ImGuizmo manipulator for a single selected
+object over the viewport canvas while the scene is stopped. It reports <code>blocksPicking()</code> so a drag
+on the gizmo is not treated as a pick.
 <code>SceneGizmo::ApplyTransform()</code> converts the manipulated world matrix back into the object&#8217;s
 local transform. The gizmo is checked by <code>tests/Editor/SceneGizmoTests.cpp</code>.</p>
 </div>
@@ -387,8 +399,9 @@ See <a href="memory.html" class="xref page">Memory and Ownership</a>.</p>
 <p>There is no command/undo layer: property edits, transforms, and create/delete apply directly.</p>
 </li>
 <li>
-<p>There is no Play/Stop control. Render-mode switching (F1) shares the authored scene, so
-gameplay edits are editor edits; see <a href="lifecycle.html" class="xref page">Application Lifecycle</a>.</p>
+<p>Playing has no scene of its own: Stop reloads the scene from its file, which also drops edits
+made while it played. The F1 game view runs the authored scene without Play, so gameplay changes
+there are editor edits; see <a href="../gameplay/scenes.html#play-stop" class="xref page">Playing a scene in the editor</a>.</p>
 </li>
 <li>
 <p>Save notifications are raised without verifying that every write succeeded; see

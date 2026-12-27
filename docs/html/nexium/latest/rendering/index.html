@@ -6,7 +6,7 @@
     <title>Rendering :: Nexium Engine</title>
     <link rel="prev" href="../engine_architecture/diagnostics.html">
     <link rel="next" href="pipeline.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="index.html">Overview</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/rendering/pages/index.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/rendering/pages/index.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -291,7 +291,7 @@ and a region of a texture atlas. Animation changes that region rather than rebui
 <div class="paragraph">
 <p>The normal runtime requests an OpenGL 4.6 core-profile context, or 4.5 when
 <code>NEXIUM_HEADLESS_GL</code> is set. GPU operations run on the main thread.
-Runtime enables blending, face culling, and the stencil test, and leaves depth testing off.
+Runtime enables blending, face culling, and the stencil test; a scene enables its draw modifiers (depth testing by default) while it is drawn.
 There is no general material graph or separate material-instance asset; appearance is configured
 through component fields, textures, shader uniforms, and draw settings.</p>
 </div>
@@ -302,7 +302,7 @@ through component fields, textures, shader uniforms, and draw settings.</p>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Check the current scene&#8217;s camera first, then shader errors in Logs, then the object&#8217;s atlas/texture selection.
-An unfocused editor viewport stops scene ticks but can still render.
+A scene that is stopped in the editor still renders, but only its spectator ticks.
 A missing shader, invalid vertex layout, and failed image load are separate failures;
 <a href="materials/shader-system.html#shader-troubleshooting" class="xref page">Shader diagnostics</a> narrows the first two.</p>
 </div>

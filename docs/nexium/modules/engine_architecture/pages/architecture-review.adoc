@@ -30,7 +30,7 @@ GameInstance owns World and SceneManager as siblings, alongside assets and UI.
 Runtime borrows GameInstance; EditorIntegration borrows Runtime and owns editor tools.
 World carries time, framework state, and the start-scene name.
 SceneManager owns every scene, opens and closes them, and activates the current one.
-Scene owns root component trees, its cameras, lighting, and play state, and handles persistence and drawing.
+Scene owns root component trees, lighting, and play state, remembers which of their cameras are chosen, and handles persistence and drawing.
 
 The model is suitable for a small authoring engine.
 World does not yet provide the ownership/lifetime boundary implied by its UE-style name.

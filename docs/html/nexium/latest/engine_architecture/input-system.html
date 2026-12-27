@@ -497,7 +497,7 @@ and an unknown action maps to <code>InputState::None</code>.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>onIconifyChanged</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>WindowIconifyEvent</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>onResize</code>, <code>onFramebufferResize</code></p></td>
@@ -749,7 +749,11 @@ still runs its callbacks, and a controller initialized by a callback starts with
 <td class="tableblock halign-left valign-top"><p class="tableblock">Axis value for <code>GamepadAxis</code>.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Text input, cursor enter, gamepad connection, and window events</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WindowFocusEvent</code>, <code>WindowIconifyEvent</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Not routed; they update the window-active state (<a href="#window-active">When the window is not active</a>).</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Text input, cursor enter, gamepad connection, resize, and close</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Not routed.</p></td>
 </tr>
 </tbody>
@@ -928,7 +932,8 @@ fields by hand:</p>
 <div class="paragraph">
 <p>Modifiers follow two rules. Caps Lock and Num Lock are never compared. And modifiers are
 checked only on the press: a <code>Down</code> binding that is already held stays held when a modifier
-changes, and its release is always accepted.</p>
+changes, and its release is always accepted. <code>Repeated</code> key events are ignored by bindings:
+holding a key does not re-fire a <code>Pressed</code> binding.</p>
 </div>
 <div class="paragraph">
 <p>The two match policies exist for different jobs. <code>AtLeast</code> suits gameplay — W keeps moving
@@ -938,7 +943,8 @@ modifier mask the event carries.</p>
 </div>
 <div class="paragraph">
 <p><code>toString()</code> renders a binding for UI, such as <code>Ctrl+Shift+S</code>, <code>Mouse Left</code>, or
-<code>Gamepad LeftX</code>; the editor&#8217;s settings window lists every action this way.</p>
+<code>Gamepad LeftX</code>; the editor&#8217;s settings window lists the <code>GameEditor</code> and spectator actions
+this way.</p>
 </div>
 </div>
 <div class="sect2">
@@ -976,16 +982,22 @@ swizzled binding feeds the Y axis:</p>
     input.addAction("Pan"_atom, { InputBinding::MouseButton(Platform::Mouse::Key::Middle) });
     input.addAction("PointerDelta"_atom, { InputBinding::MouseDelta() });
     input.addAction("Scroll"_atom, { InputBinding::MouseScroll() });
-    input.addAction("Boost"_atom, { InputBinding::Key(Key::Left_Shift),
-                                    InputBinding::GamepadButton(
-                                        Platform::Joystick::GamepadButton::LeftBumper) });
+    input.addAction("Boost"_atom, {
+                                      InputBinding::Key(Key::Left_Shift),
+                                      InputBinding::GamepadButton(
+                                          Platform::Joystick::GamepadButton::LeftBumper),
+                                  });
     input.addAction("Zoom"_atom, { InputBinding::Key(Key::Left_Control) });
     input.addAction("Move"_atom,
-                    { InputBinding::GamepadAxis(Axis::LeftX),
-                      InputBinding::GamepadAxis(Axis::LeftY).negated().swizzled() });
+                    {
+                        InputBinding::GamepadAxis(Axis::LeftX),
+                        InputBinding::GamepadAxis(Axis::LeftY).negated().swizzled(),
+                    });
     input.addAction("GamepadZoom"_atom,
-                    { InputBinding::GamepadAxis(Axis::RightTrigger),
-                      InputBinding::GamepadAxis(Axis::LeftTrigger).negated() });
+                    {
+                        InputBinding::GamepadAxis(Axis::RightTrigger),
+                        InputBinding::GamepadAxis(Axis::LeftTrigger).negated(),
+                    });
 }</code></pre>
 </div>
 </div>
@@ -1056,6 +1068,10 @@ still applies its own, as the spectators do.</p>
 </div>
 </div>
 <div class="paragraph">
+<p><code>findAction(name)</code> returns the action or <code>nullptr</code>, <code>getActions()</code> lists them, and
+<code>removeAction(name)</code> erases one (its callbacks stay registered under the name).</p>
+</div>
+<div class="paragraph">
 <p>A press and release that both arrive within one frame still count: <code>wasTriggered()</code> is true
 for that frame even though <code>isActive()</code> is not.</p>
 </div>
@@ -1099,8 +1115,9 @@ removes them. Callbacks are runtime-only and are not saved with the component.</
 <div class="sect2">
 <h3 id="_persistence"><a class="anchor" href="#_persistence"></a>Persistence</h3>
 <div class="paragraph">
-<p><code>_actions</code> is a <code>FIELD()</code>, and <code>InputBinding</code> and <code>InputAction</code> are reflected types with
-JSON adapters, so a controller round-trips through JRM with its component. Runtime state —
+<p><code>_actions</code>, <code>_priority</code>, and <code>_consumesInput</code> are <code>FIELD()`s, and `InputBinding</code> and
+<code>InputAction</code> are reflected types with JSON adapters, so a controller round-trips through JRM
+with its component, priority included. Runtime state —
 held buttons, values, callbacks — is not reflected and is never saved. Code that builds its
 actions in <code>onInitialize()</code> should first look for an existing child controller, as the
 spectators do, so a deserialized controller is reused instead of duplicated.</p>
@@ -1357,6 +1374,11 @@ _inputController-&gt;addAction(
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">F5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Play or stop the current scene</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">See <a href="../gameplay/scenes.html#play-stop" class="xref page">Playing a scene in the editor</a>.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">F12</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Close the application</p></td>
 <td class="tableblock halign-left valign-top"></td>
@@ -1378,8 +1400,13 @@ _inputController-&gt;addAction(
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Left mouse button</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Pick the object under the cursor</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Requires the cursor over the viewport; skipped while dragging.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Select the object under the cursor</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Requires the cursor over the viewport; skipped while dragging and while the scene plays.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shift + left mouse button</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Add the object under the cursor to the selection, or remove it</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Same as above, but also works while the scene plays.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Delete (component editor)</p></td>
@@ -1458,6 +1485,15 @@ component is safe.</p>
 </div>
 </div>
 <div class="sect2">
+<h3 id="_player"><a class="anchor" href="#_player"></a>Player</h3>
+<div class="paragraph">
+<p><code>game-examples/dino-game/Player</code> follows the spectator pattern: it reuses or adds a child controller named
+<code>Input</code> and registers one <code>Move</code> action from W/A/S/D and the arrow keys, using <code>negated()</code> and
+<code>swizzled()</code> to build a 2D value. <code>onTick()</code> clamps it to <code>[-1, 1]</code>, because two keys for one
+direction add up. See <a href="../gameplay/scripting.html" class="xref page">Gameplay Hooks</a>.</p>
+</div>
+</div>
+<div class="sect2">
 <h3 id="_polled_queries"><a class="anchor" href="#_polled_queries"></a>Polled queries</h3>
 <div class="paragraph">
 <p>Polled queries such as <code>Platform::Mouse::GetPosition()</code> and <code>Platform::Keyboard::IsKeyPressed()</code>
@@ -1470,10 +1506,11 @@ routed, gated, and testable.</p>
 <code>Platform/Input/InputDevices/{Keyboard,Mouse,Joystick}.{h,cpp}</code>,
 <code>NxWorld/Framework/InputSystem.{h,cpp}</code>,
 <code>NxWorld/Framework/Input/{InputController,InputActionTypes}.{h,cpp}</code>,
-<code>Editor/GameEditor.cpp</code>, <code>Editor/Windows/NxECSBasedEditor.cpp</code>, and
-<code>NxWorld/Scene/SceneObjects/Spectator/Spectator.cpp</code>.
+<code>Editor/GameEditor.cpp</code>, <code>Editor/Windows/{NxECSBasedEditor,EditorSettings}.cpp</code>,
+<code>NxWorld/Scene/SceneObjects/Spectator/Spectator.cpp</code>, and <code>game-examples/dino-game/Player.cpp</code>.
 Checks: <code>tests/Runtime/InputEventsTests.cpp</code>, <code>tests/ECSTests/InputControllerTests.cpp</code>,
-<code>tests/ECSTests/InputActionStateTests.cpp</code>, and <code>tests/Runtime/SceneInputTests.cpp</code>.</p>
+<code>tests/ECSTests/InputActionStateTests.cpp</code>, <code>tests/ECSTests/InputRoutingTests.cpp</code>, and
+<code>tests/Runtime/SceneInputTests.cpp</code>.</p>
 </div>
 </div>
 </div>

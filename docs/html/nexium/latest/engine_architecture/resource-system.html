@@ -6,7 +6,7 @@
     <title>Resource System :: Nexium Engine</title>
     <link rel="prev" href="memory.html">
     <link rel="next" href="file-io.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="resource-system.html">Resource System</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/engine_architecture/pages/resource-system.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/engine_architecture/pages/resource-system.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -271,6 +271,10 @@ External roots can produce IDs containing <code>..</code>; there are no stable U
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>TextureAsset</code>: descriptor first, image and GPU texture on request.</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.nxfface</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>FontFaceAsset</code>: descriptor first, font face and glyph textures on request.</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Raw images</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>TextureAtlas</code> reads images separately during synchronous atlas generation.</p></td>
 </tr>
@@ -285,7 +289,7 @@ External roots can produce IDs containing <code>..</code>; there are no stable U
 </tbody>
 </table>
 <div class="paragraph">
-<p>Only <code>.nx</code> and <code>.nxtex</code> are indexed. A file appearing in the browser does not imply loader support.</p>
+<p>Only <code>.nx</code>, <code>.nxtex</code>, and <code>.nxfface</code> are indexed. A file appearing in the browser does not imply loader support.</p>
 </div>
 </div>
 </div>
@@ -320,6 +324,10 @@ External roots can produce IDs containing <code>..</code>; there are no stable U
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>getTexture</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Get an <code>NXTexture</code> (<code>AssetRef&lt;TextureAsset&gt;</code>) for a <code>.nxtex</code> descriptor.</p></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>getFontFace</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Get an <code>NXFFace</code> (<code>AssetRef&lt;FontFaceAsset&gt;</code>) for a <code>.nxfface</code> descriptor; see <a href="../rendering/text.html" class="xref page">Text Rendering</a>.</p></td>
+</tr>
 </tbody>
 </table>
 <div class="paragraph">
@@ -335,9 +343,10 @@ check <code>getLoadingStatus()</code> for <code>Loaded</code>, <code>PreLoadingE
 Unique loading can throw.</p>
 </div>
 <div class="paragraph">
-<p>Textures use the separate <code>BaseAsset</code> / <code>AssetRef</code> contract.
-The descriptor&#8217;s <code>AssetData</code> stores the image path and vertical-flip setting;
-the image path is relative to the project root, not the descriptor&#8217;s directory.
+<p>Textures and font faces use the separate <code>BaseAsset</code> / <code>AssetRef</code> contract.
+A texture descriptor&#8217;s <code>AssetData</code> stores the image path and vertical-flip setting; a font face
+descriptor&#8217;s stores the font path, pixel size, and face index.
+Both paths are relative to the project root, not the descriptor&#8217;s directory.
 <code>BaseAsset::isLoaded()</code> reports reference count, not GPU-load success.</p>
 </div>
 </div>
@@ -365,7 +374,7 @@ full <code>componentData</code> tree. General property overrides are not impleme
 saved references, so update those references too.</p>
 </div>
 <div class="paragraph">
-<p>Scenes in <code>data/scenes</code> and worlds in <code>data/world</code> are persistent authored files.
+<p>Scenes in the game assets folder&#8217;s <code>scenes/</code> and worlds in <code>data/world</code> are persistent authored files.
 See <a href="file-io.html" class="xref page">File I/O</a> for save behavior and failed-load protection.</p>
 </div>
 </div>

@@ -6,7 +6,7 @@
     <title>Gameplay Hooks :: Nexium Engine</title>
     <link rel="prev" href="components.html">
     <link rel="next" href="prefabs.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="scripting.html">Gameplay Hooks</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/gameplay/pages/scripting.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/gameplay/pages/scripting.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -244,7 +244,7 @@ for camera-independent simulation.</p>
 </div>
 <div class="paragraph">
 <p>The hooks are declared in <code>NxWorld/Framework/GameInstance.h</code>.
-<code>game-example/TemplateGameInstance</code> currently inherits their default behavior without overrides,
+<code>game-examples/dino-game/MyGameInstance</code> currently adds no behavior of its own in them,
 so all example behavior lives in components instead.</p>
 </div>
 </div>
@@ -253,25 +253,30 @@ so all example behavior lives in components instead.</p>
 <h2 id="_the_worked_example"><a class="anchor" href="#_the_worked_example"></a>The worked example</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p><code>game-example/Player</code> is the pattern to copy for gameplay behavior. It derives from
-<code>RectangleAnimated</code>, calls the base <code>onTick()</code> first, and then:</p>
+<p><code>game-examples/dino-game/Player</code> is the pattern to copy for gameplay behavior. It derives from
+<code>RectangleAnimated</code>.</p>
 </div>
 <div class="ulist">
 <ul>
 <li>
-<p>polls <code>Platform::Keyboard::IsKeyPressed()</code> for W/A/S/D and the arrow keys, normalizes the
-result for diagonals, and applies it through <code>moveRight()</code>/<code>moveUp()</code>;</p>
+<p><code>onInitialize()</code> reuses or adds a child <code>InputController</code> named <code>Input</code> and registers one
+<code>Move</code> action: W/A/S/D and the arrow keys, with <code>negated()</code>/<code>swizzled()</code> bindings building a
+2D value.</p>
 </li>
 <li>
-<p>looks up its <code>FrameByFrameAnimator</code> child with <code>findFirstChildOf&lt;T&gt;()</code> and switches it to the
-animation matching the movement direction.</p>
+<p><code>onTick()</code> calls the base <code>onTick()</code> first, reads <code>Move</code> as a <code>glm::vec2</code> clamped to
+<code>[-1, 1]</code> (two keys for one direction add up), normalizes diagonals, and applies it through
+<code>moveRight()</code>/<code>moveUp()</code>.</p>
+</li>
+<li>
+<p>It then looks up its <code>FrameByFrameAnimator</code> child with <code>findFirstChildOf&lt;T&gt;()</code> and switches it
+to the animation matching the movement direction.</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p>The keys are hard-wired because <code>Player</code> predates the current <code>InputController</code>. New gameplay
-code should add a child <code>InputController</code> with named actions and read them in <code>onTick()</code>, the way
-the spectators do — see <a href="../engine_architecture/input-system.html" class="xref page">Input System</a>.</p>
+<p>New gameplay code should follow the same shape — named actions on a child <code>InputController</code>,
+read in <code>onTick()</code>; see <a href="../engine_architecture/input-system.html" class="xref page">Input System</a>.</p>
 </div>
 </div>
 </div>

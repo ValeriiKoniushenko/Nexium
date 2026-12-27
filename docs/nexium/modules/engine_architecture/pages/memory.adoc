@@ -10,7 +10,7 @@ Nexium uses C++ ownership and reference counting. Components use `Core::Intrusiv
 |GameInstance → World, SceneManager, assets, UI |Value members.
 |SceneManager → scenes |Strong `IntrusivePtr` references; open/current lists borrow them. Queued scene changes hold strong references until applied.
 |SceneManager → World |Borrowed pointer, used for the start scene. Scenes do not reference World.
-|Scene → main camera, spectator camera, spectator |Weak references, cleared when their object leaves the scene.
+|Scene → main camera, spectator camera, spectator |Weak references, cleared when their root object leaves the scene.
 |Runtime → GameInstance |Borrowed reference.
 |EditorIntegration → Runtime |Borrowed reference; integration detaches on destruction.
 |Component → children / parent |Strong child references; borrowed parent pointer.

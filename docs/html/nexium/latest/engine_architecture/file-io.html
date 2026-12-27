@@ -6,7 +6,7 @@
     <title>File I/O :: Nexium Engine</title>
     <link rel="prev" href="resource-system.html">
     <link rel="next" href="ecs-overview.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="file-io.html">File I/O</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/engine_architecture/pages/file-io.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/engine_architecture/pages/file-io.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -251,7 +251,7 @@ Its “cache” includes persistent authored content.</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Scene</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>data/scenes/&lt;sanitized scene name&gt;.json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>scenes/&lt;sanitized scene name&gt;.json</code> in the game assets folder, <code>data/</code> by default</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">World, including the start scene</p></td>
@@ -286,8 +286,34 @@ Its “cache” includes persistent authored content.</p>
 <div class="paragraph">
 <p>CacheSystem combines <code>Config::Path::data</code>, <code>getCacheDir()</code>, and a sanitized <code>getCacheHash()</code>
 with <code>.json</code>. <code>IDataIO::getCacheDir()</code> defaults to <code>cache</code>, so a type that does not override
-it lands in <code>data/cache/</code>. Non-alphanumeric characters other than <code><em></code> become <code></em></code>, so names can collide.
-Paths derive from <code>NEXIUM_PROJECT_DIR</code> compiled into Foundation.</p>
+it lands in <code>data/cache/</code>. An absolute <code>getCacheDir()</code> replaces <code>data/</code>; scenes use this to live in
+the folder that a game sets with <code>nexium_set_game_assets_dir()</code>. Non-alphanumeric characters other than <code><em></code> become <code></em></code>, so names can collide.</p>
+</div>
+<div class="sect2">
+<h3 id="_the_project_folder"><a class="anchor" href="#_the_project_folder"></a>The project folder</h3>
+<div class="paragraph">
+<p><code>Config::Path::projectAbsPath</code> is compiled in, and every other path and asset ID starts from it.
+The default is the repository root. A game that keeps its assets in its own folder overrides it in
+its <code>CMakeLists.txt</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cmake hljs" data-lang="cmake">nexium_set_project_dir(DinoGame "${CMAKE_CURRENT_SOURCE_DIR}")</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The engine still expects its shaders, fonts, and icons in <code>data/</code> inside that folder, so link the
+shared one there, as <code>game-examples/dino-game/data</code> does:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">ln -s ../../data game-examples/my-game/data</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The game then finds shared assets as <code>data/assets/&#8230;&#8203;</code> and its own as <code>assets/&#8230;&#8203;</code>.
+Scenes, the world, and editor windows are saved through the link, into the shared <code>data/</code>.</p>
+</div>
 </div>
 </div>
 </div>
@@ -303,8 +329,9 @@ Exceptions are logged and mark the path as a failed read.
 <p>A failed read blocks <strong>automatic</strong> CacheSystem writes to that path until a successful read,
 a successful explicit write, or <code>clearCache()</code>.
 <code>CacheWriteMode::Automatic</code> is the default and is used for shutdown saves.
-<code>CacheWriteMode::Explicit</code> is used by <strong>Save all</strong> (menu and shortcut). It writes anyway and
-clears the failed-read mark, which is how a user recovers a file they have fixed in the editor.
+<code>CacheWriteMode::Explicit</code> is used by <strong>Save all</strong> (menu and shortcut) and by Play, which saves the
+scene first. It writes anyway and clears the failed-read mark, which is how a user recovers a file
+they have fixed in the editor.
 This guard is specific to CacheSystem; the asset readers use separate error handling.
 Optional reflected-field errors can be logged without rejecting the document.</p>
 </div>
@@ -313,7 +340,8 @@ Optional reflected-field errors can be logged without rejecting the document.</p
 Malformed records preserve the old roots, but resource/initialization side effects are not rolled back.
 <code>SceneManager</code> adds a stricter rule on top of CacheSystem: a scene writes, moves, or deletes only
 the file it loaded or wrote itself. A scene file that failed to import is skipped and never touched,
-even by an explicit save.
+even by an explicit save. A playing scene is not written in either mode, because its file holds the
+authored scene that Stop restores.
 See <a href="../gameplay/scenes.html" class="xref page">Scenes</a> for the saved format and import rules.</p>
 </div>
 </div>
@@ -334,7 +362,8 @@ or replacement fails; each case is logged. Serialization errors can still escape
 <code>GameInstance::saveAllToCache()</code> ignores these results, so editor save notifications still do not prove success.</p>
 </div>
 <div class="paragraph">
-<p><code>BaseAsset</code> updates existing JSON through <code>ioFieldsUpdate()</code>.
+<p><code>BaseAsset::writeToFile()</code> updates the existing JSON through <code>ioFieldsUpdate()</code>, which writes the
+reflected fields into <code>assetData</code> and keeps everything else.
 The generic <code>DataStream::field()</code> output assignment is disabled; use the implemented serializers,
 not that helper, when persisting new data.</p>
 </div>

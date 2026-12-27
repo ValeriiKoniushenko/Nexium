@@ -6,7 +6,7 @@
     <title>Module Graph :: Nexium Engine</title>
     <link rel="prev" href="ue5-alignment.html">
     <link rel="next" href="lifecycle.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="module-graph.html">Module Graph</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/engine_architecture/pages/module-graph.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/engine_architecture/pages/module-graph.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -353,8 +353,8 @@ Foundation&#8217;s separate private logging target is disabled.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Nexium::RawBackend::Graphics</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Texture, RenderTargetToTexture</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Platform Graphics, RawBackend Common, Utils::Core.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Texture, RenderTargetToTexture, ModifiedValue, scoped capability guards</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Platform Graphics, RawBackend Common, Utils::Core, JustReflectMe::Adapter.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Nexium::RawBackend::Fonts</code></p></td>
@@ -398,7 +398,7 @@ Foundation&#8217;s separate private logging target is disabled.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Nexium::Subsystem::AssetsManager</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Filesystem index and loading, TextureAsset</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Filesystem index and loading, TextureAsset, FontFaceAsset</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Fundamental Assets/ECS/ResourceManagement/TextureAtlas, RawBackend Graphics, Utils::Utils.</p></td>
 </tr>
 <tr>
@@ -434,12 +434,17 @@ Foundation&#8217;s separate private logging target is disabled.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Nexium::Editor::GuiComponents</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Widgets and layouts</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Foundation, Fundamental ECS and ResourceManagement, Platform Input, Subsystem AssetsManager, Core::ImGui, Utils::Core, Utils::Utils.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Foundation, Fundamental ECS and ResourceManagement, Platform Input, Subsystem AssetsManager, Core::ImGui, Utils::Core, Utils::Utils; Fundamental TextureAtlas is private.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Nexium::Editor::Gizmo</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SceneGizmo (ImGuizmo transform manipulator)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Core::ImGui, imguizmo::imguizmo, glm; World is private.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Nexium::Editor::Base</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">EditorIntegration, GameEditor, windows, gizmos, picking, toasts, tools</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Runtime, Editor GuiComponents, World, World Animation, Foundation, Fundamental Assets/ECS/ResourceManagement, Subsystem AssetsManager/Graphics, RawBackend Graphics, Core::ImGui, imguizmo::imguizmo, Utils::Core, Utils::Utils, glm, JustReflectMe::Adapter.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">EditorIntegration, GameEditor, windows, picking, toasts, tools</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Runtime, Editor GuiComponents and Gizmo, World, World Animation, Foundation, Fundamental Assets/ECS/ResourceManagement, Subsystem AssetsManager/Graphics, RawBackend Graphics, Core::ImGui, Utils::Core, Utils::Utils, glm, JustReflectMe::Adapter.</p></td>
 </tr>
 </tbody>
 </table>
@@ -460,8 +465,8 @@ No target name is also a prefix of another target: each module&#8217;s root-fold
 and there is no combined <code>Nexium::RawBackend</code> or <code>Nexium::Fundamental</code> target.</p>
 </div>
 <div class="paragraph">
-<p>The application chain is <code>TemplateGame &#8594; Editor &#8594; Runtime &#8594; World</code>.
-TemplateGame retains Editor with WHOLE_ARCHIVE.
+<p>The application chain is <code>DinoGame &#8594; Editor &#8594; Runtime &#8594; World</code>.
+DinoGame retains Editor with WHOLE_ARCHIVE.
 WHOLE_ARCHIVE retains otherwise unreferenced component registrations in these static libraries.</p>
 </div>
 </div>
@@ -503,11 +508,11 @@ WHOLE_ARCHIVE retains otherwise unreferenced component registrations in these st
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">World</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Owns lighting/time, game/player/level state, and the start-scene name; observes currentCamera. SceneManager is its sibling, not its child.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Owns time, game/player/level state, and the start-scene name; it has no camera. SceneManager is its sibling, not its child.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">SceneManager</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Owns every Scene through intrusive pointers; borrows World and activates the current scene in it.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Owns every Scene through intrusive pointers; borrows World for the start scene and activates the current scene.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>InputSystem</code></p></td>
@@ -515,7 +520,7 @@ WHOLE_ARCHIVE retains otherwise unreferenced component registrations in these st
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Scene</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Owns root SceneObjects through intrusive pointers, plus grid/skybox state; weakly remembers its main camera and borrows World while active.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Owns root SceneObjects through intrusive pointers, plus lighting and grid/skybox state; weakly holds its main camera, spectator camera, and spectator; it does not reference World.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">BaseComponent</p></td>
@@ -541,8 +546,8 @@ WHOLE_ARCHIVE retains otherwise unreferenced component registrations in these st
 </div>
 <div class="paragraph">
 <p>RawBackend&#8217;s <code>IDrawable</code> still names higher-layer camera/actor/mesh types through forward declarations.
-<code>Scene::directDraw</code> receives the skybox and grid programs from Runtime and the camera from the
-World it was activated in, but still reads the render mode through the global <code>gGameInstance</code>.
+<code>Scene::directDraw</code> receives the skybox and grid programs from Runtime, but picks its camera and
+decides on the grid by reading the render mode through the global <code>gGameInstance</code>.
 <code>InputSystem</code> is a <code>Core::Singleton</code>, so input routing is global rather than owned by a session.</p>
 </div>
 <div class="paragraph">

@@ -6,7 +6,7 @@
     <title>Getting Started :: Nexium Engine</title>
     <link rel="prev" href="index.html">
     <link rel="next" href="installation.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="getting-started.html">Getting Started</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/ROOT/pages/getting-started.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/ROOT/pages/getting-started.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -228,7 +228,7 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>Complete <a href="installation.html" class="xref page">Installation</a>, then run <code>build/bin/TemplateGame</code> from the repository root.
+<p>Complete <a href="installation.html" class="xref page">Installation</a>, then run <code>build/bin/DinoGame</code> from the repository root.
 This opens the editor and loads the saved scenes, open scene tabs, and window layout from <code>data/</code>.
 Keep the checkout available: resource paths are based on the project location recorded at build time.</p>
 </div>
@@ -252,7 +252,11 @@ Keep the checkout available: resource paths are based on the project location re
 <p>Use the Assets browser to inspect project files and templates; see <a href="engine_architecture/resource-system.html" class="xref page">Assets</a>.</p>
 </li>
 <li>
-<p>Focus the viewport to allow scene ticks, including camera controls and animation.</p>
+<p>Drag with the middle mouse button over the viewport to pan the 2D camera, and scroll with left
+Ctrl held to zoom.</p>
+</li>
+<li>
+<p>Press F5, or the play button in the <strong>Viewport</strong> toolbar, to run the scene. Press it again to stop.</p>
 </li>
 </ol>
 </div>
@@ -279,21 +283,41 @@ Keep the checkout available: resource paths are based on the project location re
 <p>Delete a scene with the trash button on its row in <strong>Scenes</strong>, then confirm. This removes its file.</p>
 </li>
 <li>
-<p>Rename the current scene in the <strong>Name</strong> field of the <strong>Scene</strong> window.</p>
+<p>Rename the current scene in the <strong>Scene name</strong> field of the <strong>Scene properties</strong> window
+(<strong>Windows &gt; Scene properties</strong>).</p>
 </li>
 <li>
-<p>Tick <strong>Start scene</strong> in the <strong>Scene</strong> window to choose the scene the game starts with. Without one,
-the game starts with the first scene by file name.</p>
+<p>Tick <strong>Starting scene</strong> in the <strong>Scene properties</strong> window to choose the scene the game starts with.
+Without one, the game starts with the first scene by file name.</p>
 </li>
 </ol>
 </div>
 <div class="paragraph">
-<p>Each scene keeps its own camera. Right-click a camera in the Scene tree and choose
-<strong>Set as a main camera</strong> to choose a different one.</p>
+<p>Each scene keeps its own main camera, spectator camera, and spectator, and none is picked
+automatically. The main camera is the game&#8217;s view: a running game starts with it, and so does the
+viewport while the scene is playing. The spectator camera is the viewport&#8217;s view while the scene
+is stopped. Choose them in the <strong>Main camera</strong>, <strong>Spectator camera</strong>, and <strong>Spectator</strong> fields of the
+<strong>Scene properties</strong> window, or right-click a camera in the Scene tree and choose <strong>Set as a main
+camera</strong> or <strong>Set as a spectator camera</strong>.</p>
 </div>
 <div class="paragraph">
-<p>Scene drawing requires an active camera in the current scene. If the viewport is blank, check
-that scene&#8217;s camera and the Logs window for asset or shader errors.</p>
+<p>Scene drawing requires the camera that applies in the current scene: the main camera in a game
+or while playing, the spectator camera while editing. If the viewport is blank, check that
+scene&#8217;s cameras and the Logs window for asset or shader errors.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_play_a_scene"><a class="anchor" href="#_play_a_scene"></a>Play a scene</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>While a scene is stopped, only its spectator moves; animations and gameplay run once it plays. A
+yellow frame around the viewport marks a playing scene.</p>
+</div>
+<div class="paragraph">
+<p>Play saves the scene to its file, and Stop loads it back, so nothing that happened in between is
+kept, including edits. A playing scene can&#8217;t be saved or renamed until it stops. See
+<a href="gameplay/scenes.html#play-stop" class="xref page">Playing a scene in the editor</a>.</p>
 </div>
 </div>
 </div>
@@ -313,12 +337,20 @@ that scene&#8217;s camera and the Logs window for asset or shader errors.</p>
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Save every scene, World (including the start scene), scene tabs, and editor/window state</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Save every scene that isn&#8217;t playing, World (including the start scene), scene tabs, and editor/window state</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><strong>File → Save all</strong>, or left Ctrl + left Shift + S.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Play or stop the current scene</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">F5, or the play button in the <strong>Viewport</strong> toolbar.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Switch Editor/GameOnly rendering</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">F1.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Select an object</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Click it in the viewport. Shift+click adds it to the selection or removes it; while the scene plays, only Shift+click selects.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Clear selection</p></td>
@@ -335,10 +367,11 @@ that scene&#8217;s camera and the Logs window for asset or shader errors.</p>
 </tbody>
 </table>
 <div class="paragraph">
-<p>F1 uses the same mutable scene; it does not start an isolated Play session.
+<p>F1 runs the same scene in a game view without starting Play, so whatever happens there is saved
+like an edit. Start Play first to keep the scene as it was.
 Normal shutdown also saves state, but skips files that failed to load; <strong>Save all</strong> overwrites them.
 A scene file that failed to import is never overwritten — fix or remove it, as the Logs error explains.
-Scene files under <code>data/scenes/</code> are authored content, not disposable caches.
+Scene files, such as those in <code>game-examples/dino-game/game-data/scenes/</code>, are authored content, not disposable caches.
 Check Logs after saving; the current success notification does not verify every write.</p>
 </div>
 </div>
@@ -347,10 +380,9 @@ Check Logs after saving; the current success notification does not verify every 
 <h2 id="_next_steps"><a class="anchor" href="#_next_steps"></a>Next steps</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>For a brief launch check, run <code>build/bin/TemplateGame --timeout 5</code>; it still requires graphics and saves on exit.
+<p>For a brief launch check, run <code>build/bin/DinoGame --timeout 5</code>; it still requires graphics and saves on exit.
 Without a display, <code>NEXIUM_HEADLESS_GL=1</code> under Xvfb requests a 4.5 context, which is how CI runs it.
-There is no Play/Stop control; F1 only switches the render path.
-To change gameplay, start with <code>game-example/TemplateGameInstance</code> and registered C++ components,
+To change gameplay, start with <code>game-examples/dino-game/MyGameInstance</code> and registered C++ components,
 then rebuild. See <a href="gameplay/scripting.html" class="xref page">Gameplay Hooks</a> and
 <a href="gameplay/scenes.html" class="xref page">Scenes</a> for update and persistence behavior.</p>
 </div>

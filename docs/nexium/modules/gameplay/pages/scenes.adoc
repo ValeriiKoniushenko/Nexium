@@ -9,7 +9,7 @@ one is current. `GetGameScene()` returns the current scene.
 [cols="2,5",options="header"]
 |===
 |Object |Role
-|`Scene` |Owns root `SceneObject` references, its main and spectator cameras, its spectator, lighting, grid, and skybox state; ticks and draws its roots; reads/writes one scene file.
+|`Scene` |Owns its root ``SceneObject``s, lighting, grid, and skybox state; remembers which of its objects' cameras and spectators are chosen, without owning them; ticks and draws its roots; serializes itself and loads its file.
 |`SceneManager` |Owns every loaded scene, the list of open scenes, the current scene, and queued scene changes; writes the scene files.
 |`World` |Time, framework state, and `startScene`. It holds no camera and no lighting: use `GetCurrentCamera()` or the scene's `getActiveCamera()`, and the scene's `lightning`.
 |===
@@ -28,7 +28,7 @@ The manager always holds at least one scene and one open scene. Its constructor 
 |===
 |State |What it means
 |Loaded |Owned by the manager and saved with it, but neither initialized nor ticked.
-|Open |Initialized: its roots ran `initialize()`. In the editor, an open scene is a tab.
+|Open |Initialized: roots added to it run `initialize()` at once. In the editor, an open scene is a tab.
 |Current |One open scene that is ticked, drawn, and *active*.
 |===
 
@@ -37,13 +37,14 @@ open stay uninitialized, and an already initialized root is deinitialized on add
 
 Making a scene current deactivates the previous one and activates the new one:
 
-* *Deactivation* leaves the scene's cameras untouched; the choice belongs to the scene, so
-  it is still there when the scene becomes current again.
-* *Activation* keeps the main camera, the spectator camera, and the spectator while they still belong to one of the
+* *Deactivation* deinitializes the scene's roots, although the scene stays open. It leaves the
+  scene's cameras untouched; the choice belongs to the scene, so it is still there when the scene
+  becomes current again.
+* *Activation* initializes the roots again. It keeps the main camera, the spectator camera, and the spectator while they still belong to one of the
   scene's roots; otherwise the choice is cleared.
 * The scene never picks a camera or a spectator on its own. Adding a root chooses nothing, and
-  deleting the object that holds the choice, or reloading the scene, clears it. The saved scene
-  file stores the choice, so reloading restores it.
+  deleting the root object that holds the choice clears it. Reloading replaces the choice with the
+  one stored in the scene file.
 
 A scene keeps two cameras:
 
@@ -65,7 +66,7 @@ other: a scene without the camera that applies has a null active camera; ticking
 drawing and `GameInstance::onTick()` are skipped (see
 xref:engine_architecture:lifecycle.adoc[Application Lifecycle]).
 
-The scene owns its spectator the same way. `Scene::setSpectator()` chooses it (it rejects an
+The spectator works the same way. `Scene::setSpectator()` chooses it (it rejects an
 object that is not in the scene, and `nullptr` clears the choice), and `Scene::getSpectator()`
 reads it. A scene has no spectator until one is chosen. Only the current scene's spectator is
 ticked.
@@ -201,8 +202,8 @@ roots. An empty valid document clears the scene; malformed records, roots with
 neither an asset nor `componentData`, mismatched types, and empty or duplicate root names preserve
 the old roots. A root whose asset was deleted or moved is logged and skipped, so the next save drops
 it from the file. After
-replacement, roots initialize if the scene is open and emit addition events, and an active scene is
-reactivated. The cameras and the spectator are the ones the document names. This is not a rollback
+replacement, an active scene is reactivated, which initializes its new roots; in any other scene they
+stay uninitialized until it is opened or becomes current. `onObjectAdded` does not fire for loaded roots. The cameras and the spectator are the ones the document names. This is not a rollback
 mechanism for resource loading or initialization side effects.
 
 [#save-safety]

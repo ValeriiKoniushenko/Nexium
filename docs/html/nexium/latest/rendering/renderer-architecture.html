@@ -6,7 +6,7 @@
     <title>Rendering Responsibilities :: Nexium Engine</title>
     <link rel="prev" href="pipeline.html">
     <link rel="next" href="text.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="renderer-architecture.html">Rendering Responsibilities</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/rendering/pages/renderer-architecture.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/rendering/pages/renderer-architecture.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -264,8 +264,8 @@
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Camera</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Component tree; each Scene weakly remembers its main camera, and World borrows the current scene&#8217;s</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Scene drawing and picking.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Component tree; each Scene weakly remembers its main and spectator cameras</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scene drawing and picking, through <code>Scene::getActiveCamera()</code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -298,10 +298,9 @@ These hooks assume the window framebuffer is the destination afterward; they do 
 <div class="paragraph">
 <p>Create, upload, and release GPU resources while the GL context is valid.
 Reloading ShaderManager replaces its entries and invalidates borrowed program pointers.
-Removing a camera from the scene does not destroy it if another strong reference retains it;
-World&#8217;s camera pointer and scene membership need separate attention. Switching scenes is safe:
-the outgoing scene clears World&#8217;s camera, and the incoming scene restores its own only if
-that camera is still in its tree.</p>
+Removing a camera&#8217;s root object from the scene clears the scene&#8217;s choice of that camera at once,
+but does not destroy the camera if another strong reference retains it. Switching scenes is safe:
+each scene keeps its own cameras, and <code>GetCurrentCamera()</code> reads the current scene&#8217;s.</p>
 </div>
 <div class="paragraph">
 <p>See <a href="pipeline.html" class="xref page">frame order</a>, <a href="materials/shader-system.html" class="xref page">shader lifetimes</a>, and

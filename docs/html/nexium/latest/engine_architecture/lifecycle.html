@@ -6,7 +6,7 @@
     <title>Application Lifecycle :: Nexium Engine</title>
     <link rel="prev" href="module-graph.html">
     <link rel="next" href="threading.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="lifecycle.html">Application Lifecycle</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/engine_architecture/pages/lifecycle.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/engine_architecture/pages/lifecycle.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -228,7 +228,7 @@
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p><code>game-example/main.cpp</code> creates <code>gGameInstance</code>, then a <code>Runtime</code> and <code>EditorIntegration</code>.
+<p><code>game-examples/dino-game/main.cpp</code> creates <code>gGameInstance</code>, then a <code>Runtime</code> and <code>EditorIntegration</code>.
 Runtime borrows the instance; the integration attaches editor hooks through <code>ApplicationIntegration</code>.</p>
 </div>
 </div>
@@ -257,13 +257,13 @@ Runtime borrows the instance; the integration attaches editor hooks through <cod
 editor scene tabs; finally <code>onInitializeReadCache()</code> runs.</p>
 </li>
 <li>
-<p>Generate the default and example animation atlases; call <code>onLoadCoreResources()</code>.</p>
+<p>Generate the default atlas; call <code>onLoadCoreResources()</code>.</p>
 </li>
 </ol>
 </div>
 <div class="paragraph">
 <p>Before <code>initialize()</code>, constructing GameInstance already gave <code>SceneManager</code> one empty <code>Default</code>
-scene, current and active in World, so a current scene exists throughout startup.</p>
+scene, open and current, so a current scene exists throughout startup.</p>
 </div>
 <div class="paragraph">
 <p>Initialization still uses global accessors. Binding Runtime to an instance does not provide
@@ -297,7 +297,7 @@ Updates use the previous frame&#8217;s measured delta; the first delta is zero.<
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Scene tick</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Current scene, every frame; then the window viewport is reset to the framebuffer size.</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Current scene, only while the viewport is focused.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Current scene, every frame; while it is stopped, only its spectator ticks.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Integration update</p></td>
@@ -307,7 +307,7 @@ Updates use the previous frame&#8217;s measured delta; the first delta is zero.<
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Drawing</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Current scene to the window.</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>updateSceneInteraction()</code> (picking/gizmos), <code>beforeSceneDraw()</code>, then the current scene to the viewport texture. Without a camera, the texture is cleared once instead of keeping the last frame.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>updateSceneInteraction()</code> (picking), <code>beforeSceneDraw()</code>, then the current scene to the viewport texture. Without a camera, the texture is cleared once instead of keeping the last frame.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">GameInstance tick</p></td>
@@ -323,7 +323,8 @@ Updates use the previous frame&#8217;s measured delta; the first delta is zero.<
 </table>
 <div class="paragraph">
 <p>Scene ticking does not require a camera; <code>GameInstance::onTick</code> and scene drawing do.
-The camera is the current scene&#8217;s: switching scenes swaps <code>World::currentCamera</code>.
+The camera is the current scene&#8217;s (<code>GetCurrentCamera()</code>): its main camera, or its spectator camera
+while the scene is stopped in the editor. Switching scenes switches the camera with it.
 Scene switches requested during the frame apply only after ticking and drawing, when nothing
 iterates the scenes; immediate switches are refused during the tick.
 After updates, the loop sleeps 50 ms for unfocused/iconified windows, compares world time with
@@ -331,9 +332,9 @@ After updates, the loop sleeps 50 ms for unfocused/iconified windows, compares w
 throttling all contribute to that time.</p>
 </div>
 <div class="paragraph">
-<p>Runtime sets the global GL state once before the loop: blending on, face culling on, stencil
-test on, and <strong>depth testing off</strong>. It never re-enables depth testing, so the scene is drawn in
-submission order; see <a href="../rendering/pipeline.html" class="xref page">Rendering Pipeline</a>.</p>
+<p>Runtime sets the global GL state once before the loop: blending on, face culling on, and stencil
+test on. Depth testing is enabled by the scene&#8217;s draw modifiers while it is drawn; see
+<a href="../rendering/pipeline.html" class="xref page">Rendering Pipeline</a>.</p>
 </div>
 <div class="paragraph">
 <p>In <code>NEXIUM_DEBUG</code> builds the loop also records <code>NX_LATENCY_POINT</code> samples and prints a latency
@@ -345,14 +346,20 @@ report after <code>saveAllToCache()</code>; see <a href="diagnostics.html" class
 <h2 id="_modes_and_shutdown"><a class="anchor" href="#_modes_and_shutdown"></a>Modes and shutdown</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Editor mode requires both the Editor render mode and an attached integration: the GameOnly
-branch null-checks the integration pointer, while the Editor branch dereferences it.
-F1 switches rendering paths, which share the same current scene.
-There is no isolated Play/Stop session or paused simulation clock; gameplay edits can be saved at shutdown.</p>
+<p>Editor mode requires both the Editor render mode and an attached integration.
+F1 switches rendering paths, which share the same current scene. The game view ticks every object
+of that scene, so what happens there is saved at shutdown like any edit.</p>
+</div>
+<div class="paragraph">
+<p>In the editor, Play and Stop decide whether the current scene&#8217;s objects tick. Play saves the scene
+to its file and Stop reloads it, so a playing scene is never written; see
+<a href="../gameplay/scenes.html#play-stop" class="xref page">Playing a scene in the editor</a>. There is no separate Play
+world, and no paused simulation clock.</p>
 </div>
 <div class="paragraph">
 <p>After a normal loop exit, <code>saveAllToCache(CacheWriteMode::Automatic)</code> writes editor state
-(including scene tabs), World, every loaded scene, and Window, then calls <code>onSaveAll()</code>.
+(including scene tabs), World, every loaded scene that is not playing, and Window, then calls
+<code>onSaveAll()</code>.
 Automatic mode keeps the failed-load protection, so shutdown never overwrites a file that failed
 to load; <strong>Save all</strong> in the editor uses explicit mode (see <a href="file-io.html" class="xref page">File I/O</a>).
 Exceptions escaping initialization or the loop bypass this save call.</p>
@@ -365,8 +372,8 @@ See <a href="file-io.html" class="xref page">File I/O</a> for persistence and <a
 <div class="paragraph">
 <p>The editor hooks Runtime calls are declared in <code>NxWorld/Framework/ApplicationIntegration.h</code>:
 <code>preInitialize</code>, <code>initialize</code>, <code>readFromCache</code>, <code>writeToCache</code>, <code>tick</code>,
-<code>updateSceneInteraction</code>, <code>isViewportFocused</code>, <code>beforeSceneDraw</code>, <code>afterSceneDraw</code>,
-<code>clearSceneRenderTarget</code>, and <code>getRenderSize</code>.</p>
+<code>updateSceneInteraction</code>, <code>isViewportFocused</code>, <code>isViewportHovered</code>, <code>beforeSceneDraw</code>,
+<code>afterSceneDraw</code>, <code>clearSceneRenderTarget</code>, and <code>getRenderSize</code>.</p>
 </div>
 <div class="paragraph">
 <p>Implementation: <code>NxRuntime/Runtime.cpp</code>, <code>NxWorld/Framework/GameInstance.cpp</code>, and <code>Editor/EditorIntegration.cpp</code>.</p>

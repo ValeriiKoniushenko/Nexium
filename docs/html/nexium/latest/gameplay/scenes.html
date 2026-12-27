@@ -6,7 +6,7 @@
     <title>Scenes :: Nexium Engine</title>
     <link rel="prev" href="index.html">
     <link rel="next" href="components.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="scenes.html">Scenes</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/gameplay/pages/scenes.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/gameplay/pages/scenes.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -251,23 +251,23 @@ one is current. <code>GetGameScene()</code> returns the current scene.</p>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>Scene</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Owns root <code>SceneObject</code> references, grid, and skybox state; ticks and draws its roots; reads/writes one scene file.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Owns its root <code>SceneObject</code>s, lighting, grid, and skybox state; remembers which of its objects' cameras and spectators are chosen, without owning them; ticks and draws its roots; serializes itself and loads its file.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>SceneManager</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Owns every loaded scene, the list of open scenes, the current scene, and queued scene changes.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Owns every loaded scene, the list of open scenes, the current scene, and queued scene changes; writes the scene files.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>World</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Time, lighting, framework state, <code>startScene</code>, and <code>currentCamera</code> — a borrowed pointer to the current scene&#8217;s camera.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Time, framework state, and <code>startScene</code>. It holds no camera and no lighting: use <code>GetCurrentCamera()</code> or the scene&#8217;s <code>getActiveCamera()</code>, and the scene&#8217;s <code>lightning</code>.</p></td>
 </tr>
 </tbody>
 </table>
 <div class="paragraph">
 <p>World and SceneManager are sibling members of GameInstance; World does not own scenes.
-GameInstance constructs the manager with <code>&amp;world</code>, and the manager is the only object that
-connects a scene to that World. A manager built without a World (as in tests) still opens and
-switches scenes, but no scene has a camera to draw with.</p>
+GameInstance constructs the manager with <code>&amp;world</code>, which it uses only for the start scene. A
+manager built without a World (as in tests) still opens and switches scenes, and every scene keeps
+its own cameras.</p>
 </div>
 <div class="paragraph">
 <p>The manager always holds at least one scene and one open scene. Its constructor creates a
@@ -296,11 +296,11 @@ switches scenes, but no scene has a camera to draw with.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Open</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Initialized: its roots ran <code>initialize()</code>. In the editor, an open scene is a tab.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Initialized: roots added to it run <code>initialize()</code> at once. In the editor, an open scene is a tab.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Current</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">One open scene that is ticked, drawn, and <strong>active</strong> in World.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">One open scene that is ticked, drawn, and <strong>active</strong>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -314,28 +314,62 @@ open stay uninitialized, and an already initialized root is deinitialized on add
 <div class="ulist">
 <ul>
 <li>
-<p><strong>Deactivation</strong> remembers World&#8217;s current camera as that scene&#8217;s main camera, then clears
-<code>World::currentCamera</code>.</p>
+<p><strong>Deactivation</strong> deinitializes the scene&#8217;s roots, although the scene stays open. It leaves the
+scene&#8217;s cameras untouched; the choice belongs to the scene, so it is still there when the scene
+becomes current again.</p>
 </li>
 <li>
-<p><strong>Activation</strong> restores the remembered main camera if it still belongs to one of the scene&#8217;s
-roots. Otherwise it picks the first <code>BaseCamera</code> found in a depth-first walk of the roots.</p>
+<p><strong>Activation</strong> initializes the roots again. It keeps the main camera, the spectator camera, and the spectator while they still belong to one of the
+scene&#8217;s roots; otherwise the choice is cleared.</p>
 </li>
 <li>
-<p>While a scene is active and World has no camera, adding a root also searches that root&#8217;s
-descendants for one.</p>
+<p>The scene never picks a camera or a spectator on its own. Adding a root chooses nothing, and
+deleting the root object that holds the choice clears it. Reloading replaces the choice with the
+one stored in the scene file.</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p><code>Scene::setMainCamera()</code> chooses the camera explicitly, and the Scene tree&#8217;s
-<strong>Set as a main camera</strong> context action calls it. It rejects a camera that is not in the scene.
-A scene without any camera leaves <code>World::currentCamera</code> null; ticking still runs, but drawing
-and <code>GameInstance::onTick()</code> are skipped (see <a href="../engine_architecture/lifecycle.html" class="xref page">Application Lifecycle</a>).</p>
+<p>A scene keeps two cameras:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>The <strong>main camera</strong> is the game&#8217;s view. A running game starts with it, and so does the editor
+while the scene is playing.</p>
+</li>
+<li>
+<p>The <strong>spectator camera</strong> is the editor&#8217;s view while the scene is stopped. It is usually the camera
+of the spectator object.</p>
+</li>
+</ul>
 </div>
 <div class="paragraph">
-<p><code>onCurrentSceneChanged</code> fires after the current scene changes, and before a removed previous
-scene is destroyed. The editor uses it to clear selection and reset the Scene tree.</p>
+<p><code>Scene::setMainCamera()</code> and <code>Scene::setSpectatorCamera()</code> choose them explicitly (the <strong>Scene
+properties</strong> window and the Scene tree&#8217;s <strong>Set as a main camera</strong> and <strong>Set as a spectator camera</strong>
+context actions call them), and <code>Scene::setSpectator()</code> does the same for the spectator. They
+reject a camera that is not in the scene. <code>Scene::getMainCamera()</code> and
+<code>Scene::getSpectatorCamera()</code> read them.</p>
+</div>
+<div class="paragraph">
+<p><code>Scene::getActiveCamera()</code> is the one the scene is drawn and picked with right now, and
+<code>GetCurrentCamera()</code> is the shortcut for the current scene. It is the main camera, except in an
+editor whose scene is stopped, where it is the spectator camera. Neither is a fallback for the
+other: a scene without the camera that applies has a null active camera; ticking still runs, but
+drawing and <code>GameInstance::onTick()</code> are skipped (see
+<a href="../engine_architecture/lifecycle.html" class="xref page">Application Lifecycle</a>).</p>
+</div>
+<div class="paragraph">
+<p>The spectator works the same way. <code>Scene::setSpectator()</code> chooses it (it rejects an
+object that is not in the scene, and <code>nullptr</code> clears the choice), and <code>Scene::getSpectator()</code>
+reads it. A scene has no spectator until one is chosen. Only the current scene&#8217;s spectator is
+ticked.</p>
+</div>
+<div class="paragraph">
+<p><code>onSceneChanged</code> fires whenever a scene is deactivated or activated and passes that scene. A
+switch therefore fires it twice, first for the old scene and then for the new one, and so does
+stopping a playing scene, which reloads it. The editor uses it to clear selection and reset the
+Scene tree.</p>
 </div>
 </div>
 </div>
@@ -372,7 +406,7 @@ scene is destroyed. The editor uses it to clear selection and reset the Scene tr
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>renameScene(scene, name)</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Rejects empty, duplicate, or file-colliding names; moves the scene file and keeps <code>World::startScene</code> pointing at the renamed scene.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Rejects empty, duplicate, or file-colliding names, and a scene that is playing; moves the scene file and keeps <code>World::startScene</code> pointing at the renamed scene.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>restoreOpenedScenes(open, current)</code></p></td>
@@ -383,6 +417,81 @@ scene is destroyed. The editor uses it to clear selection and reset the Scene tr
 <div class="paragraph">
 <p>Removing a scene ends its membership in the manager but not necessarily its lifetime:
 another strong reference keeps the object alive until it is released, already deinitialized.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="play-stop"><a class="anchor" href="#play-stop"></a>Playing a scene in the editor</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A scene is either stopped or playing (<code>Scene::PlayState</code>). F5 and the play button in the Viewport
+toolbar switch the current scene; both end up in <code>Scene::requestPlayState()</code>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 37.5%;">
+<col style="width: 37.5%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">In the editor</th>
+<th class="tableblock halign-left valign-top">Stopped</th>
+<th class="tableblock halign-left valign-top">Playing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ticks</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Only the scene&#8217;s spectator.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Every root.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">View</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The spectator camera, with the grid.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The main camera, without the grid.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Click in the viewport</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Selects an object; Shift+click adds it to the selection or removes it.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Goes to the game; only Shift+click selects.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gizmo</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shown for a single selected object.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hidden.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Play first saves the scene to its file, and Stop loads that file back. While the scene plays, the
+file is the only copy of the authored scene, so:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Whatever happens to the scene while it plays is dropped on Stop, including edits made in the
+editor.</p>
+</li>
+<li>
+<p>A playing scene is never written. <strong>Save all</strong> and shutdown skip it with a warning, and
+<code>renameScene()</code> refuses it.</p>
+</li>
+<li>
+<p>A scene that cannot be saved does not start playing; see <a href="#save-safety">Import and save safety</a> for what blocks a save.</p>
+</li>
+<li>
+<p>Requesting the state the scene is already in does nothing.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The state belongs to the scene: switching scenes leaves it as it was, and it is not saved.</p>
+</div>
+<div class="paragraph">
+<p>Outside editor mode every root ticks, whatever the state. That includes the editor&#8217;s F1 game view:
+it runs the authored scene itself, so shutdown saves what happened there unless the scene was
+started with Play.</p>
 </div>
 </div>
 </div>
@@ -411,7 +520,7 @@ While <code>tickCurrentScene()</code> is on the stack they are refused: they log
 <p>Runtime calls <code>applyPendingChanges()</code> once per frame, after ticking and drawing. Requests apply
 in order; each holds a strong reference, so the target scene survives until then. A request
 whose scene was removed in the meantime, or whose name is unknown, is skipped with a warning.
-Requests made while the queue is being applied, for example from <code>onCurrentSceneChanged</code>,
+Requests made while the queue is being applied, for example from <code>onSceneChanged</code>,
 wait for the next frame.</p>
 </div>
 <div class="listingblock">
@@ -477,13 +586,20 @@ Each row has a trash button, disabled when only one scene exists, which opens a 
 <p><strong>New</strong> creates a scene and makes it current.</p>
 </li>
 <li>
+<p>The play button starts the current scene, and stops it while it plays; see <a href="#play-stop">Playing a scene in the editor</a>.</p>
+</li>
+<li>
 <p>Clicking a tab makes it current; its close button closes it. The close button is hidden while only one tab is open.</p>
 </li>
 </ul>
 </div>
 <div class="paragraph">
-<p>The Scene tree window shows the current scene. Its <strong>Name</strong> field renames the scene when editing
-finishes, and its <strong>Start scene</strong> checkbox sets or clears <code>World::startScene</code>.</p>
+<p>The Scene tree window shows the current scene&#8217;s objects. The <strong>Scene properties</strong> window edits the
+current scene itself: its <strong>Scene name</strong> field renames the scene when editing finishes, its
+<strong>Starting scene</strong> checkbox sets or clears <code>World::startScene</code> (only one scene can be the starting
+one), its <strong>Main camera</strong> and <strong>Spectator camera</strong> pickers choose from the scene&#8217;s cameras, and its
+<strong>Spectator</strong> picker from the scene&#8217;s spectators.
+It also shows how many objects the scene holds, children included.</p>
 </div>
 </div>
 </div>
@@ -491,9 +607,17 @@ finishes, and its <strong>Start scene</strong> checkbox sets or clears <code>Wor
 <h2 id="_saved_data"><a class="anchor" href="#_saved_data"></a>Saved data</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Each scene is one file, <code>data/scenes/&lt;sanitized scene name&gt;.json</code>. Format version 1 stores the
-scene name (<code>_sceneName</code>), <code>formatVersion</code>, and a <code>sceneObjects</code> array with each root&#8217;s name,
-transform, type, asset reference, and type-specific data.</p>
+<p>Each scene is one file, <code>scenes/&lt;sanitized scene name&gt;.json</code> in the game assets folder. That folder
+is <code>data/</code> unless the game sets its own with <code>nexium_set_game_assets_dir()</code> in its <code>CMakeLists.txt</code>;
+<code>DinoGame</code> uses <code>game-examples/dino-game/game-data/</code>. Format version 1 stores the
+scene name (<code>_sceneName</code>), <code>formatVersion</code>, a <code>lightning</code> object, and a <code>sceneObjects</code> array with
+each root&#8217;s name, transform, type, asset reference, and type-specific data.</p>
+</div>
+<div class="paragraph">
+<p><code>lightning</code> holds the scene&#8217;s <code>LightningProps</code> (ambient, minimum, specular strength and power,
+sun direction, and color). A file without it loads with the defaults, and a <code>lightning</code> value that is
+not an object makes the load fail without changing the scene. Each scene has its own lighting;
+switching scenes switches it, and the World settings window edits the current scene&#8217;s values.</p>
 </div>
 <div class="ulist">
 <ul>
@@ -512,19 +636,22 @@ unsupported versions, a missing <code>sceneObjects</code> array, and an empty sc
 </div>
 <div class="paragraph">
 <p><code>Scene::deserialize()</code> validates and reconstructs all incoming roots before replacing existing
-roots. An empty valid document clears the scene; malformed records, unresolved references,
-mismatched inline types, and empty or duplicate root names preserve the old roots. After
-replacement, roots initialize if the scene is open and emit addition events; an active scene is
-reactivated, so it selects a camera from the new roots. This is not a rollback mechanism for
-resource loading or initialization side effects.</p>
+roots. An empty valid document clears the scene; malformed records, roots with
+neither an asset nor <code>componentData</code>, mismatched types, and empty or duplicate root names preserve
+the old roots. A root whose asset was deleted or moved is logged and skipped, so the next save drops
+it from the file. After
+replacement, an active scene is reactivated, which initializes its new roots; in any other scene they
+stay uninitialized until it is opened or becomes current. <code>onObjectAdded</code> does not fire for loaded roots. The cameras and the spectator are the ones the document names. This is not a rollback
+mechanism for resource loading or initialization side effects.</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_import_and_save_safety"><a class="anchor" href="#_import_and_save_safety"></a>Import and save safety</h2>
+<h2 id="save-safety"><a class="anchor" href="#save-safety"></a>Import and save safety</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p><code>SceneManager::importScenes()</code> reads every <code>.json</code> file in <code>data/scenes/</code>, sorted by path.</p>
+<p><code>SceneManager::importScenes()</code> reads every <code>.json</code> file in the given folder, sorted by path. At
+startup that is <code>Scene::GetScenesDir()</code>, the folder scenes are saved to.</p>
 </div>
 <div class="ulist">
 <ul>
@@ -551,12 +678,12 @@ its file leaves that file on disk. Such a save is refused with an error that nam
 file; fix or remove that file to save the scene.</p>
 </div>
 <div class="paragraph">
-<p><code>writeToCache(mode)</code> writes every loaded scene, including closed ones, and returns whether all
-writes succeeded. See <a href="../engine_architecture/file-io.html" class="xref page">File I/O</a> for the automatic/explicit
-write modes and failed-load protection.</p>
+<p><code>writeToCache(mode)</code> writes every loaded scene, including closed ones, and returns whether all of
+them were written; a playing scene is not. See <a href="../engine_architecture/file-io.html" class="xref page">File I/O</a> for
+the automatic/explicit write modes and failed-load protection.</p>
 </div>
 <div class="paragraph">
-<p>Implementation: <code>NxWorld/Scene/{Scene,SceneManager,SceneManagerPersistence}.cpp</code>,
+<p>Implementation: <code>NxWorld/Scene/{Scene,SceneManager,SceneManagerSaver}.cpp</code>,
 <code>Editor/Windows/Scenes/</code>. Checks: <code>tests/Runtime/SceneManagerTests.cpp</code>,
 <code>tests/Runtime/ScenePersistenceTests.cpp</code>, <code>tests/Editor/SceneTreeWindowTests.cpp</code>, and
 <code>tests/Editor/SceneDeleteConfirmationTests.cpp</code>.</p>

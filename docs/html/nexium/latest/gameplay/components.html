@@ -6,7 +6,7 @@
     <title>Gameplay Components :: Nexium Engine</title>
     <link rel="prev" href="scenes.html">
     <link rel="next" href="scripting.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="components.html">Components</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/gameplay/pages/components.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/gameplay/pages/components.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -231,7 +231,7 @@
 <div class="paragraph">
 <p>Use <code>BaseComponent</code> for behavior attached to another object, such as an animator.
 Use <code>SceneObject</code> when the object needs transforms, scene persistence, and a draw hook.
-A component tree expresses ownership and tick propagation; it does not automatically make every child drawable.
+A component tree expresses ownership and tick propagation. Drawing a <code>SceneObject</code> also draws its direct <code>SceneObject</code> children, and theirs in turn; other components are not drawn.
 <code>Actor</code> currently adds little beyond SceneObject, so derive from it only where that existing hierarchy is useful.</p>
 </div>
 </div>
@@ -341,7 +341,7 @@ Choose it only if a match deeper in the tree is acceptable.</p>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>BaseCamera</code> subclasses</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Provide the current scene&#8217;s camera, which World observes; destroying one clears that pointer.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Provide views of the scene. The scene weakly remembers which one is its main camera and which its spectator camera; destroying a camera clears that choice.</p></td>
 </tr>
 </tbody>
 </table>
@@ -381,7 +381,8 @@ Here the animator preserves that traversal before updating its own active animat
 <div class="paragraph">
 <p>Disabling or marking a parent no-tick stops this default subtree update path.
 An override that omits the base hook takes responsibility for child ticking.
-Editor viewport focus is another gate; see <a href="../engine_architecture/lifecycle.html" class="xref page">frame scheduling</a>.</p>
+In the editor, a stopped scene is another gate: only its spectator ticks. See
+<a href="scenes.html#play-stop" class="xref page">Playing a scene in the editor</a>.</p>
 </div>
 </div>
 </div>

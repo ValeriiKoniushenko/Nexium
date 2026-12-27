@@ -6,7 +6,7 @@
     <title>Architecture and Migration Review :: Nexium Engine</title>
     <link rel="prev" href="index.html">
     <link rel="next" href="ue5-alignment.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="architecture-review.html">Architecture and Migration Review</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/engine_architecture/pages/architecture-review.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/engine_architecture/pages/architecture-review.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -267,9 +267,9 @@ with 3D off, and adds format, tidy, coverage, and Valgrind checks; see
 <div class="paragraph">
 <p>GameInstance owns World and SceneManager as siblings, alongside assets and UI.
 Runtime borrows GameInstance; EditorIntegration borrows Runtime and owns editor tools.
-World carries time, lighting, framework state, the start-scene name, and an observed camera.
-SceneManager owns every scene, opens and closes them, and activates the current one in World.
-Scene owns root component trees and handles persistence and drawing.</p>
+World carries time, framework state, and the start-scene name.
+SceneManager owns every scene, opens and closes them, and activates the current one.
+Scene owns root component trees, lighting, and play state, remembers which of their cameras are chosen, and handles persistence and drawing.</p>
 </div>
 <div class="paragraph">
 <p>The model is suitable for a small authoring engine.
@@ -316,7 +316,8 @@ camera and clears selection, but component subscriptions are not invalidated.</p
 <p>Introduce editor commands, undo/redo, dirty documents, and accurate save results.</p>
 </li>
 <li>
-<p>Create a disposable Play-session copy from authored state and destroy it on Stop.</p>
+<p>Create a disposable Play-session copy from authored state and destroy it on Stop. Today Stop
+reloads the scene from its file, so Play has to save first.</p>
 </li>
 <li>
 <p>Add an asset-reference/move policy and portable content identifiers.</p>
@@ -325,13 +326,14 @@ camera and clears selection, but component subscriptions are not invalidated.</p
 <p>Extend executable interface checks and CI to the World/Runtime/editor boundary.</p>
 </li>
 <li>
-<p>Give input a routing policy — priority, consumption, or contexts — so each owner no longer
-gates its own <code>InputController</code> by hand, and port <code>game-example/Player</code> off direct key polling.</p>
+<p>Finish the input routing policy: priority and consumption exist, but each owner still enables
+its own <code>InputController</code> by hand (focus, text input, active scene); a context model could
+replace that per-owner gating.</p>
 </li>
 </ol>
 </div>
 <div class="paragraph">
-<p>A project-content context should move game-specific atlas setup into game-example.
+<p>A project-content context should move game-specific atlas setup into game-examples.
 Keep the editor-enabled executable while building these contracts.
 Game-only packaging is not implemented.</p>
 </div>

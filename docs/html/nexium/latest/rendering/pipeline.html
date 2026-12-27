@@ -6,7 +6,7 @@
     <title>Rendering Pipeline :: Nexium Engine</title>
     <link rel="prev" href="index.html">
     <link rel="next" href="renderer-architecture.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="pipeline.html">Rendering Pipeline</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/rendering/pages/pipeline.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/rendering/pages/pipeline.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -233,7 +233,10 @@
 </div>
 <div class="paragraph">
 <p>Before the loop starts, Runtime sets the clear color and the global GL state once:
-<code>GL_BLEND</code>, <code>GL_CULL_FACE</code>, and <code>GL_STENCIL_TEST</code> enabled, <code>GL_DEPTH_TEST</code> <strong>disabled</strong>.
+<code>GL_BLEND</code>, <code>GL_CULL_FACE</code>, and <code>GL_STENCIL_TEST</code> enabled. <code>GL_DEPTH_TEST</code> is off by default.
+<code>Scene::directDraw()</code> enables each capability in the scene&#8217;s reflected <code>_drawModifiers</code> set
+(<code>RawBackend::GL::ModifiedValue</code>; <code>Scene::initialize()</code> adds <code>DepthTest</code>) through
+<code>StateGuard`s, so they are disabled again after the scene is drawn. It draws with `GL_LEQUAL</code>.
 Every clear uses colour + depth + stencil bits.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
@@ -253,11 +256,11 @@ Every clear uses colour + depth + stencil bits.</p>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Poll events, route input, tick the current scene, set the GL viewport to the window&#8217;s framebuffer size.</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Poll events, route input; tick the current scene only when the viewport is focused.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Poll events, route input, tick the current scene; while it is stopped, only its spectator ticks.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Clear the window; update integration keyboard actions if attached.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Clear the window.</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Clear the window; update editor windows/input and submit ImGui drawing.</p></td>
 </tr>
 <tr>
@@ -297,23 +300,19 @@ the previous scene render. There is no independent simulation/render clock.</p>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Runtime passes the <code>skybox</code> and <code>grid</code> programs into <code>Scene::directDraw(skyboxShader, gridShader)</code>.
-The method returns immediately when the scene is not active in a World or that World has no
-camera, and otherwise:</p>
+The method returns immediately when the scene has no active camera (<code>Scene::getActiveCamera()</code>),
+and otherwise:</p>
 </div>
 <div class="olist arabic">
 <ol class="arabic">
 <li>
-<p>Draws a hard-coded <code>"Hello world"</code> string through the scene&#8217;s <code>NXFFace</code> font asset, which is
-loaded on the first draw. This is a development leftover in the normal draw path, not a feature.</p>
-</li>
-<li>
-<p>Draws the grid in Editor mode.</p>
+<p>Draws the grid in Editor mode while the scene is stopped.</p>
 </li>
 <li>
 <p>Handles enabled root mesh bundles when 3D is compiled in, collecting those marked post-draw.</p>
 </li>
 <li>
-<p>Calls <code>draw()</code> on the root objects.</p>
+<p>Calls <code>draw()</code> on the other root objects.</p>
 </li>
 <li>
 <p>Draws the collected mesh bundles, then attempts a skybox for a perspective camera.</p>
@@ -321,11 +320,14 @@ loaded on the first draw. This is a development leftover in the normal draw path
 </ol>
 </div>
 <div class="paragraph">
-<p>This is an explicit sequence, not a depth-sorted transparent pass. The general root loop also
-calls mesh roots; do not infer a once-per-object guarantee from the post-draw flag.
+<p>This is an explicit sequence, not a depth-sorted transparent pass.
 The skybox is drawn only for a perspective camera and only when a <code>skybox</code> program exists;
-<code>AssetsManager::getSkybox()</code> still asserts "Not implemented", so skybox assets cannot be loaded. Ordinary <code>SceneObject::draw()</code> checks its enabled flag;
-component tick traversal does not automatically imply child rendering.</p>
+<code>AssetsManager::getSkybox()</code> still asserts "Not implemented", so skybox assets cannot be loaded.</p>
+</div>
+<div class="paragraph">
+<p><code>SceneObject::draw()</code> draws the object and then its enabled child scene objects, depth-first in
+child order. A disabled object hides its whole subtree. The root updates the matrices of its tree
+before anything in it is drawn.</p>
 </div>
 </div>
 </div>
@@ -379,9 +381,10 @@ gcd.directDraw();</code></pre>
 <div class="paragraph">
 <p>With blending enabled, the fragment shader discards samples below alpha 0.1 and the draw uses
 source-alpha blending. Disabling blending forces fragment alpha to 1 and uses replacement blending.
-Runtime disables depth testing for the whole run, so draw order alone decides what covers what:
-2D roots paint in scene-object order, and the alpha discard is what keeps sprite edges clean.
-Any depth-dependent content has to enable and manage <code>GL_DEPTH_TEST</code> itself.</p>
+The depth test decides what covers what: the closer sprite (higher z for the default 2D camera)
+wins, and at equal z the one drawn later does, so a child covers its parent.
+Objects are not sorted by depth. A semi-transparent sprite blends only with what was drawn before
+it, so sprites behind it have to come earlier in the scene.</p>
 </div>
 <div class="paragraph">
 <p>See <a href="materials/shader-system.html" class="xref page">Shader System</a> for the matching GLSL and binding sequence,

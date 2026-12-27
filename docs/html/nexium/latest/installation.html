@@ -6,7 +6,7 @@
     <title>Installation :: Nexium Engine</title>
     <link rel="prev" href="getting-started.html">
     <link rel="next" href="engine_architecture/index.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="installation.html">Installation</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/ROOT/pages/installation.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/ROOT/pages/installation.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -290,7 +290,7 @@ Use a fresh build directory when changing compiler or generator.
 Initialize all submodules, including <code>.agents/Agents</code>; a source ZIP alone is insufficient.</p>
 </div>
 <div class="paragraph">
-<p>The executable is <code>build/bin/TemplateGame</code>. The build generates reflection metadata automatically.
+<p>The executable is <code>build/bin/DinoGame</code>. The build generates reflection metadata automatically.
 Tests, benchmarks, coverage, and optional 3D support are disabled by default; enable them
 through the options in <a href="build/cmake-structure.html" class="xref page">CMake Infrastructure</a>.
 On Linux the build also writes a <code>nexium.desktop</code> launcher next to the executable.</p>
@@ -303,7 +303,7 @@ On Linux the build also writes a <code>nexium.desktop</code> launcher next to th
 <div class="paragraph">
 <p>The Gitea workflow <code>.gitea/workflows/code-quality.yml</code> runs one Linux job on pull
 requests, inside <code>cpp-ci:latest</code>. It builds GCC Debug and Clang Debug sequentially with
-Ninja and 3D off, and adds copyright, clang-format, clang-tidy, unit tests, a gcovr
+Ninja and 3D off, and adds commit-message, copyright, module-header, clang-format, clang-tidy, unit tests, a gcovr
 coverage report, Valgrind over the unit suite, and a headless Valgrind run of the game.
 See <a href="build/ci-cd.html" class="xref page">CI coverage</a> for the full step list.
 These are configured checks; results depend on the latest workflow run. Compiler

@@ -39,8 +39,6 @@ and otherwise:
 . Handles enabled root mesh bundles when 3D is compiled in, collecting those marked post-draw.
 . Calls `draw()` on the other root objects.
 . Draws the collected mesh bundles, then attempts a skybox for a perspective camera.
-. Draws a hard-coded `"Hello world"` string through the scene's `NXFFace` font asset, which is
-  loaded on the first draw. This is a development leftover in the normal draw path, not a feature.
 
 This is an explicit sequence, not a depth-sorted transparent pass.
 The skybox is drawn only for a perspective camera and only when a `skybox` program exists;

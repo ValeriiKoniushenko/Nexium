@@ -6,7 +6,7 @@
     <title>Gameplay :: Nexium Engine</title>
     <link rel="prev" href="../rendering/materials/shader-system.html">
     <link rel="next" href="scenes.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article landing">
@@ -217,7 +217,7 @@
     <li><a href="index.html">Overview</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/gameplay/pages/index.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/gameplay/pages/index.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -229,7 +229,7 @@
 <p>Gameplay lives in C++ component trees under <code>NxWorld</code> and the example game.
 <code>GameInstance</code> owns World state, the SceneManager with every scene, assets, and UI; Runtime drives their updates.
 World and SceneManager are sibling members, so World does not own the scene hierarchy;
-it only observes the current scene&#8217;s camera and names the start scene.</p>
+it only names the start scene.</p>
 </div>
 <div class="ulist">
 <ul>
@@ -248,7 +248,7 @@ it only observes the current scene&#8217;s camera and names the start scene.</p>
 </ul>
 </div>
 <div class="paragraph">
-<p>See <a href="../engine_architecture/lifecycle.html" class="xref page">Application Lifecycle</a> for update order and camera/focus gating.</p>
+<p>See <a href="../engine_architecture/lifecycle.html" class="xref page">Application Lifecycle</a> for update order and what gates ticking and drawing.</p>
 </div>
 <nav class="pagination">
   <span class="prev"><a href="../rendering/materials/shader-system.html">Shader System</a></span>

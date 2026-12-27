@@ -6,7 +6,7 @@
     <title>Text Rendering :: Nexium Engine</title>
     <link rel="prev" href="renderer-architecture.html">
     <link rel="next" href="materials/shader-system.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="text.html">Text Rendering</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/rendering/pages/text.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/rendering/pages/text.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -304,9 +304,10 @@ cannot load are skipped and leave an empty entry in the table.</p>
 <p><code>drawText(text, pos, camera)</code> binds the stored program, invalidates and uploads the camera
 matrix as <code>uProj</code>, uploads <code>pos</code> as <code>uPos</code>, activates texture unit 0, and then walks the
 string. Per character it computes the quad from the glyph&#8217;s bearing and size, binds that
-glyph&#8217;s texture, rewrites the shared vertex buffer with <code>setVertexSubBuffer</code>, issues
-<code>glDrawArrays(GL_TRIANGLES, 0, 6)</code>, and advances the pen by <code>advance &gt;&gt; 6</code> (FreeType&#8217;s 26.6
-fixed point).</p>
+glyph&#8217;s texture, rewrites the shared vertex buffer with <code>setVertexSubBuffer</code>, draws its six
+vertices with <code>BaseGraphicsData::directDraw(GL_TRIANGLES)</code> (there is no index buffer), and
+advances the pen by <code>advance &gt;&gt; 6</code> (FreeType&#8217;s 26.6 fixed point). If the glyphs were never
+generated, it logs plus asserts and draws nothing.</p>
 </div>
 <div class="paragraph">
 <p>That is one buffer upload and one draw call per character, plus a camera-matrix
@@ -328,11 +329,9 @@ the colour is exposed as a parameter.</p>
 <h2 id="_current_usage"><a class="anchor" href="#_current_usage"></a>Current usage</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Each <code>Scene</code> holds a single <code>NXFFace</code> asset reference. On that scene&#8217;s first
-<code>Scene::directDraw()</code> it requests <code>data/assets/fonts/Inter/Inter_18px-Black.nxfface</code>. Deferring
-this to the first draw avoids depending on shaders during scene initialization. The draw then renders a fixed <code>"Hello world"</code> at the origin every
-frame. There is no text component, no scene-authored text, and no editor property for it;
-treat this as scaffolding rather than a supported feature.</p>
+<p>Nothing in the engine draws text yet: neither <code>drawText()</code> nor <code>AssetsManager::getFontFace()</code> has a
+caller. There is no text component, no scene-authored text, and no editor property
+for it.</p>
 </div>
 <div class="paragraph">
 <p>One limit to know before building on it: only 7-bit ASCII is supported. <code>drawText()</code> skips
@@ -340,8 +339,7 @@ bytes above 127, but <code>getTextDrawSize()</code> indexes the glyph table with
 </div>
 <div class="paragraph">
 <p>Implementation: <code>RawBackend/Fonts/FreeTypeLibrary.{h,cpp}</code>,
-<code>NxSubsystems/Graphics/Font.{h,cpp}</code>, <code>NxSubsystems/AssetsManager/FontFaceAsset.{h,cpp}</code>, and
-<code>NxWorld/Scene/Scene.cpp</code>.</p>
+<code>NxSubsystems/Graphics/Font.{h,cpp}</code>, and <code>NxSubsystems/AssetsManager/FontFaceAsset.{h,cpp}</code>.</p>
 </div>
 </div>
 </div>

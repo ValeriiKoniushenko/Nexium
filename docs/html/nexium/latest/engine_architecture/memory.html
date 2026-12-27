@@ -6,7 +6,7 @@
     <title>Memory and Ownership :: Nexium Engine</title>
     <link rel="prev" href="threading.html">
     <link rel="next" href="resource-system.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="memory.html">Memory Model</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/engine_architecture/pages/memory.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/engine_architecture/pages/memory.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -256,12 +256,12 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock">Strong <code>IntrusivePtr</code> references; open/current lists borrow them. Queued scene changes hold strong references until applied.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">SceneManager / active Scene → World</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Borrowed pointer, set only while the scene is current.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SceneManager → World</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Borrowed pointer, used for the start scene. Scenes do not reference World.</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Scene → main camera</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Weak reference, checked against the scene&#8217;s roots on activation.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Scene → main camera, spectator camera, spectator</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Weak references, cleared when their root object leaves the scene.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Runtime → GameInstance</p></td>
@@ -274,10 +274,6 @@
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Component → children / parent</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Strong child references; borrowed parent pointer.</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">World → active camera</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Borrowed pointer into the current scene&#8217;s component data.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Selector → selected components</p></td>
@@ -312,10 +308,10 @@ this explicit ownership tree.</p>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Removing a component clears its parent link, but selection or another strong reference can
-keep it alive. Changing the current scene clears editor selection through
-<code>SceneManager::onCurrentSceneChanged</code>; removing an object from a scene does not.
-<code>BaseCamera</code> clears World&#8217;s active camera in its destructor; retaining a removed camera
-therefore also delays that cleanup.</p>
+keep it alive. Switching or reloading a scene clears editor selection through
+<code>SceneManager::onSceneChanged</code>; removing an object from a scene does not.
+A scene forgets a camera or spectator as soon as its root object is removed, even if something
+else still holds it.</p>
 </div>
 <div class="paragraph">
 <p>A removed <code>Scene</code> is likewise only released by the manager: an outside strong reference keeps it

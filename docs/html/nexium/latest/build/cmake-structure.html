@@ -6,7 +6,7 @@
     <title>CMake Infrastructure :: Nexium Engine</title>
     <link rel="prev" href="index.html">
     <link rel="next" href="ci-cd.html">
-    <meta name="generator" content="Antora 3.2.2">
+    <meta name="generator" content="Antora 3.1.15">
     <link rel="stylesheet" href="../../../_/css/site.css">
   </head>
   <body class="article">
@@ -217,7 +217,7 @@
     <li><a href="cmake-structure.html">CMake Structure</a></li>
   </ul>
 </nav>
-<div class="edit-this-page"><a href="file:///home/alex/Desktop/nexium//docs/nexium/modules/build/pages/cmake-structure.adoc">Edit this Page</a></div>
+<div class="edit-this-page"><a href="file:///home/valerii/workspace/Nexium//docs/nexium/modules/build/pages/cmake-structure.adoc">Edit this Page</a></div>
 </div>
   <div class="content">
 <aside class="toc sidebar" data-title="Contents" data-levels="2">
@@ -302,7 +302,7 @@ CTest is not used; the coverage target runs the suite itself.</p>
 </div>
 <div class="paragraph">
 <p>On Linux, <code>nexium_configure_application()</code> adds an ALL custom target that writes a
-<code>&lt;application id&gt;.desktop</code> launcher and copies <code>data/internal/icons/logo_192.png</code> next to the
+<code>&lt;application id&gt;.desktop</code> launcher and copies <code>data/assets/icons/logo_192.png</code> next to the
 executable, with <code>Path=</code> set to the configured source directory. When <code>xdg-desktop-menu</code> is
 found it also defines an opt-in <code>TemplateGame_RegisterDesktopLauncher</code> target that installs
 that entry for the current user. On Windows the same function compiles
@@ -329,7 +329,9 @@ Editor marks <code>*.generated.h</code> with <code>SKIP_LINTING</code>. With 3D 
 <div class="paragraph">
 <p>Dependencies are configured with <code>EXCLUDE_FROM_ALL</code>; active targets determine what is built.
 Initialize submodules recursively at recorded revisions. The 3D option gates Assimp.
-Linux prefers mold, then lld; ccache is used when available.
+Linux prefers mold, then lld; ccache is used when available. With ccache, Clang targets add
+<code>-Xclang -fno-pch-timestamp</code> so a cached precompiled header stays reusable after a checkout or
+JRM rewrites an unchanged header.
 Runtime retains World with WHOLE_ARCHIVE, and TemplateGame retains Editor for static registrations.</p>
 </div>
 <div class="paragraph">
