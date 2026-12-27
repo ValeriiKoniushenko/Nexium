@@ -127,9 +127,6 @@ namespace NX
 
         void rescanPhysicalDrive(CacheNode& node);
 
-        void drawAssetsContextMenu(const std::filesystem::directory_entry& entry, bool& invalidate,
-                                   bool& needOpen);
-
         static std::filesystem::path Normalize(const std::filesystem::path& p)
         {
             std::error_code ec;

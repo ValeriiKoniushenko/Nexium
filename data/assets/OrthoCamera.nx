@@ -1,16 +1,11 @@
 {
     "data": {
-        "_aspect": {
-            "height": 1.0,
-            "width": 1.0
-        },
         "_children": null,
         "_far": 10000.0,
-        "_fov": 75.0,
         "_isDrawOutline": false,
         "_isEnabled": true,
         "_isPostDraw": false,
-        "_name": "3DCamera",
+        "_name": "OrthoCamera",
         "_near": 0.10000000149011612,
         "_noTick": false,
         "_origin": [
@@ -21,7 +16,7 @@
         "_position": [
             0.0,
             0.0,
-            0.0
+            100.0
         ],
         "_rotation": [
             0.0,
@@ -33,9 +28,10 @@
             1.0,
             1.0
         ],
-        "_type": "NX::PerspectiveCamera"
+        "_type": "NX::OrthographicCamera",
+        "_zoom": 1.0
     },
-    "name": "BaseCamera",
+    "name": "OrthoCamera",
     "tags": "WorldObject",
-    "type": "NX::PerspectiveCamera"
+    "type": "NX::OrthographicCamera"
 }
