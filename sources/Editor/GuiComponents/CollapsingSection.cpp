@@ -44,7 +44,12 @@ namespace NX::Gui
 
     void CollapsingSection::onDraw()
     {
+        // Widget has pushed the id of this object. Without it the header's id is its title, so a
+        // section that is created again stays as the user left it.
+        ImGui::PopID();
         _isOpen = CollapsingHeader(_title.c_str(), _headerFlags);
+        ImGui::PushID(_id);
+
         if (_isOpen && VerticalLayout::getHeight() > 0.f)
         {
             _isDrawingRows = true;

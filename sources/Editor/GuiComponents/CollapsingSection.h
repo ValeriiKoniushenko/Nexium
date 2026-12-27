@@ -18,6 +18,7 @@ namespace NX::Gui
     /// A `VerticalLayout` under a collapsing header: the widget form of
     /// `if (Gui::CollapsingHeader(title, flags)) { layout.tick(delta); }`.
     /// Rows are its ordinary children, and they are drawn only while the section is open.
+    /// Two sections with the same title in one place need an id suffix: "Global##second".
     CLASS();
     class CollapsingSection : public VerticalLayout
     {
@@ -29,7 +30,7 @@ namespace NX::Gui
 
         [[nodiscard]] const StringAtom& getTitle() const noexcept { return _title; }
 
-        /// Whether the last draw showed the rows; before the first one, whether it will.
+        /// Whether the last draw showed the rows; before the first one, the default state.
         [[nodiscard]] bool isOpen() const noexcept { return _isOpen; }
 
         /// The header and, while open, the rows. `setHeight()` sets the height of the rows alone.

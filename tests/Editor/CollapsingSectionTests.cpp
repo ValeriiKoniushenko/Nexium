@@ -133,11 +133,31 @@ namespace
         EXPECT_EQ(row->draws, 0);
     }
 
-    TEST_F(CollapsingSectionTests, SectionsWithTheSameTitleOpenIndependently)
+    // The asset editor creates its adapters, and so their sections, every time it opens.
+    TEST_F(CollapsingSectionTests, StaysClosedWhenItIsCreatedAgain)
+    {
+        const float top = ImGui::GetCursorPosY();
+        {
+            CollapsingSection section("Global"_atom);
+            section.addChildComponent<Row>();
+            draw(section);
+            clickHeader(section, top);
+            ASSERT_FALSE(section.isOpen());
+        }
+
+        CollapsingSection section("Global"_atom);
+        const auto* row = section.addChildComponent<Row>();
+        draw(section);
+
+        EXPECT_FALSE(section.isOpen());
+        EXPECT_EQ(row->draws, 0);
+    }
+
+    TEST_F(CollapsingSectionTests, AnIdSuffixTellsSectionsWithTheSameTitleApart)
     {
         VerticalLayout root;
-        auto* first = root.addChildComponent<CollapsingSection>("Global"_atom);
-        auto* second = root.addChildComponent<CollapsingSection>("Global"_atom);
+        auto* first = root.addChildComponent<CollapsingSection>("Global##first"_atom);
+        auto* second = root.addChildComponent<CollapsingSection>("Global##second"_atom);
         first->addChildComponent<Row>();
         second->addChildComponent<Row>();
         const float top = ImGui::GetCursorPosY();
