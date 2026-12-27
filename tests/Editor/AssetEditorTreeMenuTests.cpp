@@ -149,7 +149,7 @@ namespace
         {
             AssetEditorTreeMenuTests::SetUp();
             NX::GetAssetsManager()->refreshFilesSystem();
-            auto asset = NX::GetAssetsManager()->getEcsAsset("data/assets/2DCamera.nx"_atom);
+            auto asset = NX::GetAssetsManager()->getEcsAsset("data/assets/BaseRectangle.nx"_atom);
             ASSERT_TRUE(asset);
             _root = asset->getData().get();
             _root->attachChild(NX::BaseComponent::Ptr(NX::SceneObject::Create()));

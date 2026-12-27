@@ -193,7 +193,7 @@ namespace
 
     TEST_F(ShowDerivedAssetTests, OpensTheClosedAssetsWindowInTheFolderOfTheAsset)
     {
-        showAssetOf("data/assets/2DCamera.nx"_atom);
+        showAssetOf("data/assets/BaseRectangle.nx"_atom);
 
         EXPECT_TRUE(_explorer->isEnabled());
         EXPECT_TRUE(std::filesystem::equivalent(_explorer->getOpenedPath(),
