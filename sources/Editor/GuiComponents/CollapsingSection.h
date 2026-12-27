@@ -15,10 +15,39 @@
 
 namespace NX::Gui
 {
-    /// A `VerticalLayout` under a collapsing header: the widget form of
-    /// `if (Gui::CollapsingHeader(title, flags)) { layout.tick(delta); }`.
-    /// Rows are its ordinary children, and they are drawn only while the section is open.
-    /// Two sections with the same title in one place need an id suffix: "Global##second".
+    /// A `VerticalLayout` under a collapsing header. Rows are its ordinary children, and they are
+    /// drawn only while the section is open. An editor window uses it like any other layout:
+    /// @code{cpp}
+    /// // A member of the window. It starts open; pass ImGuiTreeNodeFlags_None to start closed.
+    /// Gui::CollapsingSection _lighting{ "Lighting"_atom };
+    ///
+    /// // onOpen(): add the rows.
+    /// _strength = _lighting.addChildComponent<Gui::LabelRow<Gui::FloatInput>>("Strength", 120.f);
+    ///
+    /// // onDraw(): draw the header and, while it is open, the rows.
+    /// _lighting.tick(delta);
+    ///
+    /// // onClose(): remove the rows. The section stays open or closed, as the user left it.
+    /// _lighting.removeAllChildren();
+    /// @endcode
+    ///
+    /// Why not `ImGui::CollapsingHeader()`? It draws only the header and returns whether it is
+    /// open, so every window has to keep a title, a layout and an `if` in step by hand:
+    /// @code{cpp}
+    /// if (ImGui::CollapsingHeader("Lighting", ImGuiTreeNodeFlags_DefaultOpen))
+    /// {
+    ///     _lightingLayout.tick(delta);
+    /// }
+    /// @endcode
+    /// Such a header is not a widget either, so it can't be a row of a layout. A section can: it
+    /// nests in layouts and other sections, and `getHeight()` includes its header.
+    ///
+    /// For content without widgets, such as a table drawn with ImGui calls, a section has nothing
+    /// to add. Use `Gui::CollapsingHeader()` there: ImGui's header with the editor's gap above it.
+    ///
+    /// @note ImGui remembers by the title whether a section is open. Two sections with the same
+    /// title directly in one window or layout need different ids. Add them after "##", which isn't
+    /// shown: "Lighting##second".
     CLASS();
     class CollapsingSection : public VerticalLayout
     {
