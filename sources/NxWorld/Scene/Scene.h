@@ -36,6 +36,29 @@ namespace NX
 
     CLASS();
 
+    /// @brief A set of objects that are ticked, drawn, and saved together. SceneManager owns every
+    /// scene and decides which one is current. World is its sibling: it holds no objects and no
+    /// camera.
+    ///
+    /// Rules:
+    /// - The scene owns its root objects, and every object owns its children. A root is always a
+    ///   SceneObject.
+    /// - The scene chooses its main camera, spectator camera, and spectator, but doesn't own them:
+    ///   they belong to its objects. A choice is always explicit; the scene never makes one itself.
+    /// - The scene draws only itself, through getActiveCamera(). Without that camera it draws
+    ///   nothing, but it still ticks.
+    /// - In the editor, a stopped scene ticks only its spectator. While it plays, and outside the
+    ///   editor mode, every root ticks.
+    /// - Objects of both origins can be mixed in one scene, but they are saved differently:
+    ///   a) created from a C++ class: the whole component tree is saved;
+    ///   b) created from a blueprint (a `.nx` asset): only the asset's path, the name, the
+    ///      transform, and getTypeSpecificSceneDataAsJson() are saved. Other changes are lost on
+    ///      reload.
+    /// - An object doesn't have to be visible: one that doesn't override onDraw() is purely
+    ///   logical (e.g. a trigger box).
+    /// - Objects have no stable ID. To find a specific spawned object, combine conditions, e.g. its
+    ///   name, its type, and something else. The name alone isn't reliable: a root added under a
+    ///   taken name gets a numeric suffix, and a later setComponentName() isn't checked.
     class Scene :
         public Foundation::IDataIO,
         public Foundation::BaseLog,
@@ -167,7 +190,7 @@ namespace NX
         [[nodiscard]] spdlog::logger* getLogger() const override;
 
     private:
-        // Same for the spectator.
+        // Clear the choices whose object is no longer in the scene.
         void refreshSpectator();
         void refreshSelections();
         void internal_addObjectToScene(SceneObject* object);
@@ -196,7 +219,7 @@ namespace NX
     private:
         std::filesystem::path _dataSourcePath;
 
-        // Both hold a BaseCamera; the base type keeps Camera.h out of this header.
+        // Weak, because the scene's objects own them.
         Core::WeakPtr<BaseCamera> _mainCamera;
         Core::WeakPtr<BaseCamera> _spectatorCamera;
         Core::WeakPtr<BaseSpectator> _spectator;

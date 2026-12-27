@@ -220,10 +220,8 @@ namespace
 
 TEST_F(SceneDrawGapsTests, ASceneWithoutDrawableObjectsRendersNothing)
 {
-    // Scene::directDraw unconditionally draws the string "Hello world" at the world origin
-    // (a text-feature leftover), in game builds as well as in the editor. A scene that
-    // contains only a camera must leave the framebuffer at the clear colour; anything else is
-    // content the game author never placed.
+    // A scene that contains only a camera must leave the framebuffer at the clear colour;
+    // anything else is content the game author never placed.
     draw();
 
     EXPECT_EQ(countPixelsDifferentFromClearColour(), 0);

@@ -315,7 +315,7 @@ namespace NX
         auto* addObject = _topBar.addChildComponent<Gui::Button>(ICON_FA_PLUS);
         addObject->setWidth(addObject->getHeight());
         _subscriptionPool << addObject->onClick->subscribeAndGetID(
-            [] { ModalAssetsSearchPopUpEWC::Open("Spawn a C++ class on scene"_dyn); });
+            [] { ModalAssetsSearchPopUpEWC::Open("Spawn blueprint on scene"_dyn); });
 
         auto* sceneProperties = _topBar.addChildComponent<Gui::Button>(ICON_FA_LIST_ALT);
         sceneProperties->setWidth(sceneProperties->getHeight());

@@ -99,7 +99,8 @@ namespace NX
         [[nodiscard]] Scene* getCurrentScene() const noexcept { return _currentScene; }
         [[nodiscard]] Scene* getScene(const Core::StringAtom& sceneName) const;
 
-        // Fired after the current scene changes, before the previous scene is destroyed.
+        // Fired with the scene that was just deactivated or activated, so a switch fires it twice:
+        // for the old scene, then for the new one. Reloading the current scene does the same.
         Delegate<void(Scene*)>::Ptr onSceneChanged = Delegate<void(Scene*)>::Create();
 
         [[nodiscard]] spdlog::logger* getLogger() const override;

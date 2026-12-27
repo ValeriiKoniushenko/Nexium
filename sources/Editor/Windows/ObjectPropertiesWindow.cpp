@@ -342,7 +342,7 @@ namespace NX
         {
             auto& out = _generalInfoLayout;
 
-            out.attachChild(::Create<TextInput>("Name", true, defaultLabelWidth));
+            out.attachChild(::Create<TextInput>("Name", false, defaultLabelWidth));
             _objectName = out.getLastChildAs<HLayout>()->getLastChildAs<TextInput>().get();
 
             out.attachChild(::Create<TextInput>("Type", true, defaultLabelWidth));
