@@ -165,16 +165,17 @@ namespace NX
         std::unordered_set<std::string> objectNames;
         for (const auto& value : json[StreamData::sceneObjects])
         {
-            const SceneState state = value.get<SceneState>();
+            SceneState state = value.get<SceneState>();
             // Adding to the scene would invent or change such names, hiding a corrupt file.
             if (state.name.empty())
             {
-                throw std::runtime_error("Scene object must have a name.");
+                warnLog("Scene object must have a name. Was set a new name: '{}'"_f << state.name);
             }
             if (!objectNames.insert(state.name).second)
             {
-                throw std::runtime_error("Scene object name is used twice: " + state.name);
+                warnLog("Scene object name is used twice(or more): " + state.name);
             }
+
             BaseComponent::Ptr component;
             if (!state.referenceAsset.isEmpty())
             {

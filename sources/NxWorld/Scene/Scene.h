@@ -160,6 +160,8 @@ namespace NX
         [[nodiscard]] SceneObject::Ptr findFirstOf(const BaseComponent* obj);
         [[nodiscard]] std::vector<SceneObject::Ptr> findAllOf(const BaseComponent* obj);
 
+        void tryRenameSceneObject(BaseComponent* obj, const Core::StringAtom& newName);
+
         // Statuses
         [[nodiscard]] PlayState getCurrentPlayState() const noexcept;
         [[nodiscard]] bool isPlaying() const noexcept;

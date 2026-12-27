@@ -31,6 +31,8 @@
 #include "NxSubsystems/AssetsManager/AssetsManager.h"
 #include "NxWorld/Framework/GameInstanceAccess.h"
 #include "NxWorld/Framework/World.h"
+#include "NxWorld/Scene/Scene.h"
+#include "NxWorld/Scene/SceneManager.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/Rectangle.h"
 #include "NxWorld/Scene/SceneObjects/Rectangle/RectangleAnimated.h"
 
@@ -352,7 +354,13 @@ namespace NX
                     {
                         if (auto* t = _target->tryCastTo<BaseComponent>())
                         {
-                            t->setComponentName(newName);
+                            if (auto* sm = GetSceneManager())
+                            {
+                                if (auto* cs = sm->getCurrentScene())
+                                {
+                                    cs->tryRenameSceneObject(t, newName);
+                                }
+                            }
                         }
                     }
                 });

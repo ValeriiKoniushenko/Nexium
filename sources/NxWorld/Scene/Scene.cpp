@@ -377,6 +377,19 @@ namespace NX
         return result;
     }
 
+    void Scene::tryRenameSceneObject(BaseComponent* obj, const Core::StringAtom& newName)
+    {
+        if (!obj || newName.isEmpty())
+        {
+            return;
+        }
+
+        if (!nameExists(_sceneObjects, newName))
+        {
+            obj->setComponentName(newName);
+        }
+    }
+
     nlohmann::json Scene::serialize() const
     {
         NX_LATENCY_POINT("Scene serialization started");
