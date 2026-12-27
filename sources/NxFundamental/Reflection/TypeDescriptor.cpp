@@ -7,8 +7,6 @@
 //
 //     http://www.apache.org/licenses/LICENSE-2.0
 
-// Module: Nexium::Fundamental::Reflection
-
 #include "TypeDescriptor.h"
 
 namespace NX::Reflection

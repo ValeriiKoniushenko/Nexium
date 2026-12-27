@@ -30,6 +30,8 @@ namespace NX
 
     ECS_IMPL(InvalidComponent);
 
+    const StringAtom BaseComponent::componentType = "BaseComponent"_atom;
+
     nlohmann::json AbstractComponent::serialize() const
     {
         return R<AbstractComponent>::Serialize(*this).getData();
@@ -61,8 +63,6 @@ namespace NX
     {
         return Reflection::ObjectRef(*this);
     }
-
-    const StringAtom BaseComponent::componentType = "BaseComponent"_atom;
 
     Reflection::ObjectRef BaseComponent::onReflect()
     {

@@ -12,8 +12,8 @@
 #pragma once
 
 #include "Core/String.h"
+#include "JustReflectMe/Adapter.h"
 
-#include <JustReflectMe/Adapter.h>
 #include <algorithm>
 #include <type_traits>
 #include <typeindex>
@@ -32,8 +32,6 @@ namespace NX::Reflection
 {
     struct PropertyDesc;
 
-    /// Implemented by types that want to react to edits made through `PropertyDesc::set`
-    /// (dirty flags, cache invalidation, ...). Raw writes through `get` do not notify.
     template<class T>
     concept HasOnFieldEdited
         = requires(T& object, const PropertyDesc& property) { object.onFieldEdited(property); };
